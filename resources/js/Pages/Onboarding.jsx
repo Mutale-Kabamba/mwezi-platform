@@ -241,7 +241,7 @@ export default function Onboarding() {
             <div
                 onMouseEnter={() => setIsPaused(true)}
                 onMouseLeave={() => setIsPaused(false)}
-                className="relative z-10 w-full max-w-[400px] min-h-[680px] sm:min-h-[740px] rounded-[36px] bg-white/50 backdrop-blur-2xl border border-white/80 shadow-[0_24px_60px_-15px_rgba(92,71,112,0.16)] px-7 py-7 flex flex-col justify-between overflow-hidden"
+                className="relative z-10 w-full h-full xl:h-auto xl:max-w-[440px] xl:min-h-[720px] xl:max-h-[92dvh] rounded-none xl:rounded-[36px] bg-white/50 backdrop-blur-2xl border-0 xl:border xl:border-white/80 shadow-none xl:shadow-[0_24px_60px_-15px_rgba(92,71,112,0.16)] px-6 sm:px-8 safe-top safe-bottom xl:py-7 flex flex-col justify-between overflow-hidden"
             >
                 <LunaFloralBackdrop />
 
