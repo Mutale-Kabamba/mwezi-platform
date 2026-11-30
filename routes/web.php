@@ -263,8 +263,10 @@ Route::middleware(['auth'])->group(function () {
             Route::post('/admin/documents', [AdminPortalController::class, 'storeDocument'])->name('admin.documents.store');
             Route::delete('/admin/documents/{document}', [AdminPortalController::class, 'destroyDocument'])->name('admin.documents.destroy');
 
+            Route::get('/admin/users', [AdminPortalController::class, 'users'])->name('admin.users');
             Route::post('/admin/users', [PortalController::class, 'storeUser'])->name('admin.users.store');
             Route::patch('/admin/users/{user}', [PortalController::class, 'updateUser'])->name('admin.users.update');
+            Route::post('/admin/users/{user}/reset-password', [AdminPortalController::class, 'resetUserPassword'])->name('admin.users.reset-password');
             Route::post('/admin/users/{user}/verify-hpcz', [PortalController::class, 'verifyHpczReviewer'])->name('admin.users.verify-hpcz');
             Route::delete('/admin/users/{user}', [PortalController::class, 'destroyUser'])->name('admin.users.destroy');
 

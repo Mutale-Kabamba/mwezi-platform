@@ -298,6 +298,7 @@ export default function MobileAppLayout({
         if (isAdmin) {
             return [
                 { name: 'Home · Overview', href: '/portal/admin', icon: Home, exact: true },
+                { name: 'Users · Accounts & Roles', href: '/portal/admin/users', icon: Users },
                 { name: 'Partners · MOUs & Comms', href: '/portal/admin/partners', icon: Building },
                 { name: 'Review · Approve & E-Studio', href: '/portal/admin/review', icon: ShieldCheck },
                 { name: 'Report · Rules & Docs', href: '/portal/admin/reports', icon: FileBarChart2 },
