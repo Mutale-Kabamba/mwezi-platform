@@ -15,6 +15,8 @@ class CommunityServiceHub extends Model
         'manager_user_id',
         'organization_name',
         'hub_type',
+        'primary_role',
+        'core_services',
         'province',
         'district',
         'address',
@@ -50,6 +52,7 @@ class CommunityServiceHub extends Model
             'free_pads_qty' => 'integer',
             'emergency_kits_qty' => 'integer',
             'current_reusable_pads_stock' => 'integer',
+            'core_services' => 'array',
             'languages_spoken' => 'array',
             'last_inventory_update_at' => 'datetime',
         ];

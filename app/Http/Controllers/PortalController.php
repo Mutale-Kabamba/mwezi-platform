@@ -155,7 +155,10 @@ class PortalController extends Controller
         $user = $request->user();
         $validated = $request->validate([
             'organization_name' => 'required|string|max:150',
-            'hub_type' => 'required|in:school,ngo,clinic,pharmacy,youth_center,safe_space',
+            'hub_type' => 'required|in:school,ngo,clinic,pharmacy,youth_center,safe_space,faith_based,community_group',
+            'primary_role' => 'nullable|string|in:pad_distribution,educator,safe_space_counseling,health_clinic_referrals,reusable_production,community_advocacy',
+            'core_services' => 'nullable|array|max:20',
+            'core_services.*' => 'string|max:80',
             'province' => 'required|string|max:50',
             'district' => 'required|string|max:50',
             'address' => 'required|string|max:255',
@@ -167,15 +170,26 @@ class PortalController extends Controller
             'languages_spoken' => 'nullable|array',
         ]);
 
+        $services = array_values(array_unique(array_filter(array_map('trim', $validated['core_services'] ?? []))));
+        $lowerServices = array_map('strtolower', $services);
+
         $hub = CommunityServiceHub::create([
             'manager_user_id' => $user->id,
             'organization_name' => $validated['organization_name'],
             'hub_type' => $validated['hub_type'],
+            'primary_role' => $validated['primary_role'] ?? 'pad_distribution',
+            'core_services' => $services,
             'province' => $validated['province'],
             'district' => $validated['district'],
             'address' => $validated['address'],
-            'contact_phone' => $validated['contact_phone'] ?? $user->phone,
+            'latitude' => -15.4167,
+            'longitude' => 28.2833,
+            'contact_phone' => ($validated['contact_phone'] ?? null) ?: ($user->phone ?: '+260000000000'),
             'operating_hours' => $validated['operating_hours'] ?? 'Mon - Fri: 08:00 - 16:00',
+            'offers_free_pads' => empty($services) ? true : in_array('free disposable pads', $lowerServices, true),
+            'offers_emergency_kits' => empty($services) ? true : in_array('emergency dignity kits', $lowerServices, true),
+            'offers_reusable_pads' => empty($services) ? true : in_array('reusable washable pads', $lowerServices, true),
+            'offers_health_referrals' => in_array('health & clinic referrals', $lowerServices, true),
             'free_pads_qty' => $validated['free_pads_qty'] ?? 100,
             'emergency_kits_qty' => $validated['emergency_kits_qty'] ?? 50,
             'current_reusable_pads_stock' => $validated['current_reusable_pads_stock'] ?? 50,
@@ -184,6 +198,7 @@ class PortalController extends Controller
             'last_inventory_update_at' => now(),
         ]);
         $hub->recalculateStockLevels();
+        $hub->save();
 
         return back()->with('success', 'Hub profile registered.');
     }
@@ -197,7 +212,10 @@ class PortalController extends Controller
 
         $validated = $request->validate([
             'organization_name' => 'required|string|max:150',
-            'hub_type' => 'required|in:school,ngo,clinic,pharmacy,youth_center,safe_space',
+            'hub_type' => 'required|in:school,ngo,clinic,pharmacy,youth_center,safe_space,faith_based,community_group',
+            'primary_role' => 'nullable|string|in:pad_distribution,educator,safe_space_counseling,health_clinic_referrals,reusable_production,community_advocacy',
+            'core_services' => 'nullable|array|max:20',
+            'core_services.*' => 'string|max:80',
             'province' => 'required|string|max:50',
             'district' => 'required|string|max:50',
             'address' => 'required|string|max:255',
@@ -213,10 +231,21 @@ class PortalController extends Controller
             'languages_spoken' => 'nullable|array',
         ]);
 
+        if (array_key_exists('core_services', $validated)) {
+            $services = array_values(array_unique(array_filter(array_map('trim', $validated['core_services'] ?? []))));
+            $validated['core_services'] = $services;
+            $lowerServices = array_map('strtolower', $services);
+            $validated['offers_free_pads'] = in_array('free disposable pads', $lowerServices, true);
+            $validated['offers_emergency_kits'] = in_array('emergency dignity kits', $lowerServices, true);
+            $validated['offers_reusable_pads'] = in_array('reusable washable pads', $lowerServices, true);
+            $validated['offers_health_referrals'] = in_array('health & clinic referrals', $lowerServices, true);
+        }
+
         $hub->update($validated);
         $hub->recalculateStockLevels();
+        $hub->save();
 
-        return back()->with('success', 'Hub details and stock levels updated.');
+        return back()->with('success', 'Hub details, role & core services updated.');
     }
 
     public function destroyHub(Request $request, CommunityServiceHub $hub)

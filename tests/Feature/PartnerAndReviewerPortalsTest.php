@@ -151,4 +151,47 @@ class PartnerAndReviewerPortalsTest extends TestCase
             'review_status' => 'approved',
         ]);
     }
+
+    public function test_partner_can_update_primary_role_and_core_services(): void
+    {
+        $partner = User::factory()->create(['role' => 'community_partner']);
+
+        $hub = CommunityServiceHub::create([
+            'manager_user_id' => $partner->id,
+            'organization_name' => 'Copperbelt Safe Space',
+            'hub_type' => 'safe_space',
+            'province' => 'Copperbelt',
+            'district' => 'Kitwe',
+            'address' => 'Kitwe Central',
+            'latitude' => -12.8024,
+            'longitude' => 28.2132,
+            'contact_phone' => '+260977111222',
+            'verification_status' => 'verified',
+        ]);
+
+        $this->actingAs($partner)
+            ->patch(route('portal.partner.hub.update', $hub->id), [
+                'organization_name' => 'Copperbelt Safe Space',
+                'hub_type' => 'safe_space',
+                'primary_role' => 'educator',
+                'core_services' => [
+                    'Free Disposable Pads',
+                    'Menstrual Health Workshops',
+                    'Health & Clinic Referrals',
+                    'Peer Mentorship Circles',
+                ],
+                'province' => 'Copperbelt',
+                'district' => 'Kitwe',
+                'address' => 'Kitwe Central',
+            ])
+            ->assertRedirect();
+
+        $hub->refresh();
+
+        $this->assertSame('educator', $hub->primary_role);
+        $this->assertContains('Peer Mentorship Circles', $hub->core_services);
+        $this->assertTrue($hub->offers_free_pads);
+        $this->assertTrue($hub->offers_health_referrals);
+        $this->assertFalse($hub->offers_emergency_kits);
+    }
 }

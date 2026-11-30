@@ -2,6 +2,11 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Head, useForm, usePage } from '@inertiajs/react';
 import MobileAppLayout from '@/Layouts/MobileAppLayout';
 import {
+    PARTNER_PRIMARY_ROLES,
+    SUGGESTED_CORE_SERVICES,
+    PARTNER_HUB_TYPES,
+} from '@/constants/partnerRoles';
+import {
     Building2,
     FileText,
     Download,
@@ -9,12 +14,15 @@ import {
     ChevronDown,
     Save,
     MessageSquare,
+    Plus,
+    X,
 } from 'lucide-react';
 
 export default function PartnerHub({ hub = null, mous = [], communications = [] }) {
     const { flash } = usePage().props;
     const [activeTab, setActiveTab] = useState('details');
     const [openExportMenu, setOpenExportMenu] = useState(null);
+    const [customService, setCustomService] = useState('');
     const menuRef = useRef(null);
 
     useEffect(() => {
@@ -29,13 +37,38 @@ export default function PartnerHub({ hub = null, mous = [], communications = [] 
 
     const hubForm = useForm({
         organization_name: hub?.organization_name || '',
-        hub_type: hub?.hub_type || 'school',
+        hub_type: hub?.hub_type || 'ngo',
+        primary_role: hub?.primary_role || 'pad_distribution',
+        core_services: Array.isArray(hub?.core_services) ? hub.core_services : [],
         province: hub?.province || 'Lusaka',
         district: hub?.district || '',
         address: hub?.address || '',
         contact_phone: hub?.contact_phone || '',
         operating_hours: hub?.operating_hours || 'Mon - Fri: 08:00 - 16:00',
     });
+
+    const toggleService = (service) => {
+        const current = hubForm.data.core_services || [];
+        const exists = current.includes(service);
+        hubForm.setData(
+            'core_services',
+            exists ? current.filter((s) => s !== service) : [...current, service]
+        );
+    };
+
+    const addCustomService = () => {
+        const trimmed = customService.trim();
+        if (!trimmed) return;
+        const current = hubForm.data.core_services || [];
+        if (!current.some((s) => s.toLowerCase() === trimmed.toLowerCase())) {
+            hubForm.setData('core_services', [...current, trimmed]);
+        }
+        setCustomService('');
+    };
+
+    const customAddedServices = (hubForm.data.core_services || []).filter(
+        (s) => !SUGGESTED_CORE_SERVICES.includes(s)
+    );
 
     const handleSaveHub = (e) => {
         e.preventDefault();
@@ -67,7 +100,7 @@ export default function PartnerHub({ hub = null, mous = [], communications = [] 
                 )}
 
                 {/* 3-Tab Switcher */}
-                <div className="grid grid-cols-3 gap-1.5 p-1 bg-white/80 rounded-2xl">
+                <div className="grid grid-cols-3 gap-1.5 p-1 bg-white/85 rounded-2xl">
                     {[
                         { id: 'details', label: 'Details', icon: Building2 },
                         { id: 'mous', label: 'MOUs', icon: FileText },
@@ -81,19 +114,19 @@ export default function PartnerHub({ hub = null, mous = [], communications = [] 
                                 type="button"
                                 onClick={() => setActiveTab(tab.id)}
                                 className={`py-2 px-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition ${
-                                    active ? 'bg-[#7C3AED] text-white shadow-xs' : 'text-[#5E546B]'
+                                    active ? 'bg-[#7C3AED] text-white' : 'text-[#5E546B]'
                                 }`}
                             >
-                                <Icon className="w-3.5 h-3.5" />
+                                <Icon className="w-3.5 h-3.5 shrink-0" />
                                 <span>{tab.label}</span>
                             </button>
                         );
                     })}
                 </div>
 
-                {/* TAB 1: HUB DETAILS */}
+                {/* TAB 1: HUB DETAILS, MAIN ROLE & CORE SERVICES */}
                 {activeTab === 'details' && (
-                    <form onSubmit={handleSaveHub} className="bg-white/85 rounded-[24px] p-5 space-y-3.5">
+                    <form onSubmit={handleSaveHub} className="bg-white/85 rounded-[24px] p-4 sm:p-5 space-y-4">
                         <div>
                             <label className="block text-xs font-bold text-[#4A4158] mb-1">Organization Name</label>
                             <input
@@ -101,36 +134,137 @@ export default function PartnerHub({ hub = null, mous = [], communications = [] 
                                 required
                                 value={hubForm.data.organization_name}
                                 onChange={(e) => hubForm.setData('organization_name', e.target.value)}
-                                className="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-xs bg-white"
+                                className="w-full min-w-0 px-3.5 py-2.5 rounded-2xl border border-slate-200 text-xs bg-white"
                             />
                         </div>
+
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div>
+                            <div className="min-w-0">
                                 <label className="block text-xs font-bold text-[#4A4158] mb-1">Organization Type</label>
                                 <select
                                     value={hubForm.data.hub_type}
                                     onChange={(e) => hubForm.setData('hub_type', e.target.value)}
-                                    className="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-xs bg-white"
+                                    className="w-full min-w-0 px-3.5 py-2.5 rounded-2xl border border-slate-200 text-xs bg-white"
                                 >
-                                    <option value="school">School</option>
-                                    <option value="ngo">NGO</option>
-                                    <option value="youth_center">Youth Center</option>
-                                    <option value="safe_space">Safe Space</option>
-                                    <option value="clinic">Clinic</option>
-                                    <option value="pharmacy">Pharmacy</option>
+                                    {PARTNER_HUB_TYPES.map((t) => (
+                                        <option key={t.value} value={t.value}>
+                                            {t.label}
+                                        </option>
+                                    ))}
                                 </select>
                             </div>
-                            <div>
+                            <div className="min-w-0">
                                 <label className="block text-xs font-bold text-[#4A4158] mb-1">Province</label>
                                 <input
                                     type="text"
                                     required
                                     value={hubForm.data.province}
                                     onChange={(e) => hubForm.setData('province', e.target.value)}
-                                    className="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-xs bg-white"
+                                    className="w-full min-w-0 px-3.5 py-2.5 rounded-2xl border border-slate-200 text-xs bg-white"
                                 />
                             </div>
                         </div>
+
+                        {/* MAIN ROLE SELECTOR */}
+                        <div className="space-y-2 pt-1">
+                            <div>
+                                <label className="block text-xs font-bold text-[#4A4158]">Main Role</label>
+                                <p className="text-[11px] text-[#7A6F8A]">
+                                    Choose the primary way your organization supports girls.
+                                </p>
+                            </div>
+                            <div className="grid grid-cols-2 gap-2">
+                                {PARTNER_PRIMARY_ROLES.map((role) => {
+                                    const selected = hubForm.data.primary_role === role.id;
+                                    return (
+                                        <button
+                                            key={role.id}
+                                            type="button"
+                                            onClick={() => hubForm.setData('primary_role', role.id)}
+                                            className={`text-left p-3 rounded-2xl border transition min-w-0 ${
+                                                selected
+                                                    ? 'bg-purple-50 border-[#7C3AED] text-[#2D2638]'
+                                                    : 'bg-white border-slate-200 text-[#4A4158]'
+                                            }`}
+                                        >
+                                            <p className={`text-xs font-bold truncate ${selected ? 'text-[#7C3AED]' : 'text-[#2D2638]'}`}>
+                                                {role.label}
+                                            </p>
+                                            <p className="text-[10px] text-[#7A6F8A] mt-0.5 leading-snug line-clamp-2">
+                                                {role.shortDesc}
+                                            </p>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+
+                        {/* CORE SERVICES MULTI-SELECT + CUSTOM */}
+                        <div className="space-y-2.5 pt-1">
+                            <div className="flex items-center justify-between gap-2">
+                                <label className="block text-xs font-bold text-[#4A4158]">Core Services</label>
+                                <span className="text-[10.5px] font-semibold text-[#7C3AED]">
+                                    {(hubForm.data.core_services || []).length} selected
+                                </span>
+                            </div>
+
+                            <div className="flex flex-wrap gap-1.5">
+                                {SUGGESTED_CORE_SERVICES.map((service) => {
+                                    const active = (hubForm.data.core_services || []).includes(service);
+                                    return (
+                                        <button
+                                            key={service}
+                                            type="button"
+                                            onClick={() => toggleService(service)}
+                                            className={`px-3 py-1.5 rounded-full text-[11px] font-semibold border transition ${
+                                                active
+                                                    ? 'bg-[#7C3AED] text-white border-[#7C3AED]'
+                                                    : 'bg-white text-[#4A4158] border-slate-200'
+                                            }`}
+                                        >
+                                            {service}
+                                        </button>
+                                    );
+                                })}
+
+                                {customAddedServices.map((service) => (
+                                    <button
+                                        key={service}
+                                        type="button"
+                                        onClick={() => toggleService(service)}
+                                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-semibold bg-[#7C3AED] text-white border border-[#7C3AED]"
+                                    >
+                                        <span>{service}</span>
+                                        <X className="w-3 h-3" />
+                                    </button>
+                                ))}
+                            </div>
+
+                            <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+                                <input
+                                    type="text"
+                                    value={customService}
+                                    onChange={(e) => setCustomService(e.target.value)}
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Enter') {
+                                            e.preventDefault();
+                                            addCustomService();
+                                        }
+                                    }}
+                                    placeholder="Add another core service..."
+                                    className="w-full min-w-0 px-3.5 py-2 rounded-xl border border-slate-200 text-xs bg-white"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={addCustomService}
+                                    className="px-3.5 py-2 rounded-xl bg-purple-50 text-[#7C3AED] text-xs font-bold inline-flex items-center gap-1 shrink-0"
+                                >
+                                    <Plus className="w-3.5 h-3.5" />
+                                    <span>Add</span>
+                                </button>
+                            </div>
+                        </div>
+
                         <div>
                             <label className="block text-xs font-bold text-[#4A4158] mb-1">District / Town</label>
                             <input
@@ -138,7 +272,7 @@ export default function PartnerHub({ hub = null, mous = [], communications = [] 
                                 required
                                 value={hubForm.data.district}
                                 onChange={(e) => hubForm.setData('district', e.target.value)}
-                                className="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-xs bg-white"
+                                className="w-full min-w-0 px-3.5 py-2.5 rounded-2xl border border-slate-200 text-xs bg-white"
                             />
                         </div>
                         <div>
@@ -148,33 +282,33 @@ export default function PartnerHub({ hub = null, mous = [], communications = [] 
                                 required
                                 value={hubForm.data.address}
                                 onChange={(e) => hubForm.setData('address', e.target.value)}
-                                className="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-xs bg-white"
+                                className="w-full min-w-0 px-3.5 py-2.5 rounded-2xl border border-slate-200 text-xs bg-white"
                             />
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div>
+                            <div className="min-w-0">
                                 <label className="block text-xs font-bold text-[#4A4158] mb-1">Coordinator Phone</label>
                                 <input
                                     type="tel"
                                     value={hubForm.data.contact_phone}
                                     onChange={(e) => hubForm.setData('contact_phone', e.target.value)}
-                                    className="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-xs bg-white"
+                                    className="w-full min-w-0 px-3.5 py-2.5 rounded-2xl border border-slate-200 text-xs bg-white"
                                 />
                             </div>
-                            <div>
+                            <div className="min-w-0">
                                 <label className="block text-xs font-bold text-[#4A4158] mb-1">Operating Hours</label>
                                 <input
                                     type="text"
                                     value={hubForm.data.operating_hours}
                                     onChange={(e) => hubForm.setData('operating_hours', e.target.value)}
-                                    className="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-xs bg-white"
+                                    className="w-full min-w-0 px-3.5 py-2.5 rounded-2xl border border-slate-200 text-xs bg-white"
                                 />
                             </div>
                         </div>
                         <button
                             type="submit"
                             disabled={hubForm.processing}
-                            className="w-full py-3.5 rounded-full bg-[#7C3AED] text-white text-xs font-bold flex items-center justify-center gap-1.5"
+                            className="w-full py-3.5 rounded-full bg-[#7C3AED] text-white text-xs font-bold flex items-center justify-center gap-1.5 disabled:opacity-50"
                         >
                             <Save className="w-4 h-4" />
                             <span>{hubForm.processing ? 'Saving...' : hub ? 'Save Hub Details' : 'Register Hub'}</span>

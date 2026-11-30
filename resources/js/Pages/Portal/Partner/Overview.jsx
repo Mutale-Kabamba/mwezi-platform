@@ -1,6 +1,7 @@
 import React from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import MobileAppLayout from '@/Layouts/MobileAppLayout';
+import { getPartnerRoleLabel } from '@/constants/partnerRoles';
 import {
     Building2,
     Package,
@@ -78,6 +79,32 @@ export default function PartnerOverview({
                             {isVerified ? 'Verified' : (hub?.verification_status || 'Setup')}
                         </span>
                     </div>
+
+                    {hub && (hub.primary_role || (Array.isArray(hub.core_services) && hub.core_services.length > 0)) && (
+                        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                            {hub.primary_role && (
+                                <span className="px-2.5 py-1 rounded-full bg-purple-100 text-[#7C3AED] text-[10.5px] font-bold">
+                                    {getPartnerRoleLabel(hub.primary_role) || hub.primary_role}
+                                </span>
+                            )}
+                            {(hub.core_services || []).slice(0, 3).map((srv) => (
+                                <span
+                                    key={srv}
+                                    className="px-2.5 py-1 rounded-full bg-slate-100 text-[#4A4158] text-[10.5px] font-semibold"
+                                >
+                                    {srv}
+                                </span>
+                            ))}
+                            {(hub.core_services || []).length > 3 && (
+                                <Link
+                                    href="/portal/partner/hub"
+                                    className="text-[10.5px] font-bold text-[#7C3AED] px-1"
+                                >
+                                    +{hub.core_services.length - 3} more
+                                </Link>
+                            )}
+                        </div>
+                    )}
 
                     {!hub && (
                         <Link

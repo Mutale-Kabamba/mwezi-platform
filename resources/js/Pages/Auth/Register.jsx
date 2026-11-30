@@ -3,6 +3,7 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { LunaFloralBackdrop } from '@/Components/LunaSideDrawer';
 import { ZAMBIA_PROVINCES, PROVINCE_NAMES } from '@/constants/zambiaLocations';
+import { PARTNER_PRIMARY_ROLES, SUGGESTED_CORE_SERVICES } from '@/constants/partnerRoles';
 import {
     ChevronLeft,
     ChevronRight,
@@ -71,6 +72,8 @@ export default function Register({ initialInviteCode = '' }) {
         pin_code: '',
         organization_name: '',
         hub_type: 'ngo',
+        primary_role: 'pad_distribution',
+        core_services: ['Free Disposable Pads'],
         address: '',
         google_maps_url: '',
         clinical_specialty: '',
@@ -948,6 +951,57 @@ export default function Register({ initialInviteCode = '' }) {
                                                     {errors.hub_type && (
                                                         <p className="text-[11px] text-[#C81E3D] mt-1 pl-1 font-medium">{errors.hub_type}</p>
                                                     )}
+                                                </div>
+
+                                                {/* Main Role */}
+                                                <div>
+                                                    <label className="block text-[11px] font-semibold text-[#3C334B] mb-1">
+                                                        Main Role
+                                                    </label>
+                                                    <select
+                                                        name="primary_role"
+                                                        value={data.primary_role}
+                                                        onChange={(e) => setData('primary_role', e.target.value)}
+                                                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-[#7C3AED] focus:ring-1 focus:ring-[#7C3AED] bg-white/95"
+                                                    >
+                                                        {PARTNER_PRIMARY_ROLES.map((r) => (
+                                                            <option key={r.id} value={r.id}>
+                                                                {r.label} — {r.shortDesc}
+                                                            </option>
+                                                        ))}
+                                                    </select>
+                                                </div>
+
+                                                {/* Core Services */}
+                                                <div>
+                                                    <label className="block text-[11px] font-semibold text-[#3C334B] mb-1.5">
+                                                        Core Services <span className="text-[#7A6F8A] font-normal">(select all that apply)</span>
+                                                    </label>
+                                                    <div className="flex flex-wrap gap-1.5">
+                                                        {SUGGESTED_CORE_SERVICES.map((srv) => {
+                                                            const active = (data.core_services || []).includes(srv);
+                                                            return (
+                                                                <button
+                                                                    key={srv}
+                                                                    type="button"
+                                                                    onClick={() => {
+                                                                        const cur = data.core_services || [];
+                                                                        setData(
+                                                                            'core_services',
+                                                                            active ? cur.filter((s) => s !== srv) : [...cur, srv]
+                                                                        );
+                                                                    }}
+                                                                    className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${
+                                                                        active
+                                                                            ? 'bg-[#7C3AED] text-white border-[#7C3AED]'
+                                                                            : 'bg-white text-[#4A4158] border-slate-200'
+                                                                    }`}
+                                                                >
+                                                                    {srv}
+                                                                </button>
+                                                            );
+                                                        })}
+                                                    </div>
                                                 </div>
 
                                                 {/* Province & Town / District */}
