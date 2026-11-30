@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Head, useForm, Link, router, usePage } from '@inertiajs/react';
 import MobileAppLayout from '@/Layouts/MobileAppLayout';
 import { useTranslation } from '@/i18n/LanguageContext';
+import { applyAppearance } from '@/utils/theme';
 import {
     X,
     Plus,
@@ -135,12 +136,13 @@ export default function ProfileIndex({
         preferred_language: user?.preferred_language || locale || 'en',
     });
 
-    // Apply font size live to document root
+    // Apply theme (light / dark / system) & font size live to document root
     useEffect(() => {
-        if (typeof document === 'undefined') return;
-        const sizeMap = { small: '94%', medium: '100%', large: '110%' };
-        document.documentElement.style.fontSize = sizeMap[appearanceForm.data.font_size] || '100%';
-    }, [appearanceForm.data.font_size]);
+        applyAppearance({
+            theme: appearanceForm.data.theme,
+            font_size: appearanceForm.data.font_size,
+        });
+    }, [appearanceForm.data.theme, appearanceForm.data.font_size]);
 
     const handleClose = () => {
         if (activeView !== 'main') {

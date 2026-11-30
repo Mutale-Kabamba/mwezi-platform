@@ -45,6 +45,58 @@ const OTHER_RESOURCE_OPTIONS = [
     { label: 'Other Resource', defaultUnit: 'items' },
 ];
 
+// Distinct translucent glass gradient theme per campaign
+const CAMPAIGN_THEMES = [
+    {
+        card: 'from-rose-600/90 via-rose-500/85 to-pink-500/90',
+        ring: 'border-rose-200/50',
+        sub: 'text-rose-100',
+        dotActive: 'bg-rose-600',
+        dotIdle: 'bg-rose-200 hover:bg-rose-300',
+        pillSelected: 'bg-white/95 text-rose-600',
+    },
+    {
+        card: 'from-[#5B21B6]/92 via-[#7C3AED]/88 to-indigo-500/90',
+        ring: 'border-purple-200/50',
+        sub: 'text-purple-100',
+        dotActive: 'bg-[#7C3AED]',
+        dotIdle: 'bg-purple-200 hover:bg-purple-300',
+        pillSelected: 'bg-white/95 text-[#6D28D9]',
+    },
+    {
+        card: 'from-emerald-600/90 via-teal-600/85 to-cyan-500/90',
+        ring: 'border-emerald-200/50',
+        sub: 'text-emerald-100',
+        dotActive: 'bg-emerald-600',
+        dotIdle: 'bg-emerald-200 hover:bg-emerald-300',
+        pillSelected: 'bg-white/95 text-emerald-700',
+    },
+    {
+        card: 'from-amber-600/90 via-orange-500/85 to-rose-500/90',
+        ring: 'border-amber-200/50',
+        sub: 'text-amber-100',
+        dotActive: 'bg-amber-600',
+        dotIdle: 'bg-amber-200 hover:bg-amber-300',
+        pillSelected: 'bg-white/95 text-amber-700',
+    },
+    {
+        card: 'from-blue-600/90 via-sky-600/85 to-indigo-500/90',
+        ring: 'border-sky-200/50',
+        sub: 'text-sky-100',
+        dotActive: 'bg-blue-600',
+        dotIdle: 'bg-sky-200 hover:bg-sky-300',
+        pillSelected: 'bg-white/95 text-blue-700',
+    },
+    {
+        card: 'from-fuchsia-600/90 via-purple-600/85 to-pink-500/90',
+        ring: 'border-fuchsia-200/50',
+        sub: 'text-fuchsia-100',
+        dotActive: 'bg-fuchsia-600',
+        dotIdle: 'bg-fuchsia-200 hover:bg-fuchsia-300',
+        pillSelected: 'bg-white/95 text-fuchsia-700',
+    },
+];
+
 function haversineKm(lat1, lon1, lat2, lon2) {
     const toRad = (deg) => (deg * Math.PI) / 180;
     const R = 6371;
@@ -451,24 +503,25 @@ export default function SponsorPortal({
                                 className="flex transition-transform duration-300 ease-out"
                                 style={{ transform: `translateX(-${activeSlide * 100}%)` }}
                             >
-                                {campaigns.map((camp) => {
+                                {campaigns.map((camp, idx) => {
                                     const raised = Number(camp.raised_amount_zmw || 0);
                                     const target = Number(camp.target_amount_zmw || 0);
                                     const pct = target > 0 ? Math.min(100, Math.round((raised / target) * 100)) : 0;
                                     const isChosen = String(data.campaign_id) === String(camp.id);
+                                    const theme = CAMPAIGN_THEMES[idx % CAMPAIGN_THEMES.length];
 
                                     return (
                                         <div
                                             key={camp.id}
-                                            className="w-full shrink-0 bg-gradient-to-br from-rose-600 via-rose-500 to-pink-500 text-white p-5 space-y-3 relative overflow-hidden"
+                                            className={`w-full shrink-0 bg-gradient-to-br ${theme.card} backdrop-blur-md text-white p-5 space-y-3 relative overflow-hidden border ${theme.ring}`}
                                         >
-                                            <div className="absolute -top-10 -right-10 w-36 h-36 bg-white/10 rounded-full blur-xl pointer-events-none" />
+                                            <div className="absolute -top-10 -right-10 w-36 h-36 bg-white/15 rounded-full blur-xl pointer-events-none" />
 
                                             <div className="relative z-10 space-y-2">
                                                 <div className="flex items-center justify-between gap-2">
                                                     <div className="flex items-center space-x-1.5">
                                                         <Heart className="w-4 h-4 text-white fill-white" />
-                                                        <span className="text-[10px] font-bold uppercase tracking-wider text-rose-100">
+                                                        <span className={`text-[10px] font-bold uppercase tracking-wider ${theme.sub}`}>
                                                             Active Campaign
                                                         </span>
                                                     </div>
@@ -484,7 +537,7 @@ export default function SponsorPortal({
                                                 </h1>
 
                                                 {camp.description && (
-                                                    <p className="text-xs text-rose-50 leading-relaxed font-medium line-clamp-3">
+                                                    <p className={`text-xs ${theme.sub} leading-relaxed font-medium line-clamp-3`}>
                                                         {camp.description}
                                                     </p>
                                                 )}
@@ -493,7 +546,7 @@ export default function SponsorPortal({
                                                 <div className="pt-1.5">
                                                     <div className="flex justify-between items-center text-xs mb-1 font-bold">
                                                         <span className="text-white">ZMW {raised.toLocaleString()}</span>
-                                                        <span className="text-rose-100 text-[11px]">
+                                                        <span className={`${theme.sub} text-[11px]`}>
                                                             Goal: ZMW {target.toLocaleString()}
                                                         </span>
                                                     </div>
@@ -503,7 +556,7 @@ export default function SponsorPortal({
                                                             style={{ width: `${pct}%` }}
                                                         />
                                                     </div>
-                                                    <div className="flex justify-between items-center text-[10px] text-rose-100 mt-1.5 font-medium">
+                                                    <div className={`flex justify-between items-center text-[10px] ${theme.sub} mt-1.5 font-medium`}>
                                                         <span>{pct}% Funded</span>
                                                         <span>{camp.target_girls_count || 0} Girls Target</span>
                                                     </div>
@@ -516,7 +569,7 @@ export default function SponsorPortal({
                                                             onClick={() => setData('campaign_id', String(camp.id))}
                                                             className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition ${
                                                                 isChosen
-                                                                    ? 'bg-white text-rose-600 shadow-xs'
+                                                                    ? `${theme.pillSelected} shadow-xs`
                                                                     : 'bg-white/20 text-white hover:bg-white/30'
                                                             }`}
                                                         >
@@ -556,17 +609,20 @@ export default function SponsorPortal({
                         {/* Slide indicator dots */}
                         {campaigns.length > 1 && (
                             <div className="flex items-center justify-center gap-1.5">
-                                {campaigns.map((camp, idx) => (
-                                    <button
-                                        key={camp.id}
-                                        type="button"
-                                        onClick={() => handleSlideChange(idx)}
-                                        aria-label={`View campaign ${idx + 1}`}
-                                        className={`h-2 rounded-full transition-all ${
-                                            idx === activeSlide ? 'w-6 bg-rose-600' : 'w-2 bg-rose-200 hover:bg-rose-300'
-                                        }`}
-                                    />
-                                ))}
+                                {campaigns.map((camp, idx) => {
+                                    const dotTheme = CAMPAIGN_THEMES[idx % CAMPAIGN_THEMES.length];
+                                    return (
+                                        <button
+                                            key={camp.id}
+                                            type="button"
+                                            onClick={() => handleSlideChange(idx)}
+                                            aria-label={`View campaign ${idx + 1}`}
+                                            className={`h-2 rounded-full transition-all ${
+                                                idx === activeSlide ? `w-6 ${dotTheme.dotActive}` : `w-2 ${dotTheme.dotIdle}`
+                                            }`}
+                                        />
+                                    );
+                                })}
                             </div>
                         )}
                     </div>

@@ -38,7 +38,7 @@
         <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
         <noscript><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet"></noscript>
 
-        <!-- Pre-paint Device Capability Detection (Itel, Tecno Pop, Infinix Smart, Samsung A0x -> Lite GPU Mode) -->
+        <!-- Pre-paint Device Capability & Saved Theme Detection (Zero-Flash Dark/Light Mode) -->
         <script>
             (function () {
                 try {
@@ -52,6 +52,24 @@
                     }
                     if (saveData) {
                         document.documentElement.dataset.saveData = '1';
+                    }
+
+                    var savedTheme = @json(auth()->user()?->appearance_preferences['theme'] ?? null) || localStorage.getItem('mwezi_theme') || 'light';
+                    var savedFont = @json(auth()->user()?->appearance_preferences['font_size'] ?? null) || localStorage.getItem('mwezi_font_size') || 'medium';
+                    var isDark = savedTheme === 'dark' || (savedTheme === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                    document.documentElement.classList.toggle('dark', isDark);
+                    document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+                    var sizeMap = { small: '94%', medium: '100%', large: '110%' };
+                    if (sizeMap[savedFont]) {
+                        document.documentElement.style.fontSize = sizeMap[savedFont];
+                    }
+
+                    // Returning / installed users launching '/' while logged out go straight to /login
+                    var isAuthenticated = @json(auth()->check());
+                    if (isAuthenticated) {
+                        localStorage.setItem('mwezi_has_used', '1');
+                    } else if (window.location.pathname === '/' && localStorage.getItem('mwezi_has_used') === '1') {
+                        window.location.replace('/login');
                     }
                 } catch (e) {}
             })();
