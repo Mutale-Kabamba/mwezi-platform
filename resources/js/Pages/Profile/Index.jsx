@@ -151,7 +151,12 @@ export default function ProfileIndex({
             setAvatarPreviewUrl(null);
             return;
         }
-        router.visit(user?.role === 'admin' ? '/portal/admin' : '/dashboard');
+        const homeByRole = {
+            admin: '/portal/admin',
+            community_partner: '/portal/partner',
+            health_reviewer: '/portal/reviewer',
+        };
+        router.visit(homeByRole[user?.role] || '/dashboard');
     };
 
     const handleSelectAvatarFile = (e) => {

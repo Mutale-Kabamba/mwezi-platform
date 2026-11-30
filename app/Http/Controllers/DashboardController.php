@@ -22,6 +22,12 @@ class DashboardController extends Controller
         if ($user->role === 'admin') {
             return redirect()->route('portal.admin');
         }
+        if ($user->role === 'community_partner') {
+            return redirect()->route('portal.partner');
+        }
+        if ($user->role === 'health_reviewer') {
+            return redirect()->route('portal.reviewer');
+        }
 
         // 1. Fetch or initialize Cycle Profile & Prediction (Available to all users)
         $profile = CycleProfile::firstOrCreate(
