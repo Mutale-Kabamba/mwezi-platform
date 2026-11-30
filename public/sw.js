@@ -1,81 +1,125 @@
-const CACHE_NAME = 'mwezi-offline-v2';
-const OFFLINE_URLS = [
+const STATIC_CACHE = 'mwezi-static-v3';
+const PAGE_CACHE = 'mwezi-pages-v3';
+const ACTIVE_CACHES = [STATIC_CACHE, PAGE_CACHE];
+
+const PRECACHE_ASSETS = [
+  '/offline.html',
+  '/manifest.json',
+  '/favicon.svg',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+];
+
+const PRECACHE_PAGES = [
   '/',
-  '/dashboard',
-  '/cycle',
-  '/support',
   '/learn',
   '/learn/myths-facts',
-  '/manifest.json',
-  '/favicon.svg'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(OFFLINE_URLS).catch((err) => {
-        console.warn('Offline cache prefetch note:', err);
-      });
-    })
+    Promise.all([
+      caches.open(STATIC_CACHE).then((cache) =>
+        cache.addAll(PRECACHE_ASSETS).catch(() => {})
+      ),
+      caches.open(PAGE_CACHE).then((cache) =>
+        cache.addAll(PRECACHE_PAGES).catch(() => {})
+      ),
+    ])
   );
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames.map((cache) => {
-          if (cache !== CACHE_NAME) {
-            return caches.delete(cache);
-          }
-        })
-      );
-    })
+    caches.keys().then((cacheNames) =>
+      Promise.all(
+        cacheNames
+          .filter((name) => !ACTIVE_CACHES.includes(name))
+          .map((name) => caches.delete(name))
+      )
+    )
   );
   self.clients.claim();
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
   const url = new URL(event.request.url);
-  // Only handle same-origin GET requests
   if (url.origin !== self.location.origin) return;
 
-  // Network-First with Cache Fallback for navigation, Inertia, and offline-accessible pages
+  // Never cache auth POST/logout/CSRF endpoints
+  if (url.pathname.startsWith('/logout') || url.pathname.startsWith('/sanctum')) {
+    return;
+  }
+
+  // 1. Cache-First for immutable hashed Vite build assets & static icons
+  if (
+    url.pathname.startsWith('/build/assets/') ||
+    url.pathname.startsWith('/icons/') ||
+    url.pathname === '/favicon.svg' ||
+    url.pathname === '/manifest.json'
+  ) {
+    event.respondWith(
+      caches.match(event.request).then((cached) => {
+        if (cached) return cached;
+        return fetch(event.request).then((response) => {
+          if (response && response.status === 200) {
+            const copy = response.clone();
+            caches.open(STATIC_CACHE).then((cache) => cache.put(event.request, copy));
+          }
+          return response;
+        });
+      })
+    );
+    return;
+  }
+
+  // 2. Network-First with Cache & Offline Page Fallback for HTML / Inertia navigation
   event.respondWith(
     fetch(event.request)
       .then((networkResponse) => {
-        if (networkResponse && networkResponse.status === 200) {
-          const responseToCache = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, responseToCache);
-          });
+        if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
+          const copy = networkResponse.clone();
+          caches.open(PAGE_CACHE).then((cache) => cache.put(event.request, copy));
         }
         return networkResponse;
       })
       .catch(async () => {
         const cachedResponse = await caches.match(event.request);
-        if (cachedResponse) {
-          return cachedResponse;
-        }
+        if (cachedResponse) return cachedResponse;
 
-        const isHtmlOrInertia = event.request.headers.get('accept')?.includes('text/html') ||
-                                event.request.headers.get('x-inertia');
-        if (isHtmlOrInertia) {
+        const isNavigation =
+          event.request.mode === 'navigate' ||
+          event.request.headers.get('accept')?.includes('text/html');
+
+        if (isNavigation) {
           if (url.pathname.startsWith('/cycle')) {
-            return caches.match('/cycle');
-          }
-          if (url.pathname.startsWith('/support')) {
-            return caches.match('/support');
+            const c = await caches.match('/cycle');
+            if (c) return c;
           }
           if (url.pathname.startsWith('/dashboard')) {
-            return caches.match('/dashboard');
+            const d = await caches.match('/dashboard');
+            if (d) return d;
           }
-          const defaultFallback = await caches.match('/learn/myths-facts');
-          return defaultFallback || caches.match('/learn') || caches.match('/');
+          if (url.pathname.startsWith('/learn')) {
+            const l = await caches.match('/learn');
+            if (l) return l;
+          }
+          return (await caches.match('/offline.html')) || new Response('Offline', { status: 503 });
         }
+
+        return new Response(JSON.stringify({ offline: true }), {
+          status: 503,
+          headers: { 'Content-Type': 'application/json' },
+        });
       })
   );
 });

@@ -211,7 +211,7 @@ export default function Onboarding() {
     const slide = slides[currentSlide];
 
     return (
-        <div className="relative min-h-screen w-full overflow-hidden bg-[#F8EAE6] flex items-center justify-center p-4 sm:p-6 font-sans selection:bg-purple-200/60 selection:text-[#2D2638]">
+        <div className="relative min-h-app-screen w-full overflow-hidden bg-[#F8EAE6] flex items-center justify-center p-0 md:p-6 font-sans selection:bg-purple-200/60 selection:text-[#2D2638]">
             <Head title="Welcome to Mwezi - Stigma-Free Health & Dignity" />
 
             {/* Ambient Soft Pastel Mesh Background */}
@@ -222,11 +222,11 @@ export default function Onboarding() {
                 <div className="absolute bottom-10 right-10 h-[300px] w-[300px] rounded-full bg-[#E5D4FC] opacity-70 blur-3xl" />
             </div>
 
-            {/* Minimal Frosted Glass Card */}
+            {/* Minimal Frosted Glass Card (Edge-to-edge on phones, floating card on tablet/desktop) */}
             <div
                 onMouseEnter={() => setIsPaused(true)}
                 onMouseLeave={() => setIsPaused(false)}
-                className="relative z-10 w-full max-w-[400px] min-h-[680px] sm:min-h-[740px] rounded-[36px] bg-white/50 backdrop-blur-2xl border border-white/80 shadow-[0_24px_60px_-15px_rgba(92,71,112,0.16)] px-7 py-7 flex flex-col justify-between overflow-hidden"
+                className="relative z-10 w-full md:max-w-[420px] min-h-app-screen md:min-h-[720px] md:max-h-[92dvh] md:rounded-[36px] bg-white/50 backdrop-blur-2xl md:border md:border-white/80 shadow-[0_24px_60px_-15px_rgba(92,71,112,0.16)] px-6 sm:px-7 safe-top safe-bottom md:py-7 flex flex-col justify-between overflow-hidden"
             >
                 <LunaFloralBackdrop />
 

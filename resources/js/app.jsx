@@ -5,8 +5,9 @@ import { createInertiaApp } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
 import { LanguageProvider } from './i18n/LanguageContext';
+import PwaManager from './Components/PwaManager';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const appName = import.meta.env.VITE_APP_NAME || 'Mwezi';
 
 createInertiaApp({
     title: (title) => `${title} - ${appName}`,
@@ -22,11 +23,12 @@ createInertiaApp({
 
         root.render(
             <LanguageProvider initialLocale={initialLocale}>
+                <PwaManager />
                 <App {...props} />
             </LanguageProvider>
         );
     },
     progress: {
-        color: '#BE123C',
+        color: '#7C3AED',
     },
 });

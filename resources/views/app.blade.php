@@ -2,19 +2,32 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-        <meta name="theme-color" content="#FB7185">
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <meta name="theme-color" content="#F8EAE6">
+        <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F8EAE6">
+        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2D2638">
+        <meta name="color-scheme" content="light">
         <meta name="description" content="Mwezi Platform - Modern Menstrual Health, Dignity & Community Support Platform">
+        <meta name="application-name" content="Mwezi">
+        <meta name="mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-status-bar-style" content="default">
         <meta name="apple-mobile-web-app-title" content="Mwezi">
+        <meta name="format-detection" content="telephone=no">
+        <meta name="msapplication-TileColor" content="#7C3AED">
+        <meta name="msapplication-TileImage" content="/icons/icon-144.png">
+        <meta name="csrf-token" content="{{ csrf_token() }}">
 
         <title inertia>{{ config('app.name', 'Mwezi Platform') }}</title>
 
-        <!-- Manifest -->
+        <!-- PWA Manifest & Multi-Device Icons (iPhone, iPad, Samsung, Pixel, Android) -->
         <link rel="manifest" href="/manifest.json">
         <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-        <link rel="apple-touch-icon" href="/icons/icon-192.png">
+        <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+        <link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512.png">
+        <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png">
+        <link rel="apple-touch-icon" sizes="167x167" href="/icons/icon-167.png">
+        <link rel="apple-touch-icon" sizes="152x152" href="/icons/icon-152.png">
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,16 +40,31 @@
         @vite(['resources/css/app.css', 'resources/js/app.jsx', "resources/js/Pages/{$page['component']}.jsx"])
         @inertiaHead
     </head>
-    <body class="font-body antialiased bg-[#FAF6F7] text-mwezi-dark min-h-screen selection:bg-rose-100 selection:text-rose-900">
+    <body class="font-body antialiased bg-[#F8EAE6] text-mwezi-dark min-h-[100dvh] selection:bg-purple-200/60 selection:text-[#2D2638]">
         @inertia
 
         <script>
-            // Register PWA Service Worker
+            // Register Advanced PWA Service Worker with Update Detection
             if ('serviceWorker' in navigator) {
                 window.addEventListener('load', () => {
-                    navigator.serviceWorker.register('/sw.js').catch((err) => {
-                        console.log('SW registration error:', err);
-                    });
+                    navigator.serviceWorker.register('/sw.js', { scope: '/' })
+                        .then((registration) => {
+                            if (registration.waiting) {
+                                window.dispatchEvent(new CustomEvent('mwezi:sw-update', { detail: registration }));
+                            }
+                            registration.addEventListener('updatefound', () => {
+                                const newWorker = registration.installing;
+                                if (!newWorker) return;
+                                newWorker.addEventListener('statechange', () => {
+                                    if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                                        window.dispatchEvent(new CustomEvent('mwezi:sw-update', { detail: registration }));
+                                    }
+                                });
+                            });
+                        })
+                        .catch((err) => {
+                            console.warn('SW registration error:', err);
+                        });
                 });
             }
         </script>

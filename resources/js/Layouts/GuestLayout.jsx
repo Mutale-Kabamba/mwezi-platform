@@ -4,7 +4,7 @@ import { LunaFloralBackdrop } from '@/Components/LunaSideDrawer';
 
 export default function GuestLayout({ children }) {
     return (
-        <div className="relative min-h-screen w-full overflow-hidden bg-[#F8EAE6] flex flex-col items-center justify-center p-4 sm:p-6 font-sans selection:bg-purple-200/60 selection:text-[#2D2638]">
+        <div className="relative min-h-app-screen w-full overflow-hidden bg-[#F8EAE6] flex flex-col items-center justify-center px-4 safe-top safe-bottom md:p-6 font-sans selection:bg-purple-200/60 selection:text-[#2D2638]">
             {/* Ambient Soft Pastel Mesh Background */}
             <div className="pointer-events-none fixed inset-0 overflow-hidden">
                 <div className="absolute -top-28 -left-24 h-[420px] w-[420px] rounded-full bg-[#FADCD3] opacity-90 blur-3xl" />
