@@ -228,6 +228,9 @@ Route::middleware(['auth'])->group(function () {
 
             Route::get('/admin/review', [AdminPortalController::class, 'review'])->name('admin.review');
             Route::post('/admin/learning/upload', [AdminPortalController::class, 'uploadLearningContent'])->name('admin.learning.upload');
+            Route::post('/admin/e-studio/create', [AdminPortalController::class, 'storeEStudioItem'])->name('admin.estudio.create');
+            Route::post('/admin/e-studio/smart-upload', [AdminPortalController::class, 'smartUploadEStudio'])->name('admin.estudio.smart-upload');
+            Route::get('/admin/e-studio/template/{format}', [AdminPortalController::class, 'downloadEStudioTemplate'])->name('admin.estudio.template');
 
             Route::get('/admin/reports', [AdminPortalController::class, 'reports'])->name('admin.reports');
             Route::get('/admin/reports/export/{type}', [AdminPortalController::class, 'exportReport'])->name('admin.reports.export');

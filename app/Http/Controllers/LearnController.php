@@ -95,6 +95,15 @@ class LearnController extends Controller
             ->where('resource_id', $resource->id)
             ->first();
 
+        // Linked Course Modules (if part of a multi-module course unpacked via E-Studio)
+        $courseModules = $resource->course_group_slug
+            ? EducationalResource::where('course_group_slug', $resource->course_group_slug)
+                ->where('review_status', 'approved')
+                ->orderBy('module_order')
+                ->orderBy('id')
+                ->get(['id', 'title', 'slug', 'format', 'module_order', 'read_time_minutes'])
+            : collect([]);
+
         // Related articles
         $related = EducationalResource::where('category_id', $resource->category_id)
             ->where('id', '!=', $resource->id)
@@ -105,6 +114,7 @@ class LearnController extends Controller
         return Inertia::render('Learn/Show', [
             'resource' => $resource,
             'progress' => $progress,
+            'courseModules' => $courseModules,
             'related' => $related,
             'currentLocale' => $locale,
         ]);

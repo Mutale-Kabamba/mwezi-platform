@@ -19,6 +19,9 @@ class EducationalResource extends Model
         'format',
         'title',
         'slug',
+        'course_group_slug',
+        'course_title',
+        'module_order',
         'summary',
         'body_content',
         'video_url',
@@ -35,6 +38,7 @@ class EducationalResource extends Model
             'is_featured' => 'boolean',
             'offline_cacheable' => 'boolean',
             'read_time_minutes' => 'integer',
+            'module_order' => 'integer',
             'quiz_questions' => 'array',
         ];
     }

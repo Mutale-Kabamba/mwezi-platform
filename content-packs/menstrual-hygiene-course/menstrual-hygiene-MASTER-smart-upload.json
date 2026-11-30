@@ -1,0 +1,180 @@
+{
+  "course_title": "Menstrual Hygiene Foundations (Ages 10–25)",
+  "is_featured": true,
+  "modules": [
+    {
+      "module_order": 1,
+      "title": "Module 1: Puberty & Understanding Body Changes",
+      "format": "article",
+      "read_time_minutes": 4,
+      "summary": "Learn what puberty is and the normal physical and mental changes girls and boys experience while growing up.",
+      "body_content": "## What Is Puberty?\nPuberty refers to the physical and mental changes your body undergoes when transitioning from childhood into an adult body.\n\n## Changes in Girls\n- **Breast development**\n- **Hips widen**\n- **Pimples / skin changes**\n- **Menstruation / periods start** (typically between ages 8–15)\n- **Growth of pubic and armpit hair**\n\n## Changes in Boys\n- **Facial hair**\n- **Growth of penis and testicles**\n- **Voice changes**\n- **Muscle development**\n- **Growth of pubic and armpit hair**\n\n> Never be ashamed to learn about your body. Understanding these changes empowers you."
+    },
+    {
+      "module_order": 2,
+      "title": "Module 2: Menstruation & Cycle Lengths (21, 28 & 31–35 Days)",
+      "format": "article",
+      "read_time_minutes": 6,
+      "summary": "Understand what menstruation is, how to read a color-coded cycle calendar, and how 21-, 28-, and 31–35-day cycles work.",
+      "body_content": "## What Is Menstruation?\nMenstruation is the shedding of the lining of the uterus in the form of blood that leaves the body through the vagina. An average cycle is approximately **28 days**, though healthy cycles range from **21 to 35 days**.\n\n## Cycle Calendar Color Guide\n- **Red:** Menstruation / Period Days (3–7 days)\n- **Black:** Follicular Days (formation of the egg)\n- **Blue:** Fertile Window (approx. 5 days before ovulation through the day after)\n- **Green:** Luteal Days (egg and uterus lining break down if no pregnancy)\n\n## Types of Cycles\n- **21-Day Cycle (Short):** Example — period starts 2 Nov → expected next period 23 Nov.\n- **28-Day Cycle (Regular):** Ovulation does not always occur on Day 14. Track for at least 3 consecutive months.\n- **31–35-Day Cycle (Long):** Normal longer adult cycle range.\n\n> **Medical Note:** Irregular cycles are common in the first years after starting periods, but persistent irregularity, very heavy bleeding, or severe pain should be assessed by a healthcare professional."
+    },
+    {
+      "module_order": 3,
+      "title": "Module 3: The 4 Phases of Your Menstrual Cycle",
+      "format": "step_by_step_guide",
+      "read_time_minutes": 6,
+      "summary": "Explore Menstruation, Follicular, Ovulation, and Luteal phases and what vaginal discharge tells you.",
+      "body_content": "## 1. Menstruation (Period) — 3 to 7 Days\nBlood and the old lining leave the womb. Bleeding can be light, medium, or heavy. Change pads regularly every 3–6 hours.\n\n## 2. Follicular Phase — After Period Until Ovulation\nOvaries develop follicles and an egg matures while the womb lining rebuilds. Energy improves and early discharge is **dry and creamy**.\n\n## 3. Ovulation — Egg Released (Most Fertile Time)\nUsually mid-cycle (exact day varies). Pregnancy is most likely if unprotected sex happens. Discharge becomes **slippery, clear, and stretchy like raw egg white**.\n\n## 4. Luteal Phase — After Ovulation Until Next Period\nIf no pregnancy occurs, hormone levels drop, discharge turns **dry and sticky**, and the lining breaks down ahead of the next period. PMS symptoms (cramps, bloating, mood changes) may appear."
+    },
+    {
+      "module_order": 4,
+      "title": "Module 4: Sanitary Products & The 8 Golden Rules of Period Hygiene",
+      "format": "step_by_step_guide",
+      "read_time_minutes": 7,
+      "summary": "Compare disposable pads, reusable pads, tampons, and cups, and master all 8 Period Hygiene App Cards.",
+      "body_content": "## Types of Menstrual Products\n- **Disposable Sanitary Pads:** Absorb blood and are wrapped and thrown in a bin after use.\n- **Reusable Sanitary Pads:** Cloth-based pads that are safe when properly washed, dried completely, and stored cleanly.\n- **Tampons:** Absorb blood inside the vagina; change strictly per instructions.\n- **Menstrual Cups:** Reusable cups inserted into the vagina to collect blood.\n\n## The 8 Golden Rules (App Cards)\n1. **Wash & Clean:** Wash hands before/after changing pads. Clean only the outer area (vulva) with clean water + mild soap. Never put soap inside the vagina.\n2. **Change Regularly:** Change pad/liner every **3–6 hours** (or sooner if full).\n3. **Choose the Right Product:** Match thickness and length to your flow for comfort.\n4. **Dispose Safely:** Wrap in tissue/wrapper and throw in a safe bin. **Never flush pads down toilets.**\n5. **Clean, Breathable Underwear:** Wear clean cotton underwear; change if wet; avoid tight irritating clothes.\n6. **Prevent Irritation & Infection:** Avoid scented products if sensitive. Seek medical advice for itching, burning, swelling, or unusual bad smell.\n7. **Manage Pain Safely:** Use warm compresses/heat and rest; see a health professional for severe pain.\n8. **Be Prepared:** Carry extra pads, tissue/wipes, and spare underwear in your school bag."
+    },
+    {
+      "module_order": 5,
+      "title": "Module 5: Managing Period Challenges & When to Seek Help",
+      "format": "article",
+      "read_time_minutes": 5,
+      "summary": "Safe ways to relieve cramps, tiredness, and bloating—and knowing when to visit a clinic or midwife.",
+      "body_content": "## Common Challenges\nMenstrual cramps, headaches, mood swings, lower back pain, bloating, tiredness, heavy bleeding, and irregular cycles.\n\n## Safe Ways to Manage Challenges\n- **Drink enough water**\n- **Get enough rest**\n- **Use a warm water compress** to relieve cramps\n- **Engage in gentle physical activity**\n\n## When to Seek Medical Help\nVisit a healthcare professional if you have **severe pain** stopping normal activities, **very heavy bleeding**, **persistent irregular cycles**, or signs of infection (**itching, burning, swelling, or unusual foul odor**)."
+    }
+  ],
+  "quizzes": [
+    {
+      "module_order": 6,
+      "title": "Module 6: Menstrual Hygiene Knowledge Check",
+      "summary": "Test what you learned across all 5 modules with this 12-question interactive quiz.",
+      "read_time_minutes": 5,
+      "questions": [
+        {
+          "question": "What does puberty refer to?",
+          "options": ["A medical condition that only affects girls", "The physical and mental changes your body undergoes when transitioning to an adult body", "The exact day ovulation happens", "A type of sanitary towel"],
+          "correct_index": 1,
+          "explanation": "Puberty is the natural physical and mental transition from childhood into an adult body."
+        },
+        {
+          "question": "Between which ages do girls typically begin menstruating?",
+          "options": ["4 to 7 years", "8 to 15 years", "18 to 22 years", "Always at age 12"],
+          "correct_index": 1,
+          "explanation": "Girls may begin menstruating between ages 8 and 15 depending on their biological makeup."
+        },
+        {
+          "question": "If your period starts on 2 November and your cycle length is 21 days, when is your expected next period?",
+          "options": ["16 November", "23 November", "30 November", "2 December"],
+          "correct_index": 1,
+          "explanation": "2 November plus 21 days is 23 November."
+        },
+        {
+          "question": "Does ovulation always happen on Day 14 of every menstrual cycle?",
+          "options": ["Yes, it always happens on Day 14", "No, ovulation timing varies so tracking for at least 3 months helps"],
+          "correct_index": 1,
+          "explanation": "Healthy cycles vary from 21 to 35 days, so ovulation does not always occur on Day 14."
+        },
+        {
+          "question": "What does vaginal discharge usually look like during the fertile window around ovulation?",
+          "options": ["Dry and sticky", "Slippery and clear, like raw egg white", "Thick green foam", "Bright yellow"],
+          "correct_index": 1,
+          "explanation": "Around ovulation, discharge is typically clear, slippery, and stretchy like egg white."
+        },
+        {
+          "question": "During which phase does the womb lining break down if no pregnancy occurs?",
+          "options": ["Follicular phase", "Ovulation", "Luteal phase", "Puberty phase"],
+          "correct_index": 2,
+          "explanation": "In the luteal phase, hormone levels drop if there is no pregnancy and the lining breaks down."
+        },
+        {
+          "question": "How often should you change your sanitary pad or liner?",
+          "options": ["Once every 24 hours", "Every 3 to 6 hours, or sooner if full or leaking", "Only before sleeping", "Every 12 hours"],
+          "correct_index": 1,
+          "explanation": "Changing pads every 3 to 6 hours prevents discomfort, leaks, and infection."
+        },
+        {
+          "question": "What is the safest way to wash during your period?",
+          "options": ["Put perfumed soap inside the vagina", "Clean only the vulva (outer area) with clean water and mild soap, then pat dry", "Avoid bathing until your period finishes", "Use alcohol wipes"],
+          "correct_index": 1,
+          "explanation": "Only wash the outer vulva with clean water and mild soap; never put soap inside the vagina."
+        },
+        {
+          "question": "How should used disposable pads be disposed of?",
+          "options": ["Flushed down the toilet", "Wrapped in tissue or a wrapper and placed in a safe bin", "Left unwrapped in the bathroom", "Thrown in a school hallway"],
+          "correct_index": 1,
+          "explanation": "Wrap used pads in tissue or a wrapper and place in a safe bin. Never flush them."
+        },
+        {
+          "question": "Are reusable cloth sanitary pads safe to use?",
+          "options": ["No, reusable pads are always unsafe", "Yes, when properly washed, dried completely, and stored cleanly"],
+          "correct_index": 1,
+          "explanation": "Reusable cloth pads are safe when properly washed, dried, and stored."
+        },
+        {
+          "question": "Which of the following is a safe way to manage menstrual cramps?",
+          "options": ["Drinking enough water, getting rest, using a warm water compress, and light physical activity", "Avoiding water and staying awake", "Refusing to bathe", "Skipping all meals"],
+          "correct_index": 0,
+          "explanation": "Hydration, rest, warm compresses, and light physical activity help relieve cramps."
+        },
+        {
+          "question": "When should you seek advice from a healthcare professional?",
+          "options": ["Never, because all period pain is normal", "If you have severe pain preventing normal activities, very heavy bleeding, persistent irregular cycles, or itching, burning, swelling, or unusual bad smell"],
+          "correct_index": 1,
+          "explanation": "Persistent irregularity, very heavy bleeding, severe pain, or infection symptoms should always be assessed by a health professional."
+        }
+      ]
+    }
+  ],
+  "myths": [
+    {
+      "myth_statement": "Menstruation is a disease.",
+      "fact_explanation": "Menstruation is a normal, healthy biological process where the uterus sheds its lining each month.",
+      "locale": "en"
+    },
+    {
+      "myth_statement": "Girls should not bathe during their periods.",
+      "fact_explanation": "Girls should bathe normally every day during their periods and maintain good personal hygiene.",
+      "locale": "en"
+    },
+    {
+      "myth_statement": "Menstruating girls should not go to school.",
+      "fact_explanation": "Girls can safely participate in school and other activities during menstruation.",
+      "locale": "en"
+    },
+    {
+      "myth_statement": "Menstrual blood is dirty.",
+      "fact_explanation": "Menstrual blood is a natural mixture of blood and tissue from the uterus.",
+      "locale": "en"
+    },
+    {
+      "myth_statement": "Girls should not exercise during menstruation.",
+      "fact_explanation": "Physical activity is generally safe and may help relieve menstrual cramps.",
+      "locale": "en"
+    },
+    {
+      "myth_statement": "Reusable pads are unsafe.",
+      "fact_explanation": "Reusable pads are safe when properly washed, dried completely, and stored cleanly.",
+      "locale": "en"
+    },
+    {
+      "myth_statement": "You should wash inside the vagina with soap during your period.",
+      "fact_explanation": "Never put soap inside the vagina; clean only the outer vulva with clean water and mild soap.",
+      "locale": "en"
+    },
+    {
+      "myth_statement": "Ovulation always happens on Day 14 of every cycle.",
+      "fact_explanation": "Ovulation timing varies across 21–35 day cycles; tracking for at least 3 months helps you learn your own pattern.",
+      "locale": "en"
+    },
+    {
+      "myth_statement": "Used disposable pads can be flushed down the toilet.",
+      "fact_explanation": "Never flush pads or liners down toilets. Wrap them in tissue or a wrapper and place them in a safe bin.",
+      "locale": "en"
+    },
+    {
+      "myth_statement": "Irregular periods in the first year always mean something is seriously wrong.",
+      "fact_explanation": "Irregular cycles are common during the first years after starting periods, though persistent irregularity, very heavy bleeding, or severe pain should be checked by a health professional.",
+      "locale": "en"
+    }
+  ]
+}
