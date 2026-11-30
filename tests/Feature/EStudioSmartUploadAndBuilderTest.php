@@ -176,4 +176,36 @@ class EStudioSmartUploadAndBuilderTest extends TestCase
             'myth_statement' => 'Reusable pads are unsafe.',
         ]);
     }
+
+    public function test_review_page_auto_populates_default_categories_and_reports_export_pdf_xlsx_csv(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->assertEquals(0, EducationalCategory::count());
+
+        $this->actingAs($admin)
+            ->get(route('portal.admin.review'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Portal/Admin/Review')
+                ->has('categories', 7)
+            );
+
+        // PDF Export
+        $pdfRes = $this->actingAs($admin)->get(route('portal.admin.reports.export', 'users') . '?format=pdf');
+        $pdfRes->assertOk();
+        $pdfRes->assertHeader('Content-Type', 'application/pdf');
+        $this->assertStringStartsWith('%PDF-1.4', $pdfRes->getContent());
+
+        // Excel (.xlsx) Export
+        $xlsxRes = $this->actingAs($admin)->get(route('portal.admin.reports.export', 'donations') . '?format=xlsx');
+        $xlsxRes->assertOk();
+        $xlsxRes->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        $this->assertStringStartsWith('PK', $xlsxRes->getContent());
+
+        // CSV Export
+        $csvRes = $this->actingAs($admin)->get(route('portal.admin.reports.export', 'hubs') . '?format=csv');
+        $csvRes->assertOk();
+        $this->assertStringContainsString('text/csv', (string) $csvRes->headers->get('Content-Type'));
+    }
 }

@@ -24,6 +24,10 @@ class LearnController extends Controller
 
         $isTier1 = $user->tierPolicy()['is_tier_1'] ?? false;
 
+        if (EducationalCategory::count() === 0) {
+            EducationalCategory::ensureDefaults();
+        }
+
         $categoriesQuery = EducationalCategory::withCount('resources')->orderBy('sort_order');
         if ($isTier1) {
             $categoriesQuery->whereNotIn('slug', ['srhr', 'contraception', 'stis', 'family-planning', 'reproductive-rights']);

@@ -19,13 +19,14 @@ use App\Models\SupportTicket;
 use App\Models\User;
 use App\Models\UserLearningProgress;
 use App\Services\EStudioImportService;
+use App\Services\ReportExportService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class AdminPortalController extends Controller
 {
@@ -288,6 +289,7 @@ class AdminPortalController extends Controller
             ->take(20)
             ->get();
 
+        EducationalCategory::ensureDefaults();
         $categories = EducationalCategory::orderBy('sort_order')->get(['id', 'name', 'slug']);
         $mythsCount = MythAndFact::count();
 
@@ -645,75 +647,57 @@ class AdminPortalController extends Controller
     }
 
     /**
-     * Stream CSV report download
+     * Export report in PDF, Excel (.xlsx), or CSV format
      */
-    public function exportReport(string $type): StreamedResponse
+    public function exportReport(Request $request, string $type, ReportExportService $exporter): HttpResponse
     {
-        $filename = "mwezi-{$type}-report-" . now()->format('Y-m-d') . '.csv';
+        $format = strtolower((string) $request->query('format', 'csv'));
+        if (!in_array($format, ['pdf', 'xlsx', 'excel', 'csv'], true)) {
+            $format = 'csv';
+        }
 
-        return response()->streamDownload(function () use ($type) {
-            $out = fopen('php://output', 'w');
+        if ($type === 'users') {
+            $title = 'Users & Roles Report';
+            $headers = ['ID', 'Name', 'Role', 'Province', 'District', 'Language', 'Verified/HPCZ', 'Joined'];
+            $rows = User::orderBy('id')->get()->map(fn ($u) => [
+                $u->id, $u->name, $u->role, $u->province ?? '-', $u->district ?? '-',
+                $u->preferred_language ?? 'en', $u->hpcz_verification_status ?? '-',
+                optional($u->created_at)->toDateString(),
+            ])->all();
+        } elseif ($type === 'donations') {
+            $title = 'Donations & Resources Report';
+            $headers = ['Reference', 'Category', 'Donor', 'Amount (ZMW)', 'Item', 'Qty', 'Unit', 'Girls', 'Status', 'Date'];
+            $rows = Donation::orderByDesc('id')->get()->map(fn ($d) => [
+                $d->payment_reference, $d->resource_category ?? 'money', $d->donor_name,
+                $d->amount_zmw, $d->item_description ?? '-', $d->quantity ?? '-', $d->unit ?? '-',
+                $d->girls_supported_count, $d->payment_status, optional($d->created_at)->toDateString(),
+            ])->all();
+        } elseif ($type === 'hubs') {
+            $title = 'Support Organizations & Stock';
+            $headers = ['ID', 'Organization', 'Type', 'Province', 'District', 'Status', 'Free Pads', 'Kits', 'Reusable', 'Phone'];
+            $rows = CommunityServiceHub::orderBy('organization_name')->get()->map(fn ($h) => [
+                $h->id, $h->organization_name, $h->hub_type, $h->province ?? '-', $h->district ?? '-',
+                $h->verification_status, $h->free_pads_qty, $h->emergency_kits_qty,
+                $h->current_reusable_pads_stock, $h->contact_phone ?? '-',
+            ])->all();
+        } elseif ($type === 'learning') {
+            $title = 'Learning Content & Courses';
+            $headers = ['ID', 'Title', 'Course', 'Format', 'Status', 'Mins', 'Featured', 'Created'];
+            $rows = EducationalResource::orderByDesc('id')->get()->map(fn ($r) => [
+                $r->id, $r->title, $r->course_title ?? '-', $r->format, $r->review_status,
+                $r->read_time_minutes, $r->is_featured ? 'Yes' : 'No',
+                optional($r->created_at)->toDateString(),
+            ])->all();
+        } else {
+            $title = 'Report Desk & Support Tickets';
+            $headers = ['Ticket #', 'Subject', 'Priority', 'Status', 'Channel', 'Created'];
+            $rows = SupportTicket::orderByDesc('id')->get()->map(fn ($t) => [
+                $t->ticket_number, $t->subject, $t->priority, $t->status,
+                $t->channel, optional($t->created_at)->toDateString(),
+            ])->all();
+        }
 
-            if ($type === 'users') {
-                fputcsv($out, ['ID', 'Name', 'Role', 'Province', 'District', 'Language', 'Verified/HPCZ', 'Joined']);
-                User::orderBy('id')->chunk(200, function ($rows) use ($out) {
-                    foreach ($rows as $u) {
-                        fputcsv($out, [
-                            $u->id, $u->name, $u->role, $u->province, $u->district,
-                            $u->preferred_language, $u->hpcz_verification_status ?? '-',
-                            optional($u->created_at)->toDateString(),
-                        ]);
-                    }
-                });
-            } elseif ($type === 'donations') {
-                fputcsv($out, ['Reference', 'Category', 'Donor', 'Amount (ZMW)', 'Item', 'Qty', 'Unit', 'Girls Supported', 'Status', 'Date']);
-                Donation::orderByDesc('id')->chunk(200, function ($rows) use ($out) {
-                    foreach ($rows as $d) {
-                        fputcsv($out, [
-                            $d->payment_reference, $d->resource_category ?? 'money', $d->donor_name,
-                            $d->amount_zmw, $d->item_description, $d->quantity, $d->unit,
-                            $d->girls_supported_count, $d->payment_status, optional($d->created_at)->toDateString(),
-                        ]);
-                    }
-                });
-            } elseif ($type === 'hubs') {
-                fputcsv($out, ['ID', 'Organization', 'Type', 'Province', 'District', 'Status', 'Free Pads', 'Emergency Kits', 'Reusable Pads', 'Coordinator Phone', 'Coordinator Email']);
-                CommunityServiceHub::orderBy('organization_name')->chunk(200, function ($rows) use ($out) {
-                    foreach ($rows as $h) {
-                        fputcsv($out, [
-                            $h->id, $h->organization_name, $h->hub_type, $h->province, $h->district,
-                            $h->verification_status, $h->free_pads_qty, $h->emergency_kits_qty,
-                            $h->current_reusable_pads_stock, $h->contact_phone, $h->coordinator_email,
-                        ]);
-                    }
-                });
-            } elseif ($type === 'learning') {
-                fputcsv($out, ['ID', 'Title', 'Format', 'Status', 'Read Time (min)', 'Featured', 'Created']);
-                EducationalResource::orderByDesc('id')->chunk(200, function ($rows) use ($out) {
-                    foreach ($rows as $r) {
-                        fputcsv($out, [
-                            $r->id, $r->title, $r->format, $r->review_status,
-                            $r->read_time_minutes, $r->is_featured ? 'Yes' : 'No',
-                            optional($r->created_at)->toDateString(),
-                        ]);
-                    }
-                });
-            } else {
-                fputcsv($out, ['Ticket #', 'Subject', 'Priority', 'Status', 'Channel', 'Created']);
-                SupportTicket::orderByDesc('id')->chunk(200, function ($rows) use ($out) {
-                    foreach ($rows as $t) {
-                        fputcsv($out, [
-                            $t->ticket_number, $t->subject, $t->priority, $t->status,
-                            $t->channel, optional($t->created_at)->toDateString(),
-                        ]);
-                    }
-                });
-            }
-
-            fclose($out);
-        }, $filename, [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-        ]);
+        return $exporter->export($title, $type, $headers, $rows, $format);
     }
 
     public function storeHouseRule(Request $request): RedirectResponse
