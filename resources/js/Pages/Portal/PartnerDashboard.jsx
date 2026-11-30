@@ -10,10 +10,23 @@ import {
     Package,
 } from 'lucide-react';
 
-export default function PartnerDashboard({ hub, requests = [], stats = {} }) {
+export default function PartnerDashboard({ hub, requests = [], incomingDonations = [], stats = {} }) {
     const [padStock, setPadStock] = useState(hub?.free_pad_stock_level || 'in_stock');
     const [kitStock, setKitStock] = useState(hub?.emergency_kit_stock_level || 'in_stock');
     const [savingStock, setSavingStock] = useState(false);
+    const [confirmingDonationId, setConfirmingDonationId] = useState(null);
+
+    const handleConfirmDropoff = (donationId) => {
+        setConfirmingDonationId(donationId);
+        router.post(
+            route('portal.partner.donations.confirm', donationId),
+            {},
+            {
+                preserveScroll: true,
+                onFinish: () => setConfirmingDonationId(null),
+            }
+        );
+    };
 
     const handleUpdateStock = (e) => {
         e.preventDefault();
@@ -79,7 +92,7 @@ export default function PartnerDashboard({ hub, requests = [], stats = {} }) {
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-2 divide-x divide-purple-100/80 pt-3 border-t border-purple-100/70 text-center">
+                    <div className="grid grid-cols-3 divide-x divide-purple-100/80 pt-3 border-t border-purple-100/70 text-center">
                         <div className="px-2">
                             <span className="text-[10px] font-semibold text-[#7A6F8A] block">Pending</span>
                             <span className="font-extrabold text-xl text-rose-500 block mt-0.5">
@@ -90,6 +103,12 @@ export default function PartnerDashboard({ hub, requests = [], stats = {} }) {
                             <span className="text-[10px] font-semibold text-[#7A6F8A] block">Fulfilled</span>
                             <span className="font-extrabold text-xl text-emerald-600 block mt-0.5">
                                 {stats.fulfilled_requests || 0}
+                            </span>
+                        </div>
+                        <div className="px-2">
+                            <span className="text-[10px] font-semibold text-[#7A6F8A] block">Drop-Offs</span>
+                            <span className="font-extrabold text-xl text-[#7C3AED] block mt-0.5">
+                                {stats.pending_dropoffs || 0}
                             </span>
                         </div>
                     </div>
@@ -149,6 +168,96 @@ export default function PartnerDashboard({ hub, requests = [], stats = {} }) {
                             <span>{savingStock ? 'Saving...' : 'Save Live Stock Levels'}</span>
                         </button>
                     </form>
+                </div>
+
+                {/* 2.5 INCOMING PHYSICAL DONATION DROP-OFFS */}
+                <div className="space-y-2.5">
+                    <div className="flex items-center justify-between px-1">
+                        <div>
+                            <h3 className="font-bold text-xs text-[#2D2638]">
+                                Incoming Material &amp; Resource Drop-Offs
+                            </h3>
+                            <p className="text-[10.5px] text-[#6E637C]">
+                                Confirm received donor drop-offs to sync stock &amp; Dignity Roll
+                            </p>
+                        </div>
+                        <span className="px-2.5 py-0.5 bg-purple-100/85 text-[#7C3AED] rounded-full text-[10px] font-bold">
+                            {stats.pending_dropoffs || 0} Awaiting
+                        </span>
+                    </div>
+
+                    {incomingDonations.length === 0 ? (
+                        <div className="bg-white/75 backdrop-blur-xl rounded-3xl p-5 border border-white/90 text-center space-y-1">
+                            <Package className="w-6 h-6 text-[#8A7F99] mx-auto" />
+                            <p className="text-xs font-bold text-[#2D2638]">No incoming drop-offs yet</p>
+                            <p className="text-[11px] text-[#6E637C]">
+                                Physical materials pledged for this hub will appear here for confirmation.
+                            </p>
+                        </div>
+                    ) : (
+                        <div className="space-y-2.5">
+                            {incomingDonations.map((don) => {
+                                const isConfirmed = don.dropoff_status === 'confirmed' || don.payment_status === 'completed';
+                                return (
+                                    <div
+                                        key={don.id}
+                                        className="bg-white/80 backdrop-blur-xl rounded-3xl p-4 shadow-2xs border border-white/95 space-y-2.5"
+                                    >
+                                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                                            <div className="flex items-center space-x-1.5 flex-wrap gap-y-1">
+                                                <span className="font-mono text-[11px] font-extrabold text-[#2D2638] bg-purple-100/80 px-2.5 py-0.5 rounded-full">
+                                                    {don.dropoff_code || don.payment_reference}
+                                                </span>
+                                                <span className="px-2 py-0.5 rounded-full text-[9.5px] font-bold uppercase bg-slate-100 text-[#5E546B]">
+                                                    {don.resource_category === 'materials' ? 'Materials' : 'Other Resource'}
+                                                </span>
+                                            </div>
+                                            <span
+                                                className={`px-2.5 py-0.5 rounded-full text-[9.5px] font-bold uppercase ${
+                                                    isConfirmed
+                                                        ? 'bg-emerald-100 text-emerald-800'
+                                                        : 'bg-amber-100 text-amber-800'
+                                                }`}
+                                            >
+                                                {isConfirmed ? 'Confirmed & Synced' : 'Awaiting Drop-Off'}
+                                            </span>
+                                        </div>
+
+                                        <div>
+                                            <p className="text-xs font-bold text-[#2D2638]">
+                                                {don.quantity || 1} {don.unit || 'items'} · {don.item_description}
+                                            </p>
+                                            <p className="text-[11px] text-[#6E637C] mt-0.5">
+                                                Donor: <strong className="text-[#2D2638]">{don.donor_name}</strong>
+                                                {don.donor_phone ? ` • ${don.donor_phone}` : ''}
+                                            </p>
+                                            {don.campaign?.title && (
+                                                <p className="text-[10.5px] text-[#7C3AED] font-semibold mt-0.5">
+                                                    Campaign: {don.campaign.title}
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        {!isConfirmed && (
+                                            <button
+                                                type="button"
+                                                disabled={confirmingDonationId === don.id}
+                                                onClick={() => handleConfirmDropoff(don.id)}
+                                                className="w-full py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-full text-xs font-bold transition active:scale-95 disabled:opacity-60 flex items-center justify-center space-x-1.5"
+                                            >
+                                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                                <span>
+                                                    {confirmingDonationId === don.id
+                                                        ? 'Confirming & Syncing...'
+                                                        : 'Confirm Drop-Off Received'}
+                                                </span>
+                                            </button>
+                                        )}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
                 </div>
 
                 {/* 3. INCOMING SUPPLY REQUESTS QUEUE */}

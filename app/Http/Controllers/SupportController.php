@@ -169,46 +169,150 @@ class SupportController extends Controller
                 ->with('info', 'Sponsor a Girl financial tools are restricted to adult accounts (18+).');
         }
 
-        $campaign = SponsorshipCampaign::where('active', true)->first();
-        $recentDonations = Donation::where('payment_status', 'completed')
+        $campaigns = SponsorshipCampaign::where('active', true)
             ->latest()
-            ->take(6)
+            ->get();
+
+        $recentDonations = Donation::where('payment_status', 'completed')
+            ->with(['campaign:id,title', 'targetHub:id,organization_name'])
+            ->latest()
+            ->take(8)
             ->get();
 
         $myDonations = $user
             ? Donation::where('donor_user_id', $user->id)->with(['campaign', 'targetHub'])->latest()->get()
             : [];
 
-        $hubs = CommunityServiceHub::where('verification_status', 'verified')->get();
+        $hubs = CommunityServiceHub::where('verification_status', 'verified')
+            ->orderBy('organization_name')
+            ->get([
+                'id',
+                'organization_name',
+                'hub_type',
+                'province',
+                'district',
+                'address',
+                'google_maps_url',
+                'latitude',
+                'longitude',
+                'contact_phone',
+                'operating_hours',
+            ]);
 
         return Inertia::render('Support/Sponsor', [
-            'campaign' => $campaign,
+            'campaigns' => $campaigns,
+            'campaign' => $campaigns->first(),
             'recentDonations' => $recentDonations,
             'myDonations' => $myDonations,
             'hubs' => $hubs,
             'paymentResult' => session('payment_result'),
+            'dropoffPledge' => session('dropoff_pledge'),
             'lencoPublicKey' => config('services.lenco.public_key'),
         ]);
     }
 
     public function storeDonation(Request $request, BroadPayLencoService $broadPayService)
     {
-        $validated = $request->validate([
-            'donation_type' => 'required|in:sponsor_a_girl_monthly,sponsor_a_girl_annual,emergency_kit_bundle,reusable_pad_pack,custom_amount',
-            'amount_zmw' => 'required|numeric|min:10',
+        $category = $request->input('resource_category', 'money');
+
+        $rules = [
+            'resource_category' => 'nullable|in:money,materials,other_resources',
+            'campaign_id' => 'nullable|exists:sponsorship_campaigns,id',
             'donor_name' => 'nullable|string|max:100',
             'donor_email' => 'nullable|email',
             'donor_phone' => 'nullable|string|max:20',
-            'payment_method' => 'required|string|in:broadpay_momo,broadpay_card',
             'target_hub_id' => 'nullable|exists:community_service_hubs,id',
-        ]);
+        ];
+
+        if ($category === 'money') {
+            $rules = array_merge($rules, [
+                'donation_type' => 'required|in:sponsor_a_girl_monthly,sponsor_a_girl_annual,emergency_kit_bundle,reusable_pad_pack,custom_amount',
+                'amount_zmw' => 'required|numeric|min:10',
+                'payment_method' => 'required|string|in:broadpay_momo,broadpay_card',
+            ]);
+        } else {
+            $hasVerifiedHubs = CommunityServiceHub::where('verification_status', 'verified')->exists();
+            $rules = array_merge($rules, [
+                'item_description' => 'required|string|max:255',
+                'quantity' => 'required|integer|min:1|max:100000',
+                'unit' => 'required|string|max:50',
+                'target_hub_id' => ($category === 'materials' && $hasVerifiedHubs ? 'required' : 'nullable') . '|exists:community_service_hubs,id',
+            ]);
+        }
+
+        $validated = $request->validate($rules);
 
         $user = $request->user();
         if ($user && !$user->tierPolicy()['can_donate']) {
             abort(403, 'Direct sponsorships are restricted to adult accounts (18+).');
         }
 
-        $campaign = SponsorshipCampaign::where('active', true)->first();
+        $campaign = !empty($validated['campaign_id'])
+            ? SponsorshipCampaign::where('id', $validated['campaign_id'])->where('active', true)->first()
+            : SponsorshipCampaign::where('active', true)->latest()->first();
+
+        $redirectRoute = $user ? 'support.sponsor' : 'public.sponsor';
+
+        if ($category !== 'money') {
+            $hub = !empty($validated['target_hub_id'])
+                ? CommunityServiceHub::find($validated['target_hub_id'])
+                : null;
+
+            $dropoffCode = 'MWZ-DROP-' . strtoupper(Str::random(6));
+            $quantity = (int) $validated['quantity'];
+
+            $donation = Donation::create([
+                'campaign_id' => $campaign?->id,
+                'donor_user_id' => $user?->id,
+                'donor_name' => ($validated['donor_name'] ?? null) ?: ($user ? $user->name : 'Kind Supporter'),
+                'donor_email' => ($validated['donor_email'] ?? null) ?: ($user ? $user->email : null),
+                'donor_phone' => $validated['donor_phone'] ?? null,
+                'donation_type' => $category === 'materials' ? 'reusable_pad_pack' : 'emergency_kit_bundle',
+                'resource_category' => $category,
+                'item_description' => $validated['item_description'],
+                'quantity' => $quantity,
+                'unit' => $validated['unit'],
+                'amount_zmw' => 0,
+                'girls_supported_count' => $category === 'materials' ? max(1, $quantity) : 1,
+                'target_hub_id' => $hub?->id,
+                'payment_reference' => 'ZMW-IN-KIND-' . strtoupper(Str::random(8)),
+                'payment_method' => 'in_kind_dropoff',
+                'payment_status' => 'pending',
+                'dropoff_status' => 'awaiting_dropoff',
+                'dropoff_code' => $dropoffCode,
+                'allocated_count' => 0,
+            ]);
+
+            $dropoffPledge = [
+                'id' => $donation->id,
+                'dropoff_code' => $dropoffCode,
+                'resource_category' => $category,
+                'item_description' => $donation->item_description,
+                'quantity' => $donation->quantity,
+                'unit' => $donation->unit,
+                'campaign_title' => $campaign?->title,
+                'hub' => $hub ? [
+                    'id' => $hub->id,
+                    'organization_name' => $hub->organization_name,
+                    'hub_type' => $hub->hub_type,
+                    'province' => $hub->province,
+                    'district' => $hub->district,
+                    'address' => $hub->address,
+                    'contact_phone' => $hub->contact_phone,
+                    'operating_hours' => $hub->operating_hours,
+                    'google_maps_url' => $hub->google_maps_url,
+                    'latitude' => $hub->latitude,
+                    'longitude' => $hub->longitude,
+                ] : null,
+            ];
+
+            $hubLabel = $hub ? $hub->organization_name : 'your nearest verified Mwezi hub';
+
+            return redirect()->route($redirectRoute)->with([
+                'success' => "Drop-off pledge {$dropoffCode} registered! Deliver to {$hubLabel} so they can confirm receipt and sync your contribution.",
+                'dropoff_pledge' => $dropoffPledge,
+            ]);
+        }
 
         // Calculate girls supported estimate based on amount
         // ~ZMW 150 supports 1 girl with reusable pad kit & hygiene supplies
@@ -217,10 +321,11 @@ class SupportController extends Controller
         $donation = Donation::create([
             'campaign_id' => $campaign?->id,
             'donor_user_id' => $user?->id,
-            'donor_name' => $validated['donor_name'] ?: ($user ? $user->name : 'Kind Supporter'),
-            'donor_email' => $validated['donor_email'] ?: ($user ? $user->email : null),
+            'donor_name' => ($validated['donor_name'] ?? null) ?: ($user ? $user->name : 'Kind Supporter'),
+            'donor_email' => ($validated['donor_email'] ?? null) ?: ($user ? $user->email : null),
             'donor_phone' => $validated['donor_phone'] ?? null,
             'donation_type' => $validated['donation_type'],
+            'resource_category' => 'money',
             'amount_zmw' => $validated['amount_zmw'],
             'girls_supported_count' => $girlsSupported,
             'target_hub_id' => $validated['target_hub_id'] ?? null,
@@ -235,9 +340,6 @@ class SupportController extends Controller
             'phone' => $validated['donor_phone'] ?? null,
         ]);
 
-        // Redirect back for both registered and guest users
-        $redirectRoute = $user ? 'support.sponsor' : 'public.sponsor';
-        
         $msg = "Thank you deeply! Your sponsorship of ZMW {$validated['amount_zmw']} helps keep {$girlsSupported} schoolgirls learning with dignity. {$paymentResult['instruction']}";
 
         return redirect()->route($redirectRoute)->with([
