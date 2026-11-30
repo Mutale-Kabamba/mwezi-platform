@@ -13,6 +13,8 @@ use App\Http\Controllers\TrustedCircleController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\AdminPortalController;
+use App\Http\Controllers\PartnerPortalController;
+use App\Http\Controllers\ReviewerPortalController;
 use App\Http\Controllers\OnboardingWizardController;
 use App\Http\Controllers\UssdController;
 
@@ -169,9 +171,13 @@ Route::middleware(['auth'])->group(function () {
 
     // 9. Operational Portals (Partners, Reviewers, Admins)
     Route::prefix('portal')->name('portal.')->group(function () {
-        // Community Partners (Schools & NGOs)
+        // Community Partners (Support Organizations: Schools, NGOs, Hubs)
         Route::middleware(['role:community_partner,admin'])->group(function () {
-            Route::get('/partner', [PortalController::class, 'partnerDashboard'])->name('partner');
+            Route::get('/partner', [PartnerPortalController::class, 'overview'])->name('partner');
+            Route::get('/partner/supplies', [PartnerPortalController::class, 'supplies'])->name('partner.supplies');
+            Route::get('/partner/stock', [PartnerPortalController::class, 'stock'])->name('partner.stock');
+            Route::get('/partner/hub', [PartnerPortalController::class, 'hub'])->name('partner.hub');
+            Route::get('/partner/reports/export/{type}', [PartnerPortalController::class, 'exportReport'])->name('partner.reports.export');
             Route::post('/partner/hub', [PortalController::class, 'storeHub'])->name('partner.hub.store');
             Route::patch('/partner/hub/{hub}', [PortalController::class, 'updateHub'])->name('partner.hub.update');
             Route::delete('/partner/hub/{hub}', [PortalController::class, 'destroyHub'])->name('partner.hub.destroy');
@@ -188,9 +194,14 @@ Route::middleware(['auth'])->group(function () {
             Route::delete('/partner/resources/{resource}', [PortalController::class, 'destroyPartnerResource'])->name('partner.resources.destroy');
         });
 
-        // Healthcare Professionals
+        // Healthcare Professionals (Clinicians / Midwives)
         Route::middleware(['role:health_reviewer,admin'])->group(function () {
-            Route::get('/reviewer', [PortalController::class, 'reviewerDashboard'])->name('reviewer');
+            Route::get('/reviewer', [ReviewerPortalController::class, 'overview'])->name('reviewer');
+            Route::get('/reviewer/queue', [ReviewerPortalController::class, 'queue'])->name('reviewer.queue');
+            Route::get('/reviewer/care', [ReviewerPortalController::class, 'care'])->name('reviewer.care');
+            Route::get('/reviewer/estudio', [ReviewerPortalController::class, 'estudio'])->name('reviewer.estudio');
+            Route::post('/reviewer/e-studio/create', [ReviewerPortalController::class, 'storeEStudioItem'])->name('reviewer.estudio.create');
+            Route::post('/reviewer/e-studio/smart-upload', [ReviewerPortalController::class, 'smartUploadEStudio'])->name('reviewer.estudio.smart-upload');
             Route::post('/reviewer/approve/{resource}', [PortalController::class, 'approveResource'])->name('reviewer.approve');
             Route::post('/reviewer/reject/{resource}', [PortalController::class, 'rejectResource'])->name('reviewer.reject');
             Route::post('/educators/{user}/review', [PortalController::class, 'reviewEducatorApplication'])->name('educators.review');

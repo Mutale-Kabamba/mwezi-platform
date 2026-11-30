@@ -200,19 +200,20 @@ export default function MobileAppLayout({
     const getNavItems = () => {
         if (isPartner) {
             return [
-                { name: t('nav_home', 'Home'), href: '/dashboard', icon: Home, match: '/dashboard' },
-                { name: 'Hub Ops', href: '/portal/partner', icon: Building, match: '/portal/partner' },
-                { name: 'Hub Map', href: '/support/map', icon: MapPin, match: '/support/map' },
+                { name: 'Home', href: '/portal/partner', icon: Home, match: '/portal/partner', exact: true },
+                { name: 'Supplies', href: '/portal/partner/supplies', icon: Heart, match: '/portal/partner/supplies' },
+                { name: 'Stock', href: '/portal/partner/stock', icon: CheckCircle2, match: '/portal/partner/stock' },
+                { name: 'Hub', href: '/portal/partner/hub', icon: Building, match: '/portal/partner/hub' },
                 { name: 'Profile', href: '/profile', icon: Settings, match: '/profile' },
             ];
         }
 
         if (isReviewer) {
             return [
-                { name: t('nav_home', 'Home'), href: '/dashboard', icon: Home, match: '/dashboard' },
-                { name: 'Review', href: '/portal/reviewer', icon: Stethoscope, match: '/portal/reviewer' },
-                ...(trackerNavItem ? [trackerNavItem] : []),
-                { name: t('nav_learn', 'Learn'), href: '/learn', icon: BookOpen, match: '/learn' },
+                { name: 'Home', href: '/portal/reviewer', icon: Home, match: '/portal/reviewer', exact: true },
+                { name: 'Review', href: '/portal/reviewer/queue', icon: ShieldCheck, match: '/portal/reviewer/queue' },
+                { name: 'Care', href: '/portal/reviewer/care', icon: Stethoscope, match: '/portal/reviewer/care' },
+                { name: 'E-Studio', href: '/portal/reviewer/estudio', icon: Sparkles, match: '/portal/reviewer/estudio' },
                 { name: 'Profile', href: '/profile', icon: Settings, match: '/profile' },
             ];
         }
@@ -253,23 +254,23 @@ export default function MobileAppLayout({
     const getDrawerNavItems = () => {
         if (isPartner) {
             return [
-                { name: t('drawer_home', 'Home Dashboard'), href: '/dashboard', icon: Home },
-                { name: 'Hub & Inventory Management', href: '/portal/partner', icon: Building },
-                { name: t('drawer_map', 'Find Pad Hubs & Clinics'), href: '/support/map', icon: MapPin },
-                { name: t('nav_support', 'Support Hub'), href: '/support', icon: Heart },
+                { name: 'Home · Hub Overview', href: '/portal/partner', icon: Home, exact: true },
+                { name: 'Supplies & Drop-Offs', href: '/portal/partner/supplies', icon: Heart },
+                { name: 'Stock & Product Catalog', href: '/portal/partner/stock', icon: CheckCircle2 },
+                { name: 'Hub Details, MOUs & Exports', href: '/portal/partner/hub', icon: Building },
+                { name: t('drawer_map', 'Support Orgs Map'), href: '/support/map', icon: MapPin },
                 { name: t('drawer_profile', 'Profile & Privacy Settings'), href: '/profile', icon: Settings },
             ];
         }
 
         if (isReviewer) {
             return [
-                { name: t('drawer_home', 'Home Dashboard'), href: '/dashboard', icon: Home },
-                { name: 'Medical Review Workspace', href: '/portal/reviewer', icon: Stethoscope },
-                ...(educatorDrawerItem ? [educatorDrawerItem] : []),
-                ...(trackerDrawerItem ? [trackerDrawerItem] : []),
+                { name: 'Home · Clinical Overview', href: '/portal/reviewer', icon: Home, exact: true },
+                { name: 'Medical Review Queue', href: '/portal/reviewer/queue', icon: ShieldCheck },
+                { name: 'Clinical Care & Referrals', href: '/portal/reviewer/care', icon: Stethoscope },
+                { name: 'Clinical E-Studio & Luna AI', href: '/portal/reviewer/estudio', icon: Sparkles },
                 { name: t('drawer_learn', 'Learn Hub & Guides'), href: '/learn', icon: BookOpen },
                 { name: t('drawer_myths', 'Busting Myths vs Facts'), href: '/learn/myths-facts', icon: CheckCircle2 },
-                { name: t('drawer_map', 'Find Pad Hubs & Clinics'), href: '/support/map', icon: MapPin },
                 { name: t('drawer_profile', 'Profile & Privacy Settings'), href: '/profile', icon: Settings },
             ];
         }
