@@ -12,6 +12,7 @@ use App\Http\Controllers\CommunityController;
 use App\Http\Controllers\TrustedCircleController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PortalController;
+use App\Http\Controllers\AdminPortalController;
 use App\Http\Controllers\OnboardingWizardController;
 use App\Http\Controllers\UssdController;
 
@@ -207,7 +208,27 @@ Route::middleware(['auth'])->group(function () {
 
         // Admin Oversight & M&E Analytics
         Route::middleware(['role:admin'])->group(function () {
-            Route::get('/admin', [PortalController::class, 'adminDashboard'])->name('admin');
+            Route::get('/admin', [AdminPortalController::class, 'overview'])->name('admin');
+            Route::post('/admin/donations', [AdminPortalController::class, 'storeDonation'])->name('admin.donations.store');
+
+            Route::get('/admin/partners', [AdminPortalController::class, 'partners'])->name('admin.partners');
+            Route::patch('/admin/hubs/{hub}/status', [AdminPortalController::class, 'updateHubStatus'])->name('admin.hubs.status');
+            Route::post('/admin/mous', [AdminPortalController::class, 'storeMou'])->name('admin.mous.store');
+            Route::patch('/admin/mous/{mou}/status', [AdminPortalController::class, 'updateMouStatus'])->name('admin.mous.status');
+            Route::delete('/admin/mous/{mou}', [AdminPortalController::class, 'destroyMou'])->name('admin.mous.destroy');
+            Route::post('/admin/communications', [AdminPortalController::class, 'storeCommunication'])->name('admin.communications.store');
+            Route::delete('/admin/communications/{communication}', [AdminPortalController::class, 'destroyCommunication'])->name('admin.communications.destroy');
+
+            Route::get('/admin/review', [AdminPortalController::class, 'review'])->name('admin.review');
+            Route::post('/admin/learning/upload', [AdminPortalController::class, 'uploadLearningContent'])->name('admin.learning.upload');
+
+            Route::get('/admin/reports', [AdminPortalController::class, 'reports'])->name('admin.reports');
+            Route::get('/admin/reports/export/{type}', [AdminPortalController::class, 'exportReport'])->name('admin.reports.export');
+            Route::post('/admin/house-rules', [AdminPortalController::class, 'storeHouseRule'])->name('admin.rules.store');
+            Route::patch('/admin/house-rules/{rule}', [AdminPortalController::class, 'updateHouseRule'])->name('admin.rules.update');
+            Route::delete('/admin/house-rules/{rule}', [AdminPortalController::class, 'destroyHouseRule'])->name('admin.rules.destroy');
+            Route::post('/admin/documents', [AdminPortalController::class, 'storeDocument'])->name('admin.documents.store');
+            Route::delete('/admin/documents/{document}', [AdminPortalController::class, 'destroyDocument'])->name('admin.documents.destroy');
 
             Route::post('/admin/users', [PortalController::class, 'storeUser'])->name('admin.users.store');
             Route::patch('/admin/users/{user}', [PortalController::class, 'updateUser'])->name('admin.users.update');

@@ -15,9 +15,13 @@ use Carbon\Carbon;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request): Response|\Illuminate\Http\RedirectResponse
     {
         $user = $request->user();
+
+        if ($user->role === 'admin') {
+            return redirect()->route('portal.admin');
+        }
 
         // 1. Fetch or initialize Cycle Profile & Prediction (Available to all users)
         $profile = CycleProfile::firstOrCreate(

@@ -26,7 +26,8 @@ import {
     Building,
     Stethoscope,
     HeartHandshake,
-    ShieldCheck
+    ShieldCheck,
+    FileBarChart2
 } from 'lucide-react';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { LunaFloralBackdrop } from '@/Components/LunaSideDrawer';
@@ -228,10 +229,10 @@ export default function MobileAppLayout({
 
         if (isAdmin) {
             return [
-                { name: t('nav_home', 'Home'), href: '/dashboard', icon: Home, match: '/dashboard' },
-                { name: 'Admin', href: '/portal/admin', icon: ShieldCheck, match: '/portal/admin' },
-                { name: 'Partners', href: '/portal/partner', icon: Building, match: '/portal/partner' },
-                { name: 'Review', href: '/portal/reviewer', icon: Stethoscope, match: '/portal/reviewer' },
+                { name: 'Home', href: '/portal/admin', icon: Home, match: '/portal/admin', exact: true },
+                { name: 'Partners', href: '/portal/admin/partners', icon: Building, match: '/portal/admin/partners' },
+                { name: 'Review', href: '/portal/admin/review', icon: ShieldCheck, match: '/portal/admin/review' },
+                { name: 'Report', href: '/portal/admin/reports', icon: FileBarChart2, match: '/portal/admin/reports' },
                 { name: 'Profile', href: '/profile', icon: Settings, match: '/profile' },
             ];
         }
@@ -286,16 +287,15 @@ export default function MobileAppLayout({
 
         if (isAdmin) {
             return [
-                { name: t('drawer_home', 'Home Dashboard'), href: '/dashboard', icon: Home },
-                { name: 'Admin & M&E Dashboard', href: '/portal/admin', icon: ShieldCheck },
-                { name: 'Hub & Inventory Management', href: '/portal/partner', icon: Building },
-                { name: 'Medical Review Workspace', href: '/portal/reviewer', icon: Stethoscope },
-                ...(educatorDrawerItem ? [educatorDrawerItem] : []),
-                { name: 'Companion Care Hub', href: '/trusted-circle/companion', icon: HeartHandshake },
+                { name: 'Home · Overview', href: '/portal/admin', icon: Home, exact: true },
+                { name: 'Partners · MOUs & Comms', href: '/portal/admin/partners', icon: Building },
+                { name: 'Review · Approve & Upload', href: '/portal/admin/review', icon: ShieldCheck },
+                { name: 'Report · Rules & Docs', href: '/portal/admin/reports', icon: FileBarChart2 },
+                { name: 'Educator Studio', href: '/educator', icon: BookOpen },
                 { name: t('drawer_learn', 'Learn Hub & Guides'), href: '/learn', icon: BookOpen },
                 { name: t('drawer_community', 'Community Discussions'), href: '/community', icon: Users },
-                { name: t('drawer_map', 'Find Pad Hubs & Clinics'), href: '/support/map', icon: MapPin },
-                { name: t('drawer_profile', 'Profile & Privacy Settings'), href: '/profile', icon: Settings },
+                { name: t('drawer_map', 'Support Orgs Map'), href: '/support/map', icon: MapPin },
+                { name: t('drawer_profile', 'Profile & Password Settings'), href: '/profile', icon: Settings },
             ];
         }
 
@@ -537,7 +537,9 @@ export default function MobileAppLayout({
                                 <nav className="pointer-events-auto max-w-lg mx-auto bg-white/75 backdrop-blur-2xl border border-white/90 shadow-[0_12px_32px_-8px_rgba(92,71,112,0.18)] rounded-full px-1.5 py-1.5 flex items-center justify-around">
                                     {navItems.map((item) => {
                                         const Icon = item.icon;
-                                        const isActive = currentUrl === item.match || currentUrl.startsWith(item.match + '/');
+                                        const isActive = item.exact
+                                            ? currentUrl === item.match
+                                            : (currentUrl === item.match || currentUrl.startsWith(item.match + '/'));
 
                                         return (
                                             <Link
