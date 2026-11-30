@@ -68,10 +68,13 @@ return [
     ],
 
     'sms' => [
-        'driver' => env('MWEZI_SMS_DRIVER', 'log'),
+        'driver' => env('SMS_DRIVER', env('MWEZI_SMS_DRIVER', 'log')),
         'endpoint' => env('AFRICASTALKING_SMS_ENDPOINT', 'https://api.africastalking.com/version1/messaging'),
         'username' => env('AFRICASTALKING_USERNAME', 'sandbox'),
         'api_key' => env('AFRICASTALKING_API_KEY', ''),
+        'textbee_base_url' => env('TEXTBEE_BASE_URL', 'https://api.textbee.dev/api/v1'),
+        'textbee_api_key' => env('TEXTBEE_API_KEY', ''),
+        'textbee_device_id' => env('TEXTBEE_DEVICE_ID', ''),
     ],
 
 ];

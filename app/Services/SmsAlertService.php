@@ -41,7 +41,7 @@ class SmsAlertService
     }
 
     /**
-     * Dispatch an SMS alert via configured driver (africastalking or log fallback) and record SmsAlertLog.
+     * Dispatch an SMS alert via configured driver (textbee, africastalking, or log fallback) and record SmsAlertLog.
      */
     public function send(string $recipientPhone, string $message, string $alertType, ?int $userId = null): ?SmsAlertLog
     {
@@ -54,7 +54,53 @@ class SmsAlertService
         $status = 'sent';
         $reference = 'SIM-' . strtoupper(Str::random(8));
 
-        if ($driver === 'africastalking' && !empty(config('services.sms.api_key'))) {
+        if ($driver === 'textbee' && !empty(config('services.sms.textbee_api_key'))) {
+            try {
+                $baseUrl = rtrim((string) config('services.sms.textbee_base_url', 'https://api.textbee.dev/api/v1'), '/');
+                $deviceId = trim((string) config('services.sms.textbee_device_id', ''));
+                $url = $deviceId !== ''
+                    ? "{$baseUrl}/gateway/devices/{$deviceId}/send-sms"
+                    : "{$baseUrl}/gateway/send-sms";
+
+                $payload = [
+                    'recipients' => [$normalized],
+                    'message' => $message,
+                ];
+                if ($deviceId !== '' && !str_contains($url, '/devices/')) {
+                    $payload['deviceId'] = $deviceId;
+                }
+
+                $response = Http::timeout(10)
+                    ->withHeaders([
+                        'x-api-key' => (string) config('services.sms.textbee_api_key'),
+                        'Accept' => 'application/json',
+                    ])
+                    ->post($url, $payload);
+
+                if ($response->successful()) {
+                    $reference = (string) (
+                        data_get($response->json(), 'data.smsBatchId')
+                        ?? data_get($response->json(), 'data._id')
+                        ?? data_get($response->json(), 'id')
+                        ?? $reference
+                    );
+                } else {
+                    $status = 'failed';
+                    Log::warning('TextBee SMS dispatch returned non-2xx', [
+                        'phone' => $normalized,
+                        'status' => $response->status(),
+                        'body' => $response->body(),
+                    ]);
+                }
+            } catch (\Throwable $e) {
+                $status = 'failed';
+                Log::error('TextBee SMS dispatch failed', [
+                    'phone' => $normalized,
+                    'alert_type' => $alertType,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        } elseif ($driver === 'africastalking' && !empty(config('services.sms.api_key'))) {
             try {
                 $response = Http::timeout(8)
                     ->withHeaders([
@@ -128,6 +174,16 @@ class SmsAlertService
         $message = "Mwezi Hub Update ({$request->request_code}): Your requested supplies are {$statusLabel} at {$hubName}.";
 
         return $this->send($phone, $message, 'supply_pickup', $request->user_id);
+    }
+
+    /**
+     * Send a 6-digit password reset OTP SMS via TextBee / configured SMS provider.
+     */
+    public function sendPasswordResetOtp(string $phone, string $otp, ?int $userId = null): ?SmsAlertLog
+    {
+        $message = "Your Mwezi password reset code is {$otp}. It expires in 10 minutes. Never share this code with anyone.";
+
+        return $this->send($phone, $message, 'password_reset_otp', $userId);
     }
 }
 
