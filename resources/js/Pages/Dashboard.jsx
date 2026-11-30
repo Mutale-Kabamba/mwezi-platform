@@ -146,22 +146,12 @@ export default function Dashboard({
                             Hi, {firstName}
                         </h1>
                     </div>
-                    <div className="flex items-center space-x-2">
-                        {canUsePersonalTracker && (
-                            <span className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full bg-white/80 border border-white text-[10.5px] font-medium text-[#6E637C] shadow-2xs">
-                                {React.createElement(phaseBadge.icon, { className: 'w-3 h-3 text-[#7C3AED]' })}
-                                <span>{phaseBadge.label}</span>
-                            </span>
-                        )}
-                        <Link
-                            href="/profile#pin-lock"
-                            className="w-8 h-8 rounded-full bg-white/80 hover:bg-white border border-white flex items-center justify-center text-[#6E637C] hover:text-[#7C3AED] shadow-2xs transition active:scale-95"
-                            title="Settings & 4-Digit PIN Lock"
-                            aria-label="Settings and PIN Lock"
-                        >
-                            <Settings className="w-3.5 h-3.5" />
-                        </Link>
-                    </div>
+                    {canUsePersonalTracker && (
+                        <span className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full bg-white/80 border border-white text-[10.5px] font-medium text-[#6E637C] shadow-2xs">
+                            {React.createElement(phaseBadge.icon, { className: 'w-3 h-3 text-[#7C3AED]' })}
+                            <span>{phaseBadge.label}</span>
+                        </span>
+                    )}
                 </div>
 
                 {/* 1.1 INCOMING COMPANION INVITATIONS */}
@@ -458,6 +448,38 @@ export default function Dashboard({
                     })}
                 </div>
 
+                {/* 3.5 RECOMMENDED COURSE CARD */}
+                {!isPartner && !isSponsor && (
+                    <Link
+                        href={featuredArticle?.slug ? `/learn/article/${featuredArticle.slug}` : '/learn'}
+                        className="block p-4 bg-white/85 backdrop-blur-xl rounded-[24px] shadow-[0_8px_28px_-12px_rgba(45,38,56,0.10)] border border-white hover:bg-white transition group active:scale-[0.99]"
+                    >
+                        <div className="flex items-start space-x-3.5">
+                            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-purple-50 to-rose-50 border border-purple-100/80 text-[#7C3AED] flex items-center justify-center shrink-0 mt-0.5">
+                                <BookOpen className="w-5 h-5" />
+                            </div>
+                            <div className="flex-1 min-w-0 space-y-1">
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-purple-50 text-[#7C3AED] text-[10px] font-bold tracking-wide">
+                                        Recommended Course
+                                    </span>
+                                    <span className="inline-flex items-center space-x-1 text-[10.5px] text-[#8A7F99] font-medium shrink-0">
+                                        <Clock className="w-3 h-3" />
+                                        <span>{featuredArticle?.read_time_minutes || 5} min</span>
+                                    </span>
+                                </div>
+                                <h3 className="font-semibold text-[13.5px] text-[#2D2638] group-hover:text-[#7C3AED] transition line-clamp-1">
+                                    {featuredArticle?.title || 'Understanding Your Cycle & Menstrual Dignity'}
+                                </h3>
+                                <p className="text-[11px] text-[#7A6F8A] line-clamp-2 leading-relaxed">
+                                    {featuredArticle?.summary || 'Explore medically verified guides, cycle care tips, and stigma-free lessons tailored for you.'}
+                                </p>
+                            </div>
+                            <ChevronRight className="w-4 h-4 text-[#C2B9CE] shrink-0 self-center group-hover:text-[#7C3AED] group-hover:translate-x-0.5 transition" />
+                        </div>
+                    </Link>
+                )}
+
                 {/* 4. COMPANION CARE SUMMARIES (If active) */}
                 {companionCareSummaries && companionCareSummaries.length > 0 && (
                     <div className="bg-white/85 backdrop-blur-xl rounded-[24px] p-4 shadow-[0_6px_24px_-12px_rgba(45,38,56,0.08)] border border-white space-y-2.5">
@@ -538,82 +560,55 @@ export default function Dashboard({
                     </div>
                 )}
 
-                {/* 6. CONTEXTUAL HIGHLIGHT (Active Request OR Recommended Read) */}
-                {!isPartner && !isSponsor && (
-                    recentRequests.length > 0 ? (
-                        <div className="bg-white/85 backdrop-blur-xl rounded-[24px] p-4 shadow-[0_6px_24px_-12px_rgba(45,38,56,0.08)] border border-white flex items-center justify-between gap-3">
-                            <div className="min-w-0">
-                                <span className="text-[10.5px] font-medium text-[#8A7F99] block">
-                                    Active Supply Request · {recentRequests[0].request_code}
-                                </span>
-                                <p className="text-[13px] font-semibold text-[#2D2638] capitalize truncate mt-0.5">
-                                    {recentRequests[0].request_type?.replace('_', ' ')}
-                                </p>
-                                <p className="text-[11px] text-[#7A6F8A] truncate">
-                                    {recentRequests[0].hub?.organization_name || 'Community Hub'}
-                                </p>
-                            </div>
-                            <span
-                                className={`px-2.5 py-1 rounded-full text-[10px] font-semibold capitalize shrink-0 ${
-                                    recentRequests[0].status === 'ready_for_pickup'
-                                        ? 'bg-emerald-50 text-emerald-700'
-                                        : 'bg-purple-50 text-[#7C3AED]'
-                                }`}
-                            >
-                                {recentRequests[0].status?.replace('_', ' ')}
+                {/* 6. ACTIVE SUPPLY REQUEST HIGHLIGHT */}
+                {!isPartner && !isSponsor && recentRequests.length > 0 && (
+                    <div className="bg-white/85 backdrop-blur-xl rounded-[24px] p-4 shadow-[0_6px_24px_-12px_rgba(45,38,56,0.08)] border border-white flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                            <span className="text-[10.5px] font-medium text-[#8A7F99] block">
+                                Active Supply Request · {recentRequests[0].request_code}
                             </span>
+                            <p className="text-[13px] font-semibold text-[#2D2638] capitalize truncate mt-0.5">
+                                {recentRequests[0].request_type?.replace('_', ' ')}
+                            </p>
+                            <p className="text-[11px] text-[#7A6F8A] truncate">
+                                {recentRequests[0].hub?.organization_name || 'Community Hub'}
+                            </p>
                         </div>
-                    ) : featuredArticle ? (
-                        <Link
-                            href={`/learn/article/${featuredArticle.slug}`}
-                            className="flex items-start space-x-3 p-4 bg-white/85 backdrop-blur-xl rounded-[24px] shadow-[0_6px_24px_-12px_rgba(45,38,56,0.08)] border border-white hover:bg-white transition group"
+                        <span
+                            className={`px-2.5 py-1 rounded-full text-[10px] font-semibold capitalize shrink-0 ${
+                                recentRequests[0].status === 'ready_for_pickup'
+                                    ? 'bg-emerald-50 text-emerald-700'
+                                    : 'bg-purple-50 text-[#7C3AED]'
+                            }`}
                         >
-                            <div className="w-10 h-10 rounded-2xl bg-purple-50 text-[#7C3AED] flex items-center justify-center shrink-0 mt-0.5">
-                                <FileText className="w-4 h-4" />
+                            {recentRequests[0].status?.replace('_', ' ')}
+                        </span>
+                    </div>
+                )}
+
+                {/* 7 & 8. SUBTLE SPONSOR CTA & DAILY QUOTE (Spaced comfortably lower) */}
+                <div className="pt-6 space-y-4">
+                    {!isPartner && !isSponsor && !isReviewer && canViewSponsor && (
+                        <Link
+                            href="/support/sponsor"
+                            className="flex items-center justify-between px-4 py-3 bg-white/70 backdrop-blur-xl rounded-full border border-white hover:bg-white transition group"
+                        >
+                            <div className="flex items-center space-x-2.5 min-w-0">
+                                <Heart className="w-4 h-4 text-rose-500 shrink-0" />
+                                <span className="text-xs font-medium text-[#2D2638] truncate">
+                                    Sponsor a girl&apos;s dignity pack
+                                </span>
                             </div>
-                            <div className="flex-1 min-w-0 space-y-0.5">
-                                <div className="flex items-center space-x-1.5 text-[10.5px] text-[#8A7F99] font-medium">
-                                    <span className="text-[#7C3AED] font-semibold">Recommended</span>
-                                    <span>·</span>
-                                    <span className="inline-flex items-center space-x-0.5">
-                                        <Clock className="w-3 h-3" />
-                                        <span>{featuredArticle.read_time_minutes} min</span>
-                                    </span>
-                                </div>
-                                <h3 className="font-semibold text-[13px] text-[#2D2638] group-hover:text-[#7C3AED] transition line-clamp-1">
-                                    {featuredArticle.title}
-                                </h3>
-                                <p className="text-[11px] text-[#7A6F8A] line-clamp-1">
-                                    {featuredArticle.summary}
-                                </p>
-                            </div>
-                            <ChevronRight className="w-4 h-4 text-[#C2B9CE] shrink-0 mt-1 group-hover:translate-x-0.5 transition" />
+                            <ArrowUpRight className="w-4 h-4 text-[#8A7F99] group-hover:text-[#2D2638] shrink-0" />
                         </Link>
-                    ) : null
-                )}
+                    )}
 
-                {/* 7. SUBTLE SPONSOR STRIP (Adults only) */}
-                {!isPartner && !isSponsor && !isReviewer && canViewSponsor && (
-                    <Link
-                        href="/support/sponsor"
-                        className="flex items-center justify-between px-4 py-3 bg-white/70 backdrop-blur-xl rounded-full border border-white hover:bg-white transition group"
-                    >
-                        <div className="flex items-center space-x-2.5 min-w-0">
-                            <Heart className="w-4 h-4 text-rose-500 shrink-0" />
-                            <span className="text-xs font-medium text-[#2D2638] truncate">
-                                Sponsor a girl&apos;s dignity pack
-                            </span>
-                        </div>
-                        <ArrowUpRight className="w-4 h-4 text-[#8A7F99] group-hover:text-[#2D2638] shrink-0" />
-                    </Link>
-                )}
-
-                {/* 8. QUIET FOOTER NOTE (Personal/Companion users) */}
-                {!isPartner && !isSponsor && !isAdmin && dailyTip && (
-                    <p className="text-center text-[11px] text-[#8A7F99] italic px-4 pt-1 leading-relaxed">
-                        &ldquo;{dailyTip}&rdquo;
-                    </p>
-                )}
+                    {!isPartner && !isSponsor && !isAdmin && dailyTip && (
+                        <p className="text-center text-[11px] text-[#8A7F99] italic px-4 pt-1 leading-relaxed">
+                            &ldquo;{dailyTip}&rdquo;
+                        </p>
+                    )}
+                </div>
             </div>
         </MobileAppLayout>
     );
