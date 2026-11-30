@@ -312,7 +312,12 @@ html.dark [class*="bg-gradient-to-br"][class*="from-[#FDF5F3]"] {
     background: linear-gradient(180deg, #14101D 0%, #1A1426 55%, #161120 100%) !important;
 }
 
-/* Smooth seamless top header & outer app shell in Dark Mode (no outer borderline) */
+/* Smooth seamless top header & outer app shell in Dark Mode (zero outer borderline) */
+html.dark .mwezi-ambient-mesh {
+    opacity: 0 !important;
+}
+
+html.dark .mwezi-app-shell,
 html.dark header,
 html.dark .luna-solid-canvas {
     background: #14101D !important;
@@ -320,9 +325,9 @@ html.dark .luna-solid-canvas {
     box-shadow: none !important;
 }
 
-/* Rounded cards, modals & floating nav -> elevated smooth glass dark plum (no harsh outer app frame) */
-html.dark .bg-white[class*="rounded-"],
-html.dark [class*="bg-white/"][class*="rounded-"],
+/* Rounded cards, modals & floating nav -> elevated smooth glass dark plum (excludes outer shell & rounded-none) */
+html.dark .bg-white[class*="rounded-"]:not(.rounded-none):not(.mwezi-app-shell),
+html.dark [class*="bg-white/"][class*="rounded-"]:not(.rounded-none):not(.mwezi-app-shell),
 html.dark .mwezi-glass {
     background:
         linear-gradient(145deg, rgba(34, 27, 50, 0.84), rgba(24, 19, 36, 0.76)) padding-box,
@@ -333,8 +338,8 @@ html.dark .mwezi-glass {
 
 /* Full-bleed non-rounded white wrappers in Dark Mode -> seamless solid background, zero border */
 html.dark .bg-white:not([class*="rounded-"]),
-html.dark [class*="bg-white/"]:not([class*="rounded-"]) {
-    background-color: #14101D !important;
+html.dark [class*="bg-white/"]:not([class*="rounded-"]),
+html.dark .rounded-none {
     border: none !important;
     box-shadow: none !important;
 }
@@ -449,13 +454,20 @@ html.dark [class*="from-rose-600"] {
     color: #FFFFFF !important;
 }
 
-/* Form inputs, selects, textareas */
-html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+/* Form inputs, selects, textareas (leave transparent inputs like Ask Luna pill completely seamless) */
+html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(.bg-transparent),
 html.dark select,
-html.dark textarea {
+html.dark textarea:not(.bg-transparent) {
     background-color: #272038 !important;
     color: #F3EFFA !important;
     border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+html.dark input.bg-transparent,
+html.dark textarea.bg-transparent {
+    background-color: transparent !important;
+    border: none !important;
+    color: #F3EFFA !important;
 }
 
 html.dark input::placeholder,

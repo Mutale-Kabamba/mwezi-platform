@@ -322,7 +322,7 @@ export default function MobileAppLayout({
         <div className="relative min-h-app-screen w-full overflow-hidden bg-[#F8EAE6] flex items-center justify-center p-0 xl:py-6 xl:px-4 font-sans selection:bg-purple-200/60 selection:text-[#2D2638]">
 
             {/* Ambient Soft Pastel Mesh Background */}
-            <div className="pointer-events-none fixed inset-0 overflow-hidden">
+            <div className="mwezi-ambient-mesh pointer-events-none fixed inset-0 overflow-hidden">
                 <div className="absolute -top-28 -left-24 h-[420px] w-[420px] rounded-full bg-[#FADCD3] opacity-90 blur-3xl" />
                 <div className="absolute top-1/4 -right-28 h-[460px] w-[460px] rounded-full bg-[#D8C2FA] opacity-75 blur-3xl" />
                 <div className="absolute -bottom-32 left-1/4 h-[440px] w-[440px] rounded-full bg-[#F3D2E5] opacity-85 blur-3xl" />
@@ -330,7 +330,7 @@ export default function MobileAppLayout({
             </div>
 
             {/* FROSTED GLASS APP SHELL (Full-view edge-to-edge on all phones & tablets, centered frame on desktop) */}
-            <div className="relative z-10 w-full xl:max-w-[440px] h-app-screen xl:h-[860px] xl:max-h-[92dvh] bg-white/50 backdrop-blur-2xl rounded-none xl:rounded-[36px] shadow-none xl:shadow-[0_24px_60px_-15px_rgba(92,71,112,0.16)] border-0 xl:border xl:border-white/80 flex flex-col overflow-hidden [transform:translateZ(0)]">
+            <div className="mwezi-app-shell relative z-10 w-full xl:max-w-[440px] h-app-screen xl:h-[860px] xl:max-h-[92dvh] bg-white/50 backdrop-blur-2xl rounded-none xl:rounded-[36px] shadow-none xl:shadow-[0_24px_60px_-15px_rgba(92,71,112,0.16)] border-0 xl:border xl:border-white/80 flex flex-col overflow-hidden [transform:translateZ(0)]">
                 {!discreetMode && <LunaFloralBackdrop />}
 
                 {discreetMode ? (
