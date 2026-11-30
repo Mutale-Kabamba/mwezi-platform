@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Head, useForm, router, usePage } from '@inertiajs/react';
 import MobileAppLayout from '@/Layouts/MobileAppLayout';
 import AppModal from '@/Components/AppModal';
@@ -10,7 +10,7 @@ import {
     Plus,
     Trash2,
     CheckCircle2,
-    X,
+    ChevronDown,
 } from 'lucide-react';
 
 export default function AdminReports({ summary = {}, houseRules = [], documents = [] }) {
@@ -19,13 +19,18 @@ export default function AdminReports({ summary = {}, houseRules = [], documents 
     const [ruleCategoryFilter, setRuleCategoryFilter] = useState('all');
     const [showRuleModal, setShowRuleModal] = useState(false);
     const [showDocModal, setShowDocModal] = useState(false);
-    const [exportFormats, setExportFormats] = useState({
-        users: 'pdf',
-        donations: 'pdf',
-        hubs: 'pdf',
-        learning: 'pdf',
-        tickets: 'pdf',
-    });
+    const [openExportMenu, setOpenExportMenu] = useState(null);
+    const exportMenuRef = useRef(null);
+
+    useEffect(() => {
+        const handleOutsideClick = (e) => {
+            if (exportMenuRef.current && !exportMenuRef.current.contains(e.target)) {
+                setOpenExportMenu(null);
+            }
+        };
+        document.addEventListener('mousedown', handleOutsideClick);
+        return () => document.removeEventListener('mousedown', handleOutsideClick);
+    }, []);
 
     const ruleForm = useForm({
         category: 'app',
@@ -123,42 +128,62 @@ export default function AdminReports({ summary = {}, houseRules = [], documents 
 
                 {/* TAB 1: GENERATE REPORTS */}
                 {activeTab === 'reports' && (
-                    <div className="space-y-3">
+                    <div className="space-y-3" ref={exportMenuRef}>
                         <div className="bg-white/85 backdrop-blur-xl rounded-[24px] p-4 border border-white shadow-2xs">
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#7C3AED]">Generate Reports (PDF, Excel &amp; CSV)</span>
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#7C3AED]">Generate Reports</span>
                             <p className="text-[11px] text-[#6E637C] mt-0.5">
-                                Choose PDF, Excel (.xlsx), or CSV for any M&amp;E and operational export ready for donors, MoH, and partners.
+                                Anonymized M&amp;E and operational exports in PDF, CSV, or XLSX.
                             </p>
                         </div>
 
                         {reportExports.map((rep) => {
-                            const selectedFormat = exportFormats[rep.type] || 'pdf';
+                            const isOpen = openExportMenu === rep.type;
                             return (
-                                <div key={rep.type} className="bg-white/85 backdrop-blur-xl rounded-[22px] p-4 border border-white shadow-2xs space-y-2.5">
+                                <div
+                                    key={rep.type}
+                                    className={`bg-white/85 backdrop-blur-xl rounded-[22px] p-4 border border-white shadow-2xs flex items-center justify-between gap-3 relative ${
+                                        isOpen ? 'z-30' : 'z-10'
+                                    }`}
+                                >
                                     <div className="min-w-0">
                                         <p className="text-xs font-bold text-[#2D2638] truncate">{rep.title}</p>
                                         <p className="text-[10.5px] text-[#7A6F8A] mt-0.5">{rep.desc}</p>
                                     </div>
-                                    <div className="flex items-center gap-2">
-                                        <select
-                                            value={selectedFormat}
-                                            onChange={(e) =>
-                                                setExportFormats((prev) => ({ ...prev, [rep.type]: e.target.value }))
-                                            }
-                                            aria-label={`${rep.title} export format`}
-                                            className="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-[#2D2638] focus:ring-2 focus:ring-purple-200"
-                                        >
-                                            <option value="pdf">PDF Document (.pdf)</option>
-                                            <option value="xlsx">Excel Workbook (.xlsx)</option>
-                                            <option value="csv">CSV Spreadsheet (.csv)</option>
-                                        </select>
-                                        <a
-                                            href={`${route('portal.admin.reports.export', rep.type)}?format=${selectedFormat}`}
-                                            className="inline-flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold shrink-0 shadow-xs transition active:scale-95"
+
+                                    <div className="relative shrink-0">
+                                        <button
+                                            type="button"
+                                            onClick={() => setOpenExportMenu(isOpen ? null : rep.type)}
+                                            className={`inline-flex items-center gap-1 px-3 py-2 rounded-full text-[11px] font-bold transition ${
+                                                isOpen
+                                                    ? 'bg-[#7C3AED] text-white shadow-xs'
+                                                    : 'bg-purple-50 hover:bg-[#7C3AED] text-[#7C3AED] hover:text-white'
+                                            }`}
                                         >
                                             <Download className="w-3.5 h-3.5" />
                                             <span>Export</span>
-                                        </a>
+                                            <ChevronDown className={`w-3 h-3 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                                        </button>
+
+                                        {isOpen && (
+                                            <div className="absolute right-0 mt-1.5 w-28 rounded-2xl bg-white border border-purple-100 shadow-xl py-1.5 z-40">
+                                                {[
+                                                    { id: 'pdf', label: 'PDF' },
+                                                    { id: 'csv', label: 'CSV' },
+                                                    { id: 'xlsx', label: 'XLSX' },
+                                                ].map((opt) => (
+                                                    <a
+                                                        key={opt.id}
+                                                        href={`${route('portal.admin.reports.export', rep.type)}?format=${opt.id}`}
+                                                        onClick={() => setOpenExportMenu(null)}
+                                                        className="flex items-center justify-between px-3.5 py-2 text-xs font-bold text-[#2D2638] hover:bg-purple-50 hover:text-[#7C3AED] transition"
+                                                    >
+                                                        <span>{opt.label}</span>
+                                                        <Download className="w-3 h-3 opacity-60" />
+                                                    </a>
+                                                ))}
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
                             );

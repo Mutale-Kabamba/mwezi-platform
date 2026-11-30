@@ -22,7 +22,8 @@ class EStudioImportService
         User $actor,
         int $defaultCategoryId,
         ?string $courseTitleOverride = null,
-        bool $isFeatured = false
+        bool $isFeatured = false,
+        string $reviewStatus = 'approved'
     ): array {
         $ext = strtolower($file->getClientOriginalExtension());
         $path = $file->getRealPath();
@@ -40,6 +41,7 @@ class EStudioImportService
             'default_category_id' => $defaultCategoryId,
             'course_title_override' => $courseTitleOverride ? trim($courseTitleOverride) : null,
             'is_featured' => $isFeatured,
+            'review_status' => $reviewStatus,
         ];
 
         if ($ext === 'json') {
@@ -313,11 +315,13 @@ class EStudioImportService
             $summaryText = Str::limit(strip_tags(str_replace(["\r", "\n", '#'], ' ', $body)), 180);
         }
 
+        $isApproved = ($context['review_status'] ?? 'approved') === 'approved';
+
         $resource = EducationalResource::create([
             'category_id' => $categoryId,
             'author_id' => $context['actor']->id,
-            'reviewed_by_health_pro_id' => $context['actor']->id,
-            'review_status' => 'approved',
+            'reviewed_by_health_pro_id' => $isApproved ? $context['actor']->id : null,
+            'review_status' => $context['review_status'] ?? 'approved',
             'format' => $format,
             'title' => Str::limit($title, 200, ''),
             'slug' => Str::slug(Str::limit($title, 80, '')) . '-' . strtolower(Str::random(4)),
@@ -368,11 +372,13 @@ class EStudioImportService
         $courseGroupSlug = $quiz['course_group_slug'] ?? $context['course_group_slug'] ?? null;
         $categoryId = $this->resolveCategoryId($quiz['category'] ?? null, $context['default_category_id']);
 
+        $isApproved = ($context['review_status'] ?? 'approved') === 'approved';
+
         $resource = EducationalResource::create([
             'category_id' => $categoryId,
             'author_id' => $context['actor']->id,
-            'reviewed_by_health_pro_id' => $context['actor']->id,
-            'review_status' => 'approved',
+            'reviewed_by_health_pro_id' => $isApproved ? $context['actor']->id : null,
+            'review_status' => $context['review_status'] ?? 'approved',
             'format' => 'quiz',
             'title' => Str::limit($title, 200, ''),
             'slug' => Str::slug(Str::limit($title, 80, '')) . '-' . strtolower(Str::random(4)),
