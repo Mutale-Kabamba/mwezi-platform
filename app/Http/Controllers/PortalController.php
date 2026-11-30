@@ -870,11 +870,21 @@ class PortalController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
+            'email' => 'nullable|email|max:255|unique:users,email,' . $user->id,
+            'phone' => 'nullable|string|max:30|unique:users,phone,' . $user->id,
             'role' => 'required|in:primary_user,trusted_contact,community_partner,health_reviewer,donor_sponsor,admin',
-            'province' => 'nullable|string',
-            'district' => 'nullable|string',
-            'admin_scope' => 'nullable|string',
+            'province' => 'nullable|string|max:100',
+            'district' => 'nullable|string|max:100',
+            'admin_scope' => 'nullable|string|max:100',
+            'primary_track' => 'nullable|string|in:clinician_midwife,educator,counselor,peer_coach,researcher,activist',
+            'credential_verification_status' => 'nullable|string|in:unsubmitted,submitted,approved,changes_requested,rejected',
+            'portal_permissions' => 'nullable|array|max:10',
+            'portal_permissions.*' => 'string|in:create_courses,review_approve_content,manage_clinical_care,manage_luna_knowledge,moderate_community,view_research_insights',
         ]);
+
+        if ($user->id === $request->user()->id && $validated['role'] !== 'admin') {
+            return back()->withErrors(['role' => 'You cannot remove your own admin role.']);
+        }
 
         $user->update($validated);
 

@@ -22,6 +22,7 @@ use App\Services\EStudioImportService;
 use App\Services\ReportExportService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -394,6 +395,72 @@ class AdminPortalController extends Controller
             ? "Granted E-Studio Course Creation access to {$hub->organization_name}."
             : "Revoked E-Studio access for {$hub->organization_name}."
         );
+    }
+
+    /**
+     * USER MANAGEMENT (Search, Filter by Role, Provision, Edit Roles/Permissions, Reset Password, Delete)
+     */
+    public function users(Request $request): Response
+    {
+        $roleFilter = $request->query('role', 'all');
+        $search = trim((string) $request->query('search', ''));
+
+        $query = User::query()->latest();
+
+        if ($roleFilter !== 'all' && in_array($roleFilter, ['primary_user', 'trusted_contact', 'community_partner', 'health_reviewer', 'donor_sponsor', 'admin'], true)) {
+            $query->where('role', $roleFilter);
+        }
+
+        if ($search !== '') {
+            $like = '%' . strtolower($search) . '%';
+            $query->where(function ($q) use ($like) {
+                $q->whereRaw('LOWER(name) LIKE ?', [$like])
+                    ->orWhereRaw("LOWER(COALESCE(email, '')) LIKE ?", [$like])
+                    ->orWhereRaw("LOWER(COALESCE(phone, '')) LIKE ?", [$like])
+                    ->orWhereRaw("LOWER(COALESCE(username, '')) LIKE ?", [$like])
+                    ->orWhereRaw("LOWER(COALESCE(district, '')) LIKE ?", [$like])
+                    ->orWhereRaw("LOWER(COALESCE(province, '')) LIKE ?", [$like]);
+            });
+        }
+
+        $users = $query->take(150)->get([
+            'id', 'name', 'username', 'email', 'phone', 'role',
+            'province', 'district', 'admin_scope', 'primary_track',
+            'credential_verification_status', 'educator_status',
+            'portal_permissions', 'created_at',
+        ]);
+
+        $counts = [
+            'all' => User::count(),
+            'primary_user' => User::where('role', 'primary_user')->count(),
+            'trusted_contact' => User::where('role', 'trusted_contact')->count(),
+            'community_partner' => User::where('role', 'community_partner')->count(),
+            'health_reviewer' => User::where('role', 'health_reviewer')->count(),
+            'donor_sponsor' => User::where('role', 'donor_sponsor')->count(),
+            'admin' => User::where('role', 'admin')->count(),
+        ];
+
+        return Inertia::render('Portal/Admin/Users', [
+            'users' => $users,
+            'counts' => $counts,
+            'filters' => [
+                'role' => $roleFilter,
+                'search' => $search,
+            ],
+        ]);
+    }
+
+    public function resetUserPassword(Request $request, User $user): RedirectResponse
+    {
+        $validated = $request->validate([
+            'password' => 'required|string|min:8|max:100',
+        ]);
+
+        $user->update([
+            'password' => Hash::make($validated['password']),
+        ]);
+
+        return back()->with('success', "Password updated for {$user->name}.");
     }
 
     /**

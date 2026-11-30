@@ -98,9 +98,10 @@ export default function AdminOverview({
         {
             title: 'Girls & Women',
             value: kpis.primary_girls || 0,
-            sub: 'Active members',
+            sub: 'Manage all users',
             icon: Users,
             tint: 'bg-rose-50 text-rose-600',
+            href: '/portal/admin/users',
         },
         {
             title: 'Support Orgs',
@@ -108,6 +109,7 @@ export default function AdminOverview({
             sub: 'Verified hubs',
             icon: Building2,
             tint: 'bg-amber-50 text-amber-600',
+            href: '/portal/admin/partners',
         },
         {
             title: 'Pending Review',
