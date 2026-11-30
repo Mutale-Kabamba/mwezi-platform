@@ -492,7 +492,7 @@ export default function SponsorPortal({
                     </div>
                 ) : (
                     <div className="space-y-2.5">
-                        <div className="relative overflow-hidden rounded-3xl shadow-lg shadow-rose-200/60" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
+                        <div className="relative overflow-hidden rounded-3xl" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
                             <div
                                 className="flex transition-transform duration-300 ease-out"
                                 style={{ transform: `translateX(-${activeSlide * 100}%)` }}
