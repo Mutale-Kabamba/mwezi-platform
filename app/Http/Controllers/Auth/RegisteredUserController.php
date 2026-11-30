@@ -75,6 +75,9 @@ class RegisteredUserController extends Controller
             'pin_code' => 'nullable|digits:4',
             'organization_name' => 'nullable|string|max:200',
             'hub_type' => 'nullable|string|in:school,ngo,clinic,pharmacy,youth_center,safe_space,faith_based,community_group',
+            'primary_role' => 'nullable|string|in:pad_distribution,educator,safe_space_counseling,health_clinic_referrals,reusable_production,community_advocacy',
+            'core_services' => 'nullable|array|max:20',
+            'core_services.*' => 'string|max:80',
             'address' => 'nullable|string|max:255',
             'google_maps_url' => 'nullable|string|max:500',
             'clinical_specialty' => 'nullable|string|max:100',
@@ -203,11 +206,16 @@ class RegisteredUserController extends Controller
                 $lng = (float) $matches[2];
             }
 
+            $services = array_values(array_unique(array_filter(array_map('trim', (array) $request->input('core_services', [])))));
+            $lowerServices = array_map('strtolower', $services);
+
             CommunityServiceHub::updateOrCreate(
                 ['manager_user_id' => $user->id],
                 [
                     'organization_name' => $orgName,
                     'hub_type' => $request->hub_type ?: 'ngo',
+                    'primary_role' => $request->primary_role ?: 'pad_distribution',
+                    'core_services' => $services,
                     'province' => $request->province ?: 'Lusaka',
                     'district' => $request->district ?: 'Lusaka',
                     'address' => $request->address ?: ($mapsUrl ?: ($request->district ?: 'TBD')),
@@ -216,6 +224,10 @@ class RegisteredUserController extends Controller
                     'longitude' => $lng,
                     'contact_phone' => $user->phone ?: '+260000000000',
                     'coordinator_email' => $user->email ?: null,
+                    'offers_free_pads' => empty($services) ? true : in_array('free disposable pads', $lowerServices, true),
+                    'offers_emergency_kits' => empty($services) ? true : in_array('emergency dignity kits', $lowerServices, true),
+                    'offers_reusable_pads' => empty($services) ? true : in_array('reusable washable pads', $lowerServices, true),
+                    'offers_health_referrals' => in_array('health & clinic referrals', $lowerServices, true),
                     'verification_status' => 'pending',
                 ]
             );
