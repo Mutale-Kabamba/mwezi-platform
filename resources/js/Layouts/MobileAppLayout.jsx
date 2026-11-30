@@ -319,7 +319,7 @@ export default function MobileAppLayout({
     const drawerNavItems = getDrawerNavItems();
 
     return (
-        <div className="relative min-h-app-screen w-full overflow-hidden bg-[#F8EAE6] flex items-center justify-center p-0 md:py-6 md:px-4 font-sans selection:bg-purple-200/60 selection:text-[#2D2638]">
+        <div className="relative min-h-app-screen w-full overflow-hidden bg-[#F8EAE6] flex items-center justify-center p-0 xl:py-6 xl:px-4 font-sans selection:bg-purple-200/60 selection:text-[#2D2638]">
 
             {/* Ambient Soft Pastel Mesh Background */}
             <div className="pointer-events-none fixed inset-0 overflow-hidden">
@@ -329,8 +329,8 @@ export default function MobileAppLayout({
                 <div className="absolute bottom-10 right-10 h-[300px] w-[300px] rounded-full bg-[#E5D4FC] opacity-70 blur-3xl" />
             </div>
 
-            {/* FROSTED GLASS APP SHELL (Edge-to-edge on all phones, centered frame on tablet/desktop) */}
-            <div className="relative z-10 w-full md:max-w-[440px] h-app-screen md:h-[860px] md:max-h-[92dvh] bg-white/50 backdrop-blur-2xl md:rounded-[36px] shadow-[0_24px_60px_-15px_rgba(92,71,112,0.16)] md:border md:border-white/80 flex flex-col overflow-hidden [transform:translateZ(0)]">
+            {/* FROSTED GLASS APP SHELL (Full-view edge-to-edge on all phones & tablets, centered frame on desktop) */}
+            <div className="relative z-10 w-full xl:max-w-[440px] h-app-screen xl:h-[860px] xl:max-h-[92dvh] bg-white/50 backdrop-blur-2xl rounded-none xl:rounded-[36px] shadow-none xl:shadow-[0_24px_60px_-15px_rgba(92,71,112,0.16)] border-0 xl:border xl:border-white/80 flex flex-col overflow-hidden [transform:translateZ(0)]">
                 {!discreetMode && <LunaFloralBackdrop />}
 
                 {discreetMode ? (
@@ -534,7 +534,7 @@ export default function MobileAppLayout({
                         {/* 4. MINIMAL FLOATING FROSTED TAB BAR */}
                         {showNav && (
                             <div className="absolute safe-bottom-nav inset-x-3 z-40 pointer-events-none">
-                                <nav className="pointer-events-auto bg-white/75 backdrop-blur-2xl border border-white/90 shadow-[0_12px_32px_-8px_rgba(92,71,112,0.18)] rounded-full px-1.5 py-1.5 flex items-center justify-around">
+                                <nav className="pointer-events-auto max-w-lg mx-auto bg-white/75 backdrop-blur-2xl border border-white/90 shadow-[0_12px_32px_-8px_rgba(92,71,112,0.18)] rounded-full px-1.5 py-1.5 flex items-center justify-around">
                                     {navItems.map((item) => {
                                         const Icon = item.icon;
                                         const isActive = currentUrl === item.match || currentUrl.startsWith(item.match + '/');
