@@ -211,7 +211,7 @@ export default function Onboarding() {
     const slide = slides[currentSlide];
 
     return (
-        <div className="relative min-h-app-screen w-full overflow-hidden bg-[#F8EAE6] flex items-center justify-center p-0 xl:p-6 font-sans selection:bg-purple-200/60 selection:text-[#2D2638]">
+        <div className="fixed inset-0 xl:relative min-h-app-screen h-app-screen w-full overflow-hidden bg-[#F8EAE6] flex items-center justify-center p-0 xl:p-6 font-sans selection:bg-purple-200/60 selection:text-[#2D2638]">
             <Head title="Welcome to Mwezi - Stigma-Free Health & Dignity" />
 
             {/* Ambient Soft Pastel Mesh Background */}
@@ -222,11 +222,11 @@ export default function Onboarding() {
                 <div className="absolute bottom-10 right-10 h-[300px] w-[300px] rounded-full bg-[#E5D4FC] opacity-70 blur-3xl" />
             </div>
 
-            {/* Minimal Frosted Glass Shell (Full-view on all phones & tablets, centered frame on desktop) */}
+            {/* Full-Screen Frosted Glass Shell (Edge-to-edge on all phones & tablets, centered card on desktop) */}
             <div
                 onMouseEnter={() => setIsPaused(true)}
                 onMouseLeave={() => setIsPaused(false)}
-                className="relative z-10 w-full xl:max-w-[440px] min-h-app-screen xl:min-h-[720px] xl:max-h-[92dvh] rounded-none xl:rounded-[36px] bg-white/50 backdrop-blur-2xl border-0 xl:border xl:border-white/80 shadow-none xl:shadow-[0_24px_60px_-15px_rgba(92,71,112,0.16)] px-6 sm:px-8 safe-top safe-bottom xl:py-7 flex flex-col justify-between overflow-hidden"
+                className="relative z-10 w-full h-full xl:h-auto xl:max-w-[440px] xl:min-h-[720px] xl:max-h-[92dvh] rounded-none xl:rounded-[36px] bg-white/50 backdrop-blur-2xl border-0 xl:border xl:border-white/80 shadow-none xl:shadow-[0_24px_60px_-15px_rgba(92,71,112,0.16)] px-6 sm:px-8 safe-top safe-bottom xl:py-7 flex flex-col justify-between overflow-hidden"
             >
                 <LunaFloralBackdrop />
 
@@ -346,40 +346,41 @@ export default function Onboarding() {
                             {t(`slide${currentSlide}_title`, slide.title)}
                         </h1>
                     </div>
+
+                    {/* Elevated Primary CTA Button */}
+                    <div className="w-full max-w-sm mt-8 px-1">
+                        <Link
+                            href="/register"
+                            className="w-full rounded-full bg-white/85 hover:bg-white border border-white shadow-[0_10px_28px_-8px_rgba(92,71,112,0.18)] px-6 py-3.5 flex items-center justify-between text-[#2D2638] font-semibold text-sm transition active:scale-[0.99]"
+                        >
+                            <span>{t('onboarding_get_started', 'Get Started Free')}</span>
+                            <ArrowRight className="w-4 h-4 text-[#7C3AED]" />
+                        </Link>
+                    </div>
                 </div>
 
-                {/* Bottom Minimal CTA & Sponsor Link (No "Already have an account?") */}
-                <div className="relative z-10 space-y-3.5 pt-2">
+                {/* Bottom Sponsor & Subtle Legal Links */}
+                <div className="relative z-10 pb-2 text-center space-y-2.5">
                     <Link
-                        href="/register"
-                        className="w-full rounded-full bg-white/85 hover:bg-white border border-white shadow-[0_10px_28px_-8px_rgba(92,71,112,0.18)] px-6 py-3.5 flex items-center justify-between text-[#2D2638] font-semibold text-sm transition active:scale-[0.99]"
+                        href="/sponsor"
+                        className="inline-flex items-center space-x-1.5 text-[11.5px] font-semibold text-[#6E637C] hover:text-[#2D2638] transition"
                     >
-                        <span>{t('onboarding_get_started', 'Get Started Free')}</span>
-                        <ArrowRight className="w-4 h-4 text-[#7C3AED]" />
+                        <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-400/20" />
+                        <span>{t('onboarding_sponsor_pack', "Sponsor a Girl's Dignity Pack")}</span>
                     </Link>
 
-                    <div className="text-center space-y-2.5">
-                        <Link
-                            href="/sponsor"
-                            className="inline-flex items-center space-x-1.5 text-[11.5px] font-semibold text-[#6E637C] hover:text-[#2D2638] transition"
-                        >
-                            <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-400/20" />
-                            <span>{t('onboarding_sponsor_pack', "Sponsor a Girl's Dignity Pack")}</span>
+                    <div className="flex items-center justify-center space-x-2 text-[10.5px] text-[#8A7F99] font-medium">
+                        <Link href="/terms" className="hover:text-[#2D2638] transition">
+                            T&amp;Cs
                         </Link>
-
-                        <div className="flex items-center justify-center space-x-2 text-[10.5px] text-[#8A7F99] font-medium">
-                            <Link href="/terms" className="hover:text-[#2D2638] transition">
-                                T&amp;Cs
-                            </Link>
-                            <span>·</span>
-                            <Link href="/privacy" className="hover:text-[#2D2638] transition">
-                                Privacy Policy
-                            </Link>
-                            <span>·</span>
-                            <Link href="/data-protection" className="hover:text-[#2D2638] transition">
-                                Data Protection
-                            </Link>
-                        </div>
+                        <span>·</span>
+                        <Link href="/privacy" className="hover:text-[#2D2638] transition">
+                            Privacy Policy
+                        </Link>
+                        <span>·</span>
+                        <Link href="/data-protection" className="hover:text-[#2D2638] transition">
+                            Data Protection
+                        </Link>
                     </div>
                 </div>
             </div>
