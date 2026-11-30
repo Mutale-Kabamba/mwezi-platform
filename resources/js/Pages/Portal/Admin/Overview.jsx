@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Head, Link, useForm, router, usePage } from '@inertiajs/react';
 import MobileAppLayout from '@/Layouts/MobileAppLayout';
+import AppModal from '@/Components/AppModal';
 import {
     Users,
     Building2,
@@ -328,168 +329,156 @@ export default function AdminOverview({
             </div>
 
             {/* MODAL: CREATE CAMPAIGN */}
-            {showCampaignModal && (
-                <div className="fixed inset-0 z-50 bg-[#2D2638]/40 backdrop-blur-xs flex items-end xl:items-center justify-center p-3">
-                    <div className="w-full max-w-md bg-white rounded-[28px] p-5 shadow-2xl space-y-3.5 max-h-[85dvh] overflow-y-auto">
-                        <div className="flex items-center justify-between">
-                            <h3 className="text-sm font-bold text-[#2D2638]">Create Sponsorship Campaign</h3>
-                            <button type="button" onClick={() => setShowCampaignModal(false)} className="p-1 text-slate-400">
-                                <X className="w-5 h-5" />
-                            </button>
+            <AppModal
+                open={showCampaignModal}
+                onClose={() => setShowCampaignModal(false)}
+                title="Create Sponsorship Campaign"
+            >
+                <form onSubmit={handleCreateCampaign} className="space-y-3">
+                    <input
+                        type="text"
+                        required
+                        value={campaignForm.data.title}
+                        onChange={(e) => campaignForm.setData('title', e.target.value)}
+                        placeholder="Campaign title (e.g. Lusaka Schools Reusable Pad Drive)"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs"
+                    />
+                    <textarea
+                        required
+                        rows={3}
+                        value={campaignForm.data.description}
+                        onChange={(e) => campaignForm.setData('description', e.target.value)}
+                        placeholder="Campaign goals & community impact..."
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs"
+                    />
+                    <div className="grid grid-cols-2 gap-2">
+                        <div>
+                            <label className="block text-[10.5px] font-semibold text-[#5E546B] mb-1">Target (ZMW)</label>
+                            <input
+                                type="number"
+                                min={100}
+                                required
+                                value={campaignForm.data.target_amount_zmw}
+                                onChange={(e) => campaignForm.setData('target_amount_zmw', e.target.value)}
+                                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+                            />
                         </div>
-                        <form onSubmit={handleCreateCampaign} className="space-y-3">
+                        <div>
+                            <label className="block text-[10.5px] font-semibold text-[#5E546B] mb-1">Target Girls</label>
+                            <input
+                                type="number"
+                                min={1}
+                                required
+                                value={campaignForm.data.target_girls_count}
+                                onChange={(e) => campaignForm.setData('target_girls_count', e.target.value)}
+                                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+                            />
+                        </div>
+                    </div>
+                    <button
+                        type="submit"
+                        disabled={campaignForm.processing}
+                        className="w-full py-3 rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold"
+                    >
+                        {campaignForm.processing ? 'Saving...' : 'Launch Campaign'}
+                    </button>
+                </form>
+            </AppModal>
+
+            {/* MODAL: LOG DONATION */}
+            <AppModal
+                open={showDonationModal}
+                onClose={() => setShowDonationModal(false)}
+                title="Log Donation"
+            >
+                <form onSubmit={handleLogDonation} className="space-y-3">
+                    <select
+                        value={donationForm.data.resource_category}
+                        onChange={(e) => donationForm.setData('resource_category', e.target.value)}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white"
+                    >
+                        <option value="money">Money (ZMW)</option>
+                        <option value="materials">Materials (Pads / Dignity Kits)</option>
+                        <option value="other_resources">Other Resources (In-Kind / Logistics)</option>
+                    </select>
+                    <input
+                        type="text"
+                        required
+                        value={donationForm.data.donor_name}
+                        onChange={(e) => donationForm.setData('donor_name', e.target.value)}
+                        placeholder="Donor or Organization Name"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs"
+                    />
+                    {donationForm.data.resource_category === 'money' ? (
+                        <div className="grid grid-cols-2 gap-2">
+                            <input
+                                type="number"
+                                min={0}
+                                step="0.01"
+                                required
+                                value={donationForm.data.amount_zmw}
+                                onChange={(e) => donationForm.setData('amount_zmw', e.target.value)}
+                                placeholder="Amount (ZMW)"
+                                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs"
+                            />
+                            <input
+                                type="number"
+                                min={1}
+                                value={donationForm.data.girls_supported_count}
+                                onChange={(e) => donationForm.setData('girls_supported_count', e.target.value)}
+                                placeholder="Girls supported"
+                                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs"
+                            />
+                        </div>
+                    ) : (
+                        <>
                             <input
                                 type="text"
                                 required
-                                value={campaignForm.data.title}
-                                onChange={(e) => campaignForm.setData('title', e.target.value)}
-                                placeholder="Campaign title (e.g. Lusaka Schools Reusable Pad Drive)"
-                                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs"
-                            />
-                            <textarea
-                                required
-                                rows={3}
-                                value={campaignForm.data.description}
-                                onChange={(e) => campaignForm.setData('description', e.target.value)}
-                                placeholder="Campaign goals & community impact..."
+                                value={donationForm.data.item_description}
+                                onChange={(e) => donationForm.setData('item_description', e.target.value)}
+                                placeholder="Item / Resource description (e.g. Reusable pad kits)"
                                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs"
                             />
                             <div className="grid grid-cols-2 gap-2">
-                                <div>
-                                    <label className="block text-[10.5px] font-semibold text-[#5E546B] mb-1">Target (ZMW)</label>
-                                    <input
-                                        type="number"
-                                        min={100}
-                                        required
-                                        value={campaignForm.data.target_amount_zmw}
-                                        onChange={(e) => campaignForm.setData('target_amount_zmw', e.target.value)}
-                                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-[10.5px] font-semibold text-[#5E546B] mb-1">Target Girls</label>
-                                    <input
-                                        type="number"
-                                        min={1}
-                                        required
-                                        value={campaignForm.data.target_girls_count}
-                                        onChange={(e) => campaignForm.setData('target_girls_count', e.target.value)}
-                                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
-                                    />
-                                </div>
+                                <input
+                                    type="number"
+                                    min={1}
+                                    required
+                                    value={donationForm.data.quantity}
+                                    onChange={(e) => donationForm.setData('quantity', e.target.value)}
+                                    placeholder="Quantity"
+                                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs"
+                                />
+                                <input
+                                    type="text"
+                                    value={donationForm.data.unit}
+                                    onChange={(e) => donationForm.setData('unit', e.target.value)}
+                                    placeholder="Unit (packs, boxes, kits)"
+                                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs"
+                                />
                             </div>
-                            <button
-                                type="submit"
-                                disabled={campaignForm.processing}
-                                className="w-full py-3 rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold"
-                            >
-                                {campaignForm.processing ? 'Saving...' : 'Launch Campaign'}
-                            </button>
-                        </form>
-                    </div>
-                </div>
-            )}
-
-            {/* MODAL: LOG DONATION */}
-            {showDonationModal && (
-                <div className="fixed inset-0 z-50 bg-[#2D2638]/40 backdrop-blur-xs flex items-end xl:items-center justify-center p-3">
-                    <div className="w-full max-w-md bg-white rounded-[28px] p-5 shadow-2xl space-y-3.5 max-h-[85dvh] overflow-y-auto">
-                        <div className="flex items-center justify-between">
-                            <h3 className="text-sm font-bold text-[#2D2638]">Log Donation</h3>
-                            <button type="button" onClick={() => setShowDonationModal(false)} className="p-1 text-slate-400">
-                                <X className="w-5 h-5" />
-                            </button>
-                        </div>
-                        <form onSubmit={handleLogDonation} className="space-y-3">
-                            <select
-                                value={donationForm.data.resource_category}
-                                onChange={(e) => donationForm.setData('resource_category', e.target.value)}
-                                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white"
-                            >
-                                <option value="money">Money (ZMW)</option>
-                                <option value="materials">Materials (Pads / Dignity Kits)</option>
-                                <option value="other_resources">Other Resources (In-Kind / Logistics)</option>
-                            </select>
-                            <input
-                                type="text"
-                                required
-                                value={donationForm.data.donor_name}
-                                onChange={(e) => donationForm.setData('donor_name', e.target.value)}
-                                placeholder="Donor or Organization Name"
-                                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs"
-                            />
-                            {donationForm.data.resource_category === 'money' ? (
-                                <div className="grid grid-cols-2 gap-2">
-                                    <input
-                                        type="number"
-                                        min={0}
-                                        step="0.01"
-                                        required
-                                        value={donationForm.data.amount_zmw}
-                                        onChange={(e) => donationForm.setData('amount_zmw', e.target.value)}
-                                        placeholder="Amount (ZMW)"
-                                        className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs"
-                                    />
-                                    <input
-                                        type="number"
-                                        min={1}
-                                        value={donationForm.data.girls_supported_count}
-                                        onChange={(e) => donationForm.setData('girls_supported_count', e.target.value)}
-                                        placeholder="Girls supported"
-                                        className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs"
-                                    />
-                                </div>
-                            ) : (
-                                <>
-                                    <input
-                                        type="text"
-                                        required
-                                        value={donationForm.data.item_description}
-                                        onChange={(e) => donationForm.setData('item_description', e.target.value)}
-                                        placeholder="Item / Resource description (e.g. Reusable pad kits)"
-                                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs"
-                                    />
-                                    <div className="grid grid-cols-2 gap-2">
-                                        <input
-                                            type="number"
-                                            min={1}
-                                            required
-                                            value={donationForm.data.quantity}
-                                            onChange={(e) => donationForm.setData('quantity', e.target.value)}
-                                            placeholder="Quantity"
-                                            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs"
-                                        />
-                                        <input
-                                            type="text"
-                                            value={donationForm.data.unit}
-                                            onChange={(e) => donationForm.setData('unit', e.target.value)}
-                                            placeholder="Unit (packs, boxes, kits)"
-                                            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs"
-                                        />
-                                    </div>
-                                </>
-                            )}
-                            <select
-                                value={donationForm.data.target_hub_id}
-                                onChange={(e) => donationForm.setData('target_hub_id', e.target.value)}
-                                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white"
-                            >
-                                <option value="">Assign to Support Org (optional)</option>
-                                {hubs.map((h) => (
-                                    <option key={h.id} value={h.id}>{h.organization_name} ({h.district})</option>
-                                ))}
-                            </select>
-                            <button
-                                type="submit"
-                                disabled={donationForm.processing}
-                                className="w-full py-3 rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold"
-                            >
-                                {donationForm.processing ? 'Recording...' : 'Record Donation'}
-                            </button>
-                        </form>
-                    </div>
-                </div>
-            )}
+                        </>
+                    )}
+                    <select
+                        value={donationForm.data.target_hub_id}
+                        onChange={(e) => donationForm.setData('target_hub_id', e.target.value)}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white"
+                    >
+                        <option value="">Assign to Support Org (optional)</option>
+                        {hubs.map((h) => (
+                            <option key={h.id} value={h.id}>{h.organization_name} ({h.district})</option>
+                        ))}
+                    </select>
+                    <button
+                        type="submit"
+                        disabled={donationForm.processing}
+                        className="w-full py-3 rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold"
+                    >
+                        {donationForm.processing ? 'Recording...' : 'Record Donation'}
+                    </button>
+                </form>
+            </AppModal>
         </MobileAppLayout>
     );
 }

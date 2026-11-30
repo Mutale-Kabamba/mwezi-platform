@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Head, useForm, router, usePage } from '@inertiajs/react';
 import MobileAppLayout from '@/Layouts/MobileAppLayout';
+import AppModal from '@/Components/AppModal';
 import {
     Building2,
     FileSignature,
@@ -299,147 +300,135 @@ export default function AdminPartners({ hubs = [], mous = [], communications = [
             </div>
 
             {/* MODAL: ADD MOU */}
-            {showMouModal && (
-                <div className="fixed inset-0 z-50 bg-[#2D2638]/40 backdrop-blur-xs flex items-end xl:items-center justify-center p-3">
-                    <div className="w-full max-w-md bg-white rounded-[28px] p-5 shadow-2xl space-y-3.5 max-h-[85dvh] overflow-y-auto">
-                        <div className="flex items-center justify-between">
-                            <h3 className="text-sm font-bold text-[#2D2638]">Upload Partner MOU</h3>
-                            <button type="button" onClick={() => setShowMouModal(false)} className="p-1 text-slate-400">
-                                <X className="w-5 h-5" />
-                            </button>
+            <AppModal
+                open={showMouModal}
+                onClose={() => setShowMouModal(false)}
+                title="Upload Partner MOU"
+            >
+                <form onSubmit={handleStoreMou} className="space-y-3">
+                    <select
+                        required
+                        value={mouForm.data.hub_id}
+                        onChange={(e) => mouForm.setData('hub_id', e.target.value)}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white"
+                    >
+                        <option value="">Select Support Organization</option>
+                        {hubs.map((h) => (
+                            <option key={h.id} value={h.id}>{h.organization_name}</option>
+                        ))}
+                    </select>
+                    <input
+                        type="text"
+                        required
+                        value={mouForm.data.title}
+                        onChange={(e) => mouForm.setData('title', e.target.value)}
+                        placeholder="MOU Title (e.g. 2026 Pad Distribution Agreement)"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs"
+                    />
+                    <select
+                        value={mouForm.data.status}
+                        onChange={(e) => mouForm.setData('status', e.target.value)}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white"
+                    >
+                        <option value="draft">Draft</option>
+                        <option value="active">Active</option>
+                        <option value="expired">Expired</option>
+                    </select>
+                    <div className="grid grid-cols-2 gap-2">
+                        <div>
+                            <label className="block text-[10.5px] font-semibold text-[#5E546B] mb-1">Signed Date</label>
+                            <input
+                                type="date"
+                                value={mouForm.data.signed_at}
+                                onChange={(e) => mouForm.setData('signed_at', e.target.value)}
+                                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+                            />
                         </div>
-                        <form onSubmit={handleStoreMou} className="space-y-3">
-                            <select
-                                required
-                                value={mouForm.data.hub_id}
-                                onChange={(e) => mouForm.setData('hub_id', e.target.value)}
-                                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white"
-                            >
-                                <option value="">Select Support Organization</option>
-                                {hubs.map((h) => (
-                                    <option key={h.id} value={h.id}>{h.organization_name}</option>
-                                ))}
-                            </select>
+                        <div>
+                            <label className="block text-[10.5px] font-semibold text-[#5E546B] mb-1">Expiry Date</label>
                             <input
-                                type="text"
-                                required
-                                value={mouForm.data.title}
-                                onChange={(e) => mouForm.setData('title', e.target.value)}
-                                placeholder="MOU Title (e.g. 2026 Pad Distribution Agreement)"
-                                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs"
+                                type="date"
+                                value={mouForm.data.expires_at}
+                                onChange={(e) => mouForm.setData('expires_at', e.target.value)}
+                                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
                             />
-                            <select
-                                value={mouForm.data.status}
-                                onChange={(e) => mouForm.setData('status', e.target.value)}
-                                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white"
-                            >
-                                <option value="draft">Draft</option>
-                                <option value="active">Active</option>
-                                <option value="expired">Expired</option>
-                            </select>
-                            <div className="grid grid-cols-2 gap-2">
-                                <div>
-                                    <label className="block text-[10.5px] font-semibold text-[#5E546B] mb-1">Signed Date</label>
-                                    <input
-                                        type="date"
-                                        value={mouForm.data.signed_at}
-                                        onChange={(e) => mouForm.setData('signed_at', e.target.value)}
-                                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-[10.5px] font-semibold text-[#5E546B] mb-1">Expiry Date</label>
-                                    <input
-                                        type="date"
-                                        value={mouForm.data.expires_at}
-                                        onChange={(e) => mouForm.setData('expires_at', e.target.value)}
-                                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
-                                    />
-                                </div>
-                            </div>
-                            <input
-                                type="file"
-                                accept=".pdf,.doc,.docx,.png,.jpg,.jpeg"
-                                onChange={(e) => mouForm.setData('document', e.target.files?.[0] || null)}
-                                className="w-full text-xs"
-                            />
-                            <textarea
-                                rows={2}
-                                value={mouForm.data.notes}
-                                onChange={(e) => mouForm.setData('notes', e.target.value)}
-                                placeholder="Key terms or renewal notes..."
-                                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs"
-                            />
-                            <button
-                                type="submit"
-                                disabled={mouForm.processing}
-                                className="w-full py-3 rounded-full bg-[#7C3AED] text-white text-xs font-bold"
-                            >
-                                {mouForm.processing ? 'Saving...' : 'Save MOU'}
-                            </button>
-                        </form>
+                        </div>
                     </div>
-                </div>
-            )}
+                    <input
+                        type="file"
+                        accept=".pdf,.doc,.docx,.png,.jpg,.jpeg"
+                        onChange={(e) => mouForm.setData('document', e.target.files?.[0] || null)}
+                        className="w-full text-xs"
+                    />
+                    <textarea
+                        rows={2}
+                        value={mouForm.data.notes}
+                        onChange={(e) => mouForm.setData('notes', e.target.value)}
+                        placeholder="Key terms or renewal notes..."
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs"
+                    />
+                    <button
+                        type="submit"
+                        disabled={mouForm.processing}
+                        className="w-full py-3 rounded-full bg-[#7C3AED] text-white text-xs font-bold"
+                    >
+                        {mouForm.processing ? 'Saving...' : 'Save MOU'}
+                    </button>
+                </form>
+            </AppModal>
 
             {/* MODAL: LOG COMMUNICATION */}
-            {showCommModal && (
-                <div className="fixed inset-0 z-50 bg-[#2D2638]/40 backdrop-blur-xs flex items-end xl:items-center justify-center p-3">
-                    <div className="w-full max-w-md bg-white rounded-[28px] p-5 shadow-2xl space-y-3.5">
-                        <div className="flex items-center justify-between">
-                            <h3 className="text-sm font-bold text-[#2D2638]">Log Partner Communication</h3>
-                            <button type="button" onClick={() => setShowCommModal(false)} className="p-1 text-slate-400">
-                                <X className="w-5 h-5" />
-                            </button>
-                        </div>
-                        <form onSubmit={handleStoreComm} className="space-y-3">
-                            <select
-                                required
-                                value={commForm.data.hub_id}
-                                onChange={(e) => commForm.setData('hub_id', e.target.value)}
-                                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white"
-                            >
-                                <option value="">Select Support Organization</option>
-                                {hubs.map((h) => (
-                                    <option key={h.id} value={h.id}>{h.organization_name}</option>
-                                ))}
-                            </select>
-                            <select
-                                value={commForm.data.channel}
-                                onChange={(e) => commForm.setData('channel', e.target.value)}
-                                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white"
-                            >
-                                <option value="whatsapp">WhatsApp</option>
-                                <option value="email">Email</option>
-                                <option value="phone">Phone Call</option>
-                                <option value="meeting">Meeting / Site Visit</option>
-                            </select>
-                            <input
-                                type="text"
-                                required
-                                value={commForm.data.subject}
-                                onChange={(e) => commForm.setData('subject', e.target.value)}
-                                placeholder="Subject (e.g. Monthly pad restock confirmation)"
-                                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs"
-                            />
-                            <textarea
-                                rows={3}
-                                value={commForm.data.notes}
-                                onChange={(e) => commForm.setData('notes', e.target.value)}
-                                placeholder="Summary of discussion & next action..."
-                                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs"
-                            />
-                            <button
-                                type="submit"
-                                disabled={commForm.processing}
-                                className="w-full py-3 rounded-full bg-[#7C3AED] text-white text-xs font-bold"
-                            >
-                                {commForm.processing ? 'Saving...' : 'Save Log'}
-                            </button>
-                        </form>
-                    </div>
-                </div>
-            )}
+            <AppModal
+                open={showCommModal}
+                onClose={() => setShowCommModal(false)}
+                title="Log Partner Communication"
+            >
+                <form onSubmit={handleStoreComm} className="space-y-3">
+                    <select
+                        required
+                        value={commForm.data.hub_id}
+                        onChange={(e) => commForm.setData('hub_id', e.target.value)}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white"
+                    >
+                        <option value="">Select Support Organization</option>
+                        {hubs.map((h) => (
+                            <option key={h.id} value={h.id}>{h.organization_name}</option>
+                        ))}
+                    </select>
+                    <select
+                        value={commForm.data.channel}
+                        onChange={(e) => commForm.setData('channel', e.target.value)}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white"
+                    >
+                        <option value="whatsapp">WhatsApp</option>
+                        <option value="email">Email</option>
+                        <option value="phone">Phone Call</option>
+                        <option value="meeting">Meeting / Site Visit</option>
+                    </select>
+                    <input
+                        type="text"
+                        required
+                        value={commForm.data.subject}
+                        onChange={(e) => commForm.setData('subject', e.target.value)}
+                        placeholder="Subject (e.g. Monthly pad restock confirmation)"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs"
+                    />
+                    <textarea
+                        rows={3}
+                        value={commForm.data.notes}
+                        onChange={(e) => commForm.setData('notes', e.target.value)}
+                        placeholder="Summary of discussion & next action..."
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs"
+                    />
+                    <button
+                        type="submit"
+                        disabled={commForm.processing}
+                        className="w-full py-3 rounded-full bg-[#7C3AED] text-white text-xs font-bold"
+                    >
+                        {commForm.processing ? 'Saving...' : 'Save Log'}
+                    </button>
+                </form>
+            </AppModal>
         </MobileAppLayout>
     );
 }
