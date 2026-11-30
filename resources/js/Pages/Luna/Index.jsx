@@ -284,8 +284,8 @@ export default function LunaIndex({
                     </div>
                 )}
 
-                {/* 4. BIGGER FLOATING PILL COMPOSER (Solid same-color bottom area) */}
-                <div className="luna-solid-canvas relative z-10 px-3.5 pb-4 pt-2 shrink-0 bg-[#FAF7FC]">
+                {/* 4. BIGGER FLOATING PILL COMPOSER (Transparent wrapper so pill floats cleanly) */}
+                <div className="relative z-10 px-3.5 pb-4 pt-2 shrink-0 bg-transparent">
                     <form
                         onSubmit={(e) => {
                             e.preventDefault();
