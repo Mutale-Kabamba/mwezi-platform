@@ -45,55 +45,49 @@ const OTHER_RESOURCE_OPTIONS = [
     { label: 'Other Resource', defaultUnit: 'items' },
 ];
 
-// Distinct translucent glass gradient theme per campaign
+// Distinct solid color theme per campaign (inline hex guarantees it never turns white)
 const CAMPAIGN_THEMES = [
     {
-        card: 'from-rose-600/90 via-rose-500/85 to-pink-500/90',
-        ring: 'border-rose-200/50',
+        bg: '#E11D48', // Rose
         sub: 'text-rose-100',
         dotActive: 'bg-rose-600',
         dotIdle: 'bg-rose-200 hover:bg-rose-300',
-        pillSelected: 'bg-white/95 text-rose-600',
+        pillSelected: 'bg-white text-rose-600',
     },
     {
-        card: 'from-[#5B21B6]/92 via-[#7C3AED]/88 to-indigo-500/90',
-        ring: 'border-purple-200/50',
+        bg: '#7C3AED', // Royal Purple
         sub: 'text-purple-100',
         dotActive: 'bg-[#7C3AED]',
         dotIdle: 'bg-purple-200 hover:bg-purple-300',
-        pillSelected: 'bg-white/95 text-[#6D28D9]',
+        pillSelected: 'bg-white text-[#6D28D9]',
     },
     {
-        card: 'from-emerald-600/90 via-teal-600/85 to-cyan-500/90',
-        ring: 'border-emerald-200/50',
+        bg: '#059669', // Emerald
         sub: 'text-emerald-100',
         dotActive: 'bg-emerald-600',
         dotIdle: 'bg-emerald-200 hover:bg-emerald-300',
-        pillSelected: 'bg-white/95 text-emerald-700',
+        pillSelected: 'bg-white text-emerald-700',
     },
     {
-        card: 'from-amber-600/90 via-orange-500/85 to-rose-500/90',
-        ring: 'border-amber-200/50',
+        bg: '#D97706', // Amber
         sub: 'text-amber-100',
         dotActive: 'bg-amber-600',
         dotIdle: 'bg-amber-200 hover:bg-amber-300',
-        pillSelected: 'bg-white/95 text-amber-700',
+        pillSelected: 'bg-white text-amber-700',
     },
     {
-        card: 'from-blue-600/90 via-sky-600/85 to-indigo-500/90',
-        ring: 'border-sky-200/50',
-        sub: 'text-sky-100',
+        bg: '#2563EB', // Sapphire Blue
+        sub: 'text-blue-100',
         dotActive: 'bg-blue-600',
-        dotIdle: 'bg-sky-200 hover:bg-sky-300',
-        pillSelected: 'bg-white/95 text-blue-700',
+        dotIdle: 'bg-blue-200 hover:bg-blue-300',
+        pillSelected: 'bg-white text-blue-700',
     },
     {
-        card: 'from-fuchsia-600/90 via-purple-600/85 to-pink-500/90',
-        ring: 'border-fuchsia-200/50',
+        bg: '#C026D3', // Fuchsia Plum
         sub: 'text-fuchsia-100',
         dotActive: 'bg-fuchsia-600',
         dotIdle: 'bg-fuchsia-200 hover:bg-fuchsia-300',
-        pillSelected: 'bg-white/95 text-fuchsia-700',
+        pillSelected: 'bg-white text-fuchsia-700',
     },
 ];
 
@@ -513,10 +507,9 @@ export default function SponsorPortal({
                                     return (
                                         <div
                                             key={camp.id}
-                                            className={`w-full shrink-0 bg-gradient-to-br ${theme.card} backdrop-blur-md text-white p-5 space-y-3 relative overflow-hidden border ${theme.ring}`}
+                                            style={{ backgroundColor: theme.bg }}
+                                            className="w-full shrink-0 text-white p-5 space-y-3 relative overflow-hidden"
                                         >
-                                            <div className="absolute -top-10 -right-10 w-36 h-36 bg-white/15 rounded-full blur-xl pointer-events-none" />
-
                                             <div className="relative z-10 space-y-2">
                                                 <div className="flex items-center justify-between gap-2">
                                                     <div className="flex items-center space-x-1.5">
@@ -532,7 +525,7 @@ export default function SponsorPortal({
                                                     )}
                                                 </div>
 
-                                                <h1 className="font-extrabold text-base sm:text-lg leading-tight text-white pr-6">
+                                                <h1 className="font-extrabold text-base sm:text-lg leading-tight text-white">
                                                     {camp.title}
                                                 </h1>
 
@@ -582,28 +575,6 @@ export default function SponsorPortal({
                                     );
                                 })}
                             </div>
-
-                            {/* Left / Right Arrow Sliders (only when > 1 campaign) */}
-                            {campaigns.length > 1 && (
-                                <>
-                                    <button
-                                        type="button"
-                                        onClick={() => handleSlideChange(activeSlide - 1)}
-                                        aria-label="Previous campaign"
-                                        className="absolute left-2 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-black/25 hover:bg-black/40 text-white flex items-center justify-center backdrop-blur-xs transition active:scale-90"
-                                    >
-                                        <ChevronLeft className="w-4 h-4" />
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => handleSlideChange(activeSlide + 1)}
-                                        aria-label="Next campaign"
-                                        className="absolute right-2 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-black/25 hover:bg-black/40 text-white flex items-center justify-center backdrop-blur-xs transition active:scale-90"
-                                    >
-                                        <ChevronRight className="w-4 h-4" />
-                                    </button>
-                                </>
-                            )}
                         </div>
 
                         {/* Slide indicator dots */}
