@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'mwezi-static-v3';
-const PAGE_CACHE = 'mwezi-pages-v3';
+const STATIC_CACHE = 'mwezi-static-v4';
+const PAGE_CACHE = 'mwezi-pages-v4';
 const ACTIVE_CACHES = [STATIC_CACHE, PAGE_CACHE];
 
 const PRECACHE_ASSETS = [
