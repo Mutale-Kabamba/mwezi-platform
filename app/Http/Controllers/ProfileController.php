@@ -152,15 +152,23 @@ class ProfileController extends Controller
     }
 
     /**
-     * Set or change 4-digit quick PIN for discreet unlock.
+     * Set, change, or remove 4-digit quick PIN for discreet unlock.
      */
     public function updatePin(Request $request): RedirectResponse
     {
+        $user = $request->user();
+
+        if ($request->boolean('remove_pin')) {
+            $user->pin_code_hash = null;
+            $user->save();
+
+            return Redirect::route('profile.edit')->with('success', '4-digit Quick PIN removed.');
+        }
+
         $validated = $request->validate([
             'pin' => 'required|string|digits:4',
         ]);
 
-        $user = $request->user();
         $user->pin_code_hash = Hash::make($validated['pin']);
         $user->save();
 

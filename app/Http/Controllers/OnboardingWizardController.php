@@ -48,10 +48,16 @@ class OnboardingWizardController extends Controller
             'Western' => ['Mongu', 'Kaoma', 'Senanga', 'Sesheke']
         ];
 
+        $managedHub = null;
+        if ($user->role === 'community_partner') {
+            $managedHub = $user->managedHub()->first();
+        }
+
         return Inertia::render('Auth/RoleOnboardingWizard', [
             'user' => $user,
             'verifiedHubs' => $verifiedHubs,
             'cycleProfile' => $cycleProfile,
+            'managedHub' => $managedHub,
             'zambianRegions' => $zambianRegions,
         ]);
     }
@@ -174,13 +180,15 @@ class OnboardingWizardController extends Controller
             case 'community_partner':
                 $validated = $request->validate([
                     'organization_name' => 'required|string|max:150',
-                    'hub_type' => 'required|in:school,ngo,clinic,pharmacy,youth_center,safe_space',
+                    'hub_type' => 'required|in:school,ngo,clinic,pharmacy,youth_center,safe_space,faith_based,community_group',
                     'province' => 'required|string|max:50',
                     'district' => 'required|string|max:50',
-                    'address' => 'required|string|max:255',
+                    'address' => 'nullable|string|max:255',
+                    'google_maps_url' => 'nullable|string|max:500',
                     'latitude' => 'nullable|numeric',
                     'longitude' => 'nullable|numeric',
                     'contact_phone' => 'nullable|string|max:30',
+                    'coordinator_email' => 'nullable|email|max:255',
                     'operating_hours' => 'nullable|string|max:100',
                     'offers_free_pads' => 'nullable|boolean',
                     'offers_emergency_kits' => 'nullable|boolean',
@@ -197,6 +205,14 @@ class OnboardingWizardController extends Controller
                 $user->onboarding_completed_at = now();
                 $user->save();
 
+                $mapsUrl = $validated['google_maps_url'] ?? null;
+                $lat = $validated['latitude'] ?? -15.4167;
+                $lng = $validated['longitude'] ?? 28.2833;
+                if ($mapsUrl && preg_match('/(?:@|q=)(-?\d+\.\d+),\s*(-?\d+\.\d+)/', $mapsUrl, $matches)) {
+                    $lat = (float) $matches[1];
+                    $lng = (float) $matches[2];
+                }
+
                 $hub = CommunityServiceHub::updateOrCreate(
                     ['manager_user_id' => $user->id],
                     [
@@ -204,10 +220,12 @@ class OnboardingWizardController extends Controller
                         'hub_type' => $validated['hub_type'],
                         'province' => $validated['province'],
                         'district' => $validated['district'],
-                        'address' => $validated['address'],
-                        'latitude' => $validated['latitude'] ?? -15.4167,
-                        'longitude' => $validated['longitude'] ?? 28.2833,
-                        'contact_phone' => $validated['contact_phone'] ?? $user->phone,
+                        'address' => $validated['address'] ?: ($mapsUrl ?: $validated['district']),
+                        'google_maps_url' => $mapsUrl,
+                        'latitude' => $lat,
+                        'longitude' => $lng,
+                        'contact_phone' => $validated['contact_phone'] ?? ($user->phone ?: '+260000000000'),
+                        'coordinator_email' => $validated['coordinator_email'] ?? $user->email,
                         'operating_hours' => $validated['operating_hours'] ?? 'Mon - Fri: 08:00 - 16:00',
                         'offers_free_pads' => $validated['offers_free_pads'] ?? true,
                         'offers_emergency_kits' => $validated['offers_emergency_kits'] ?? true,
@@ -222,8 +240,9 @@ class OnboardingWizardController extends Controller
                     ]
                 );
                 $hub->recalculateStockLevels();
+                $hub->save();
 
-                return redirect()->route('portal.partner')->with('success', 'Hub profile registered! Welcome to the Community Partner portal.');
+                return redirect()->route('portal.partner')->with('success', 'Support Organization profile registered! Welcome to your Support Organization portal.');
 
             case 'health_reviewer':
                 $validated = $request->validate([

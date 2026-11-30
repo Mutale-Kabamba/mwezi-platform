@@ -23,6 +23,7 @@ export default function RoleOnboardingWizard({
     user,
     verifiedHubs = [],
     cycleProfile = null,
+    managedHub = null,
     zambianRegions = {}
 }) {
     const { t } = useTranslation();
@@ -56,25 +57,27 @@ export default function RoleOnboardingWizard({
         district: user?.district || 'Lusaka',
     });
 
-    // Community Partner Form State
+    // Support Organization (Community Partner) Form State — pre-filled from Page 1 registration
     const partnerForm = useForm({
-        organization_name: '',
-        hub_type: 'school',
-        province: defaultProvince,
-        district: user?.district || 'Lusaka',
-        address: '',
-        latitude: -15.4167,
-        longitude: 28.2833,
-        contact_phone: user?.phone || '',
-        operating_hours: 'Mon - Fri: 08:00 - 16:00',
-        offers_free_pads: true,
-        offers_emergency_kits: true,
-        offers_reusable_pads: true,
-        offers_health_referrals: false,
-        free_pads_qty: 100,
-        emergency_kits_qty: 50,
-        current_reusable_pads_stock: 50,
-        languages_spoken: ['en', 'bem', 'nya'],
+        organization_name: managedHub?.organization_name || user?.name || '',
+        hub_type: managedHub?.hub_type || 'ngo',
+        province: managedHub?.province || defaultProvince,
+        district: managedHub?.district || user?.district || initialDistricts[0] || 'Lusaka',
+        address: managedHub?.address || '',
+        google_maps_url: managedHub?.google_maps_url || '',
+        latitude: managedHub?.latitude || -15.4167,
+        longitude: managedHub?.longitude || 28.2833,
+        contact_phone: managedHub?.contact_phone || user?.phone || '',
+        coordinator_email: managedHub?.coordinator_email || user?.email || '',
+        operating_hours: managedHub?.operating_hours || 'Mon - Fri: 08:00 - 16:00',
+        offers_free_pads: managedHub?.offers_free_pads ?? true,
+        offers_emergency_kits: managedHub?.offers_emergency_kits ?? true,
+        offers_reusable_pads: managedHub?.offers_reusable_pads ?? true,
+        offers_health_referrals: managedHub?.offers_health_referrals ?? false,
+        free_pads_qty: managedHub?.free_pads_qty ?? 100,
+        emergency_kits_qty: managedHub?.emergency_kits_qty ?? 50,
+        current_reusable_pads_stock: managedHub?.current_reusable_pads_stock ?? 50,
+        languages_spoken: managedHub?.languages_spoken || ['en', 'bem', 'nya'],
     });
 
     // Health Reviewer Form State
@@ -146,13 +149,13 @@ export default function RoleOnboardingWizard({
                     <div className="flex items-center justify-between text-xs font-bold text-rose-100 mb-2">
                         <span>STEP 2 OF 2</span>
                         <span className="bg-white/20 px-2.5 py-0.5 rounded-full text-[10px]">
-                            {role.replace('_', ' ').toUpperCase()}
+                            {role === 'community_partner' ? 'SUPPORT ORGANIZATIONS' : role.replace('_', ' ').toUpperCase()}
                         </span>
                     </div>
                     <h1 className="text-lg font-black tracking-tight text-white">
                         {role === 'primary_user' && 'Calibrate Your Cycle Rhythm'}
                         {role === 'trusted_contact' && 'Companion Link & Alerts'}
-                        {role === 'community_partner' && 'Register Community Service Hub'}
+                        {role === 'community_partner' && 'Support Organization Setup'}
                         {role === 'health_reviewer' && 'HPCZ Clinician Accreditation'}
                         {role === 'donor_sponsor' && 'Dignity Sponsorship Profile'}
                         {role === 'admin' && 'Platform Governance Setup'}
@@ -449,61 +452,124 @@ export default function RoleOnboardingWizard({
                     </form>
                 )}
 
-                {/* ROLE 3: COMMUNITY PARTNER WIZARD */}
+                {/* ROLE 3: SUPPORT ORGANIZATIONS WIZARD */}
                 {role === 'community_partner' && (
                     <form onSubmit={handlePartnerSubmit} className="space-y-3.5">
-                        <div className="bg-white p-4 rounded-3xl border border-rose-150 shadow-2xs space-y-3">
-                            <span className="text-[10px] font-bold text-rose-600 uppercase tracking-wider block">
-                                Hub Facility Details
+                        <div className="bg-white/85 backdrop-blur-xl p-4 rounded-3xl border border-white shadow-xs space-y-3">
+                            <span className="text-[10px] font-bold text-[#7C3AED] uppercase tracking-wider block">
+                                Support Organization Details
                             </span>
                             <div>
-                                <label className="block text-[11px] font-bold text-slate-700 mb-1">Organization / School Name</label>
+                                <label className="block text-[11px] font-bold text-slate-700 mb-1">Organization Name</label>
                                 <input
                                     type="text"
                                     value={partnerForm.data.organization_name}
                                     onChange={(e) => partnerForm.setData('organization_name', e.target.value)}
                                     placeholder="e.g. Matero Girls Secondary School"
-                                    className="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-rose-500"
+                                    className="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#7C3AED]"
                                     required
                                 />
                             </div>
 
                             <div className="grid grid-cols-2 gap-2">
                                 <div>
-                                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Hub Type</label>
+                                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Type of Organization</label>
                                     <select
                                         value={partnerForm.data.hub_type}
                                         onChange={(e) => partnerForm.setData('hub_type', e.target.value)}
-                                        className="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-rose-500"
+                                        className="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#7C3AED]"
                                     >
-                                        <option value="school">Secondary School</option>
-                                        <option value="ngo">Community NGO Hub</option>
+                                        <option value="ngo">NGO / Non-Profit</option>
+                                        <option value="school">School / Institution</option>
                                         <option value="clinic">Health Post / Clinic</option>
+                                        <option value="youth_center">Youth Center / Safe Space</option>
+                                        <option value="faith_based">Faith-Based Organization</option>
                                         <option value="pharmacy">Local Pharmacy</option>
-                                        <option value="youth_center">Youth Safe Space</option>
+                                        <option value="community_group">Community Support Group</option>
                                     </select>
                                 </div>
+                                <div>
+                                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Operating Hours</label>
+                                    <input
+                                        type="text"
+                                        value={partnerForm.data.operating_hours}
+                                        onChange={(e) => partnerForm.setData('operating_hours', e.target.value)}
+                                        placeholder="Mon - Fri: 08:00 - 16:00"
+                                        className="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#7C3AED]"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-2">
                                 <div>
                                     <label className="block text-[11px] font-bold text-slate-700 mb-1">Province</label>
                                     <select
                                         value={partnerForm.data.province}
-                                        onChange={(e) => partnerForm.setData('province', e.target.value)}
-                                        className="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-rose-500"
+                                        onChange={(e) => {
+                                            const prov = e.target.value;
+                                            partnerForm.setData({
+                                                ...partnerForm.data,
+                                                province: prov,
+                                                district: zambianRegions[prov]?.[0] || 'Lusaka',
+                                            });
+                                        }}
+                                        className="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#7C3AED]"
                                     >
                                         {provincesList.map(p => <option key={p} value={p}>{p}</option>)}
                                     </select>
                                 </div>
+                                <div>
+                                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Town / District</label>
+                                    <select
+                                        value={partnerForm.data.district}
+                                        onChange={(e) => partnerForm.setData('district', e.target.value)}
+                                        className="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#7C3AED]"
+                                    >
+                                        {(zambianRegions[partnerForm.data.province] || [partnerForm.data.district]).map((d) => (
+                                            <option key={d} value={d}>{d}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Coordinator WhatsApp</label>
+                                    <input
+                                        type="tel"
+                                        value={partnerForm.data.contact_phone}
+                                        onChange={(e) => partnerForm.setData('contact_phone', e.target.value)}
+                                        placeholder="+260 97..."
+                                        className="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#7C3AED]"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Coordinator Email</label>
+                                    <input
+                                        type="email"
+                                        value={partnerForm.data.coordinator_email}
+                                        onChange={(e) => partnerForm.setData('coordinator_email', e.target.value)}
+                                        placeholder="name@org.org"
+                                        className="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#7C3AED]"
+                                    />
+                                </div>
                             </div>
 
                             <div>
-                                <label className="block text-[11px] font-bold text-slate-700 mb-1">Address / Landmark</label>
+                                <label className="block text-[11px] font-bold text-slate-700 mb-1">Google Maps Location</label>
                                 <input
                                     type="text"
-                                    value={partnerForm.data.address}
-                                    onChange={(e) => partnerForm.setData('address', e.target.value)}
-                                    placeholder="e.g. Off Lumumba Road, Matero"
-                                    className="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-rose-500"
-                                    required
+                                    value={partnerForm.data.google_maps_url || partnerForm.data.address}
+                                    onChange={(e) => {
+                                        const val = e.target.value;
+                                        partnerForm.setData({
+                                            ...partnerForm.data,
+                                            google_maps_url: val,
+                                            address: val,
+                                        });
+                                    }}
+                                    placeholder="Paste Google Maps link or landmark"
+                                    className="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#7C3AED]"
                                 />
                             </div>
 
@@ -541,9 +607,9 @@ export default function RoleOnboardingWizard({
                         <button
                             type="submit"
                             disabled={partnerForm.processing}
-                            className="w-full py-4 rounded-2xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs shadow-md transition active:scale-98 flex items-center justify-center space-x-2"
+                            className="w-full py-4 rounded-2xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-extrabold text-xs shadow-md transition active:scale-98 flex items-center justify-center space-x-2"
                         >
-                            <span>Open Partner Hub Management</span>
+                            <span>Open Support Organization Portal</span>
                             <ArrowRight className="w-4 h-4" />
                         </button>
                     </form>

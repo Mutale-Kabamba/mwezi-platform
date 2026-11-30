@@ -319,7 +319,7 @@ export default function MobileAppLayout({
     const drawerNavItems = getDrawerNavItems();
 
     return (
-        <div className="relative min-h-screen w-full overflow-hidden bg-[#F8EAE6] flex items-center justify-center p-0 sm:py-6 sm:px-4 font-sans selection:bg-purple-200/60 selection:text-[#2D2638]">
+        <div className="relative min-h-app-screen w-full overflow-hidden bg-[#F8EAE6] flex items-center justify-center p-0 md:py-6 md:px-4 font-sans selection:bg-purple-200/60 selection:text-[#2D2638]">
 
             {/* Ambient Soft Pastel Mesh Background */}
             <div className="pointer-events-none fixed inset-0 overflow-hidden">
@@ -329,15 +329,15 @@ export default function MobileAppLayout({
                 <div className="absolute bottom-10 right-10 h-[300px] w-[300px] rounded-full bg-[#E5D4FC] opacity-70 blur-3xl" />
             </div>
 
-            {/* FROSTED GLASS APP SHELL */}
-            <div className="relative z-10 w-full max-w-[440px] h-screen sm:h-[860px] sm:max-h-[92vh] bg-white/50 backdrop-blur-2xl sm:rounded-[36px] shadow-[0_24px_60px_-15px_rgba(92,71,112,0.16)] sm:border sm:border-white/80 flex flex-col overflow-hidden [transform:translateZ(0)]">
+            {/* FROSTED GLASS APP SHELL (Edge-to-edge on all phones, centered frame on tablet/desktop) */}
+            <div className="relative z-10 w-full md:max-w-[440px] h-app-screen md:h-[860px] md:max-h-[92dvh] bg-white/50 backdrop-blur-2xl md:rounded-[36px] shadow-[0_24px_60px_-15px_rgba(92,71,112,0.16)] md:border md:border-white/80 flex flex-col overflow-hidden [transform:translateZ(0)]">
                 {!discreetMode && <LunaFloralBackdrop />}
 
                 {discreetMode ? (
                     /* DISCREET STUDY MODE SCREEN (Fully fits inside phone mockup, authentic school revision) */
                     <div className="flex-1 flex flex-col min-h-0 bg-slate-50 text-slate-800 overflow-hidden font-sans">
                         {/* Study App Top Bar */}
-                        <div className="bg-emerald-800 text-white px-4 py-2.5 flex items-center justify-between shadow-xs shrink-0">
+                        <div className="bg-emerald-800 text-white px-4 pb-2.5 safe-top flex items-center justify-between shadow-xs shrink-0">
                             <div className="flex items-center space-x-2">
                                 <div className="w-7 h-7 rounded-lg bg-emerald-700 flex items-center justify-center text-white">
                                     <BookOpen className="w-4 h-4" />
@@ -466,7 +466,7 @@ export default function MobileAppLayout({
                     <>
                         {/* 2. MINIMAL FROSTED TOP BAR */}
                         {!hideHeader && (
-                        <header className="bg-white/60 backdrop-blur-xl px-4 py-3 border-b border-white/75 flex items-center justify-between sticky top-0 z-40 shrink-0 gap-2">
+                        <header className="bg-white/60 backdrop-blur-xl px-4 pb-3 safe-top border-b border-white/75 flex items-center justify-between sticky top-0 z-40 shrink-0 gap-2">
                             {/* Left: Back Button OR Brand Icon + Title */}
                             <div className="flex items-center space-x-2.5 min-w-0 flex-1">
                                 {backUrl ? (
@@ -524,16 +524,16 @@ export default function MobileAppLayout({
                         <main className={`flex-1 min-h-0 w-full min-w-0 overflow-x-hidden ${
                             fullHeight
                                 ? hideHeader
-                                    ? `flex flex-col overflow-hidden ${showNav ? 'pb-20' : ''}`
-                                    : `flex flex-col overflow-hidden px-3 pt-2 ${showNav ? 'pb-20' : 'pb-2'}`
-                                : `overflow-y-auto px-4 pt-4 hide-scrollbar ${showNav ? 'pb-24' : 'pb-4'}`
+                                    ? `flex flex-col overflow-hidden safe-top-tight ${showNav ? 'pb-safe-nav' : 'safe-bottom'}`
+                                    : `flex flex-col overflow-hidden px-3 pt-2 ${showNav ? 'pb-safe-nav' : 'safe-bottom'}`
+                                : `overflow-y-auto px-4 pt-4 hide-scrollbar ${showNav ? 'pb-safe-nav' : 'safe-bottom'}`
                         }`}>
                             {children}
                         </main>
 
                         {/* 4. MINIMAL FLOATING FROSTED TAB BAR */}
                         {showNav && (
-                            <div className="absolute bottom-3 inset-x-3 z-40 pointer-events-none">
+                            <div className="absolute safe-bottom-nav inset-x-3 z-40 pointer-events-none">
                                 <nav className="pointer-events-auto bg-white/75 backdrop-blur-2xl border border-white/90 shadow-[0_12px_32px_-8px_rgba(92,71,112,0.18)] rounded-full px-1.5 py-1.5 flex items-center justify-around">
                                     {navItems.map((item) => {
                                         const Icon = item.icon;
@@ -571,7 +571,7 @@ export default function MobileAppLayout({
                         className="absolute inset-0 bg-transparent"
                         onClick={() => setDrawerOpen(false)}
                     />
-                    <div className="relative w-full h-full bg-white/90 backdrop-blur-2xl p-5 flex flex-col justify-between z-10 overflow-y-auto hide-scrollbar">
+                    <div className="relative w-full h-full bg-white/90 backdrop-blur-2xl px-5 safe-top safe-bottom flex flex-col justify-between z-10 overflow-y-auto hide-scrollbar">
                     <LunaFloralBackdrop />
                     <div className="relative z-10">
                         {/* Drawer User Header */}

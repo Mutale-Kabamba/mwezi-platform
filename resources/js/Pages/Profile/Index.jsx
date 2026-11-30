@@ -213,36 +213,67 @@ export default function ProfileIndex({ auth, privacy, stats = {} }) {
                     </form>
                 </div>
 
-                {/* 4. 4-DIGIT QUICK-PIN SETUP */}
-                <div className="bg-white rounded-[20px] p-5 shadow-sm border border-gray-100 space-y-3">
-                    <div className="flex items-center space-x-2">
-                        <Lock className="w-4 h-4 text-mwezi-tertiary" />
-                        <h3 className="font-heading font-bold text-xs text-mwezi-tertiary uppercase tracking-wider">
-                            Discreet Quick PIN Lock
-                        </h3>
+                {/* 4. 4-DIGIT QUICK-PIN LOCK (OPTIONAL PRIVACY SETTING) */}
+                <div id="pin-lock" className="bg-white/90 backdrop-blur-xl rounded-[24px] p-5 shadow-sm border border-purple-100/80 space-y-3">
+                    <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-2">
+                            <div className="w-8 h-8 rounded-xl bg-purple-50 text-[#7C3AED] flex items-center justify-center">
+                                <Lock className="w-4 h-4" />
+                            </div>
+                            <div>
+                                <h3 className="font-heading font-bold text-xs text-[#2D2638] uppercase tracking-wider">
+                                    4-Digit Quick-Lock PIN
+                                </h3>
+                                <p className="text-[10.5px] text-[#7A6F8A]">Optional privacy lock for your app</p>
+                            </div>
+                        </div>
+                        <span
+                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                                stats.has_pin || user?.has_pin
+                                    ? 'bg-emerald-50 text-emerald-700'
+                                    : 'bg-slate-100 text-[#6E637C]'
+                            }`}
+                        >
+                            {stats.has_pin || user?.has_pin ? 'PIN Active' : 'Off'}
+                        </span>
                     </div>
-                    <p className="text-[11px] text-gray-600">
-                        Set a 4-digit PIN to protect your app screen when restoring from Discreet Study Mode.
+                    <p className="text-[11px] text-[#5E546B] leading-relaxed">
+                        Set an optional 4-digit PIN to lock your Mwezi screen and protect your private health records when restoring from Discreet Study Mode.
                     </p>
 
-                    <form onSubmit={handleSetPin} className="flex space-x-2">
+                    <form onSubmit={handleSetPin} className="flex items-center space-x-2">
                         <input
                             type="password"
-                            maxLength="4"
+                            inputMode="numeric"
+                            maxLength={4}
                             value={pinData.pin}
-                            onChange={(e) => setPinData('pin', e.target.value.replace(/\D/g, ''))}
-                            placeholder="4-digit PIN"
-                            className="w-32 p-2 bg-gray-50 border rounded-xl text-xs text-center font-mono tracking-widest font-bold"
+                            onChange={(e) => setPinData('pin', e.target.value.replace(/\D/g, '').slice(0, 4))}
+                            placeholder="••••"
+                            className="w-28 p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-center font-mono tracking-[0.35em] font-bold text-[#2D2638] focus:outline-none focus:border-[#7C3AED] focus:ring-1 focus:ring-[#7C3AED]"
                             required
                         />
                         <button
                             type="submit"
                             disabled={pinProcessing || pinData.pin.length !== 4}
-                            className="flex-1 py-2 bg-gray-800 text-white font-bold rounded-xl text-xs hover:bg-gray-900 transition disabled:opacity-40"
+                            className="flex-1 py-2.5 bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-bold rounded-xl text-xs transition disabled:opacity-40"
                         >
-                            Update PIN
+                            {stats.has_pin || user?.has_pin ? 'Update PIN' : 'Enable 4-Digit PIN'}
                         </button>
                     </form>
+
+                    {(stats.has_pin || user?.has_pin) && (
+                        <div className="pt-1">
+                            <Link
+                                href={route('profile.pin')}
+                                method="post"
+                                data={{ remove_pin: true }}
+                                as="button"
+                                className="text-[11px] font-semibold text-rose-600 hover:underline"
+                            >
+                                Turn off 4-digit PIN lock
+                            </Link>
+                        </div>
+                    )}
                 </div>
 
                 {/* 5. LOG OUT & DESTRUCTION ACTIONS (#8E484B Muted Red) */}
