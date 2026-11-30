@@ -74,10 +74,13 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/bookmark', [LearnController::class, 'toggleBookmark'])->name('bookmark');
     });
 
-    // 3.5 Educator Application & Content Creation CRUD Engine
+    // 3.5 E-Studio (Educator & Admin Content Creation CRUD + Smart Upload Engine)
     Route::prefix('educator')->name('educator.')->group(function () {
         Route::get('/', [EducatorController::class, 'studio'])->name('studio');
         Route::post('/apply', [EducatorController::class, 'apply'])->name('apply');
+        Route::post('/e-studio/create', [EducatorController::class, 'storeEStudioItem'])->name('estudio.create');
+        Route::post('/e-studio/smart-upload', [EducatorController::class, 'smartUploadEStudio'])->name('estudio.smart-upload');
+        Route::get('/e-studio/template/{format}', [AdminPortalController::class, 'downloadEStudioTemplate'])->name('estudio.template');
         Route::post('/resources', [EducatorController::class, 'storeResource'])->name('resources.store');
         Route::patch('/resources/{resource}', [EducatorController::class, 'updateResource'])->name('resources.update');
         Route::delete('/resources/{resource}', [EducatorController::class, 'destroyResource'])->name('resources.destroy');

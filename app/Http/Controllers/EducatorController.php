@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\EducationalCategory;
 use App\Models\EducationalResource;
 use App\Models\EducationalResourceAttachment;
+use App\Models\MythAndFact;
+use App\Services\EStudioImportService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -15,6 +17,8 @@ class EducatorController extends Controller
 {
     public function studio(Request $request): Response
     {
+        EducationalCategory::ensureDefaults();
+
         $user = $request->user();
         $isApproved = $user->isApprovedEducator();
 
@@ -30,7 +34,206 @@ class EducatorController extends Controller
             'educatorBio' => $user->educator_bio,
             'resources' => $resources,
             'categories' => EducationalCategory::orderBy('sort_order')->get(),
+            'mythsCount' => MythAndFact::count(),
+            'estudioSummary' => session('estudio_summary'),
         ]);
+    }
+
+    public function storeEStudioItem(Request $request)
+    {
+        $user = $request->user();
+        if (!$user->isApprovedEducator()) {
+            abort(403, 'Approved educator access is required to use E-Studio.');
+        }
+
+        $isAdmin = $user->role === 'admin';
+        $reviewStatus = $isAdmin ? 'approved' : 'pending_medical_review';
+        $itemType = $request->input('item_type', 'course');
+
+        if ($itemType === 'myth') {
+            $validated = $request->validate([
+                'category_id' => 'required|exists:educational_categories,id',
+                'myth_statement' => 'required|string|max:500',
+                'fact_explanation' => 'required|string|max:2000',
+                'locale' => 'nullable|string|max:10',
+            ]);
+
+            MythAndFact::create([
+                'category_id' => $validated['category_id'],
+                'myth_statement' => trim($validated['myth_statement']),
+                'fact_explanation' => trim($validated['fact_explanation']),
+                'locale' => $validated['locale'] ?: 'en',
+                'verified_by_id' => $user->id,
+            ]);
+
+            return back()->with('success', 'Myth Buster created in E-Studio!');
+        }
+
+        if ($itemType === 'quiz') {
+            $validated = $request->validate([
+                'category_id' => 'required|exists:educational_categories,id',
+                'title' => 'required|string|max:200',
+                'summary' => 'required|string|max:500',
+                'course_title' => 'nullable|string|max:200',
+                'module_order' => 'nullable|integer|min:1|max:100',
+                'read_time_minutes' => 'nullable|integer|min:1|max:120',
+                'quiz_questions' => 'required|array|min:1',
+                'quiz_questions.*.question' => 'required|string|max:500',
+                'quiz_questions.*.options' => 'required|array|min:2|max:4',
+                'quiz_questions.*.options.*' => 'required|string|max:300',
+                'quiz_questions.*.correct_index' => 'required|integer|min:0|max:3',
+                'quiz_questions.*.explanation' => 'nullable|string|max:500',
+            ]);
+
+            $courseTitle = !empty($validated['course_title']) ? trim($validated['course_title']) : null;
+            $courseGroupSlug = $this->resolveOrCreateCourseGroupSlug($courseTitle);
+
+            EducationalResource::create([
+                'category_id' => $validated['category_id'],
+                'author_id' => $user->id,
+                'reviewed_by_health_pro_id' => $isAdmin ? $user->id : null,
+                'review_status' => $reviewStatus,
+                'format' => 'quiz',
+                'title' => $validated['title'],
+                'slug' => Str::slug($validated['title']) . '-' . strtolower(Str::random(4)),
+                'course_group_slug' => $courseGroupSlug,
+                'course_title' => $courseTitle,
+                'module_order' => $courseGroupSlug ? ($validated['module_order'] ?? 99) : null,
+                'summary' => $validated['summary'],
+                'body_content' => 'Complete the interactive quiz below to test your knowledge.',
+                'quiz_questions' => $validated['quiz_questions'],
+                'read_time_minutes' => $validated['read_time_minutes'] ?? 5,
+                'is_featured' => false,
+                'offline_cacheable' => true,
+            ]);
+
+            return back()->with('success', $isAdmin ? 'Interactive quiz published!' : 'Interactive quiz submitted for review!');
+        }
+
+        $validated = $request->validate([
+            'category_id' => 'required|exists:educational_categories,id',
+            'title' => 'required|string|max:200',
+            'format' => 'required|in:article,step_by_step_guide,checklist,video,infographic,audio_guide,quiz',
+            'course_title' => 'nullable|string|max:200',
+            'module_order' => 'nullable|integer|min:1|max:100',
+            'summary' => 'required|string|max:500',
+            'body_content' => 'required|string',
+            'video_url' => 'nullable|url|max:500',
+            'read_time_minutes' => 'nullable|integer|min:1|max:120',
+            'is_featured' => 'nullable|boolean',
+            'attachments' => 'nullable|array|max:5',
+            'attachments.*' => 'file|mimes:pdf,doc,docx,ppt,pptx,xls,xlsx,csv,txt,png,jpg,jpeg|max:15360',
+        ]);
+
+        $courseTitle = !empty($validated['course_title']) ? trim($validated['course_title']) : null;
+        $courseGroupSlug = $this->resolveOrCreateCourseGroupSlug($courseTitle);
+
+        $resource = EducationalResource::create([
+            'category_id' => $validated['category_id'],
+            'author_id' => $user->id,
+            'reviewed_by_health_pro_id' => $isAdmin ? $user->id : null,
+            'review_status' => $reviewStatus,
+            'format' => $validated['format'],
+            'title' => $validated['title'],
+            'slug' => Str::slug($validated['title']) . '-' . strtolower(Str::random(4)),
+            'course_group_slug' => $courseGroupSlug,
+            'course_title' => $courseTitle,
+            'module_order' => $courseGroupSlug ? ($validated['module_order'] ?? 1) : null,
+            'summary' => $validated['summary'],
+            'body_content' => $validated['body_content'],
+            'video_url' => $validated['video_url'] ?? null,
+            'read_time_minutes' => $validated['read_time_minutes'] ?? 5,
+            'is_featured' => $isAdmin ? (bool) ($validated['is_featured'] ?? false) : false,
+            'offline_cacheable' => true,
+        ]);
+
+        if ($request->hasFile('attachments')) {
+            foreach ($request->file('attachments') as $file) {
+                $path = $file->store('lesson-materials', 'local');
+                $resource->attachments()->create([
+                    'uploaded_by' => $user->id,
+                    'title' => pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME),
+                    'original_name' => $file->getClientOriginalName(),
+                    'file_path' => $path,
+                    'file_extension' => strtolower($file->getClientOriginalExtension()),
+                    'mime_type' => $file->getClientMimeType(),
+                    'file_size' => $file->getSize(),
+                ]);
+            }
+        }
+
+        return back()->with('success', $isAdmin ? "Course '{$resource->title}' published in E-Studio!" : "Course '{$resource->title}' submitted for Admin / Clinician review!");
+    }
+
+    public function smartUploadEStudio(Request $request, EStudioImportService $importer)
+    {
+        $user = $request->user();
+        if (!$user->isApprovedEducator()) {
+            abort(403, 'Approved educator access is required for Smart Upload.');
+        }
+
+        $validated = $request->validate([
+            'file' => 'required|file|max:15360',
+            'category_id' => 'required|exists:educational_categories,id',
+            'course_title' => 'nullable|string|max:200',
+            'is_featured' => 'nullable|boolean',
+        ]);
+
+        $file = $request->file('file');
+        $ext = strtolower($file->getClientOriginalExtension());
+        if (!in_array($ext, ['json', 'csv', 'xlsx', 'txt'], true)) {
+            return back()->withErrors([
+                'file' => 'Please upload a valid Excel (.xlsx), CSV (.csv), or JSON (.json) file.',
+            ]);
+        }
+
+        $isAdmin = $user->role === 'admin';
+
+        try {
+            $summary = $importer->unpackAndPublish(
+                $file,
+                $user,
+                (int) $validated['category_id'],
+                $validated['course_title'] ?? null,
+                $isAdmin ? (bool) ($validated['is_featured'] ?? false) : false,
+                $isAdmin ? 'approved' : 'pending_medical_review'
+            );
+        } catch (\Throwable $e) {
+            return back()->withErrors(['file' => $e->getMessage()]);
+        }
+
+        $parts = [];
+        if ($summary['modules_created'] > 0) {
+            $parts[] = "{$summary['modules_created']} course module(s)";
+        }
+        if ($summary['quizzes_created'] > 0) {
+            $parts[] = "{$summary['quizzes_created']} interactive quiz(zes)";
+        }
+        if ($summary['myths_created'] > 0) {
+            $parts[] = "{$summary['myths_created']} myth buster(s)";
+        }
+
+        $suffix = $isAdmin ? 'and published to Learn Hub!' : 'and queued for review!';
+        $msg = empty($parts)
+            ? 'File processed, but no recognized course, quiz, or myth rows were found.'
+            : 'Smart Upload unpacked ' . implode(', ', $parts) . ' ' . $suffix;
+
+        return back()->with([
+            'success' => $msg,
+            'estudio_summary' => $summary,
+        ]);
+    }
+
+    protected function resolveOrCreateCourseGroupSlug(?string $courseTitle): ?string
+    {
+        if (!$courseTitle) {
+            return null;
+        }
+        $existing = EducationalResource::whereRaw('LOWER(course_title) = ?', [strtolower($courseTitle)])
+            ->whereNotNull('course_group_slug')
+            ->value('course_group_slug');
+
+        return $existing ?: Str::slug($courseTitle) . '-' . strtolower(Str::random(4));
     }
 
     public function apply(Request $request)
