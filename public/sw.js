@@ -1,6 +1,8 @@
-const STATIC_CACHE = 'mwezi-static-v5';
-const PAGE_CACHE = 'mwezi-pages-v5';
+const STATIC_CACHE = 'mwezi-static-v6';
+const PAGE_CACHE = 'mwezi-pages-v6';
 const ACTIVE_CACHES = [STATIC_CACHE, PAGE_CACHE];
+const MAX_STATIC_ENTRIES = 45;
+const MAX_PAGE_ENTRIES = 25;
 
 const PRECACHE_ASSETS = [
   '/offline.html',
@@ -15,6 +17,21 @@ const PRECACHE_PAGES = [
   '/learn',
   '/learn/myths-facts',
 ];
+
+// Trim cache to protect constrained 3-4GB RAM / 64GB budget handsets (Itel, Infinix Smart, Tecno Pop)
+async function trimCache(cacheName, maxEntries) {
+  try {
+    const cache = await caches.open(cacheName);
+    const keys = await cache.keys();
+    if (keys.length > maxEntries) {
+      await Promise.all(
+        keys.slice(0, keys.length - maxEntries).map((key) => cache.delete(key))
+      );
+    }
+  } catch (e) {
+    // Ignore storage quota errors gracefully
+  }
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -73,7 +90,10 @@ self.addEventListener('fetch', (event) => {
         return fetch(event.request).then((response) => {
           if (response && response.status === 200) {
             const copy = response.clone();
-            caches.open(STATIC_CACHE).then((cache) => cache.put(event.request, copy));
+            caches.open(STATIC_CACHE).then((cache) => {
+              cache.put(event.request, copy);
+              trimCache(STATIC_CACHE, MAX_STATIC_ENTRIES);
+            });
           }
           return response;
         });
@@ -88,7 +108,10 @@ self.addEventListener('fetch', (event) => {
       .then((networkResponse) => {
         if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
           const copy = networkResponse.clone();
-          caches.open(PAGE_CACHE).then((cache) => cache.put(event.request, copy));
+          caches.open(PAGE_CACHE).then((cache) => {
+            cache.put(event.request, copy);
+            trimCache(PAGE_CACHE, MAX_PAGE_ENTRIES);
+          });
         }
         return networkResponse;
       })

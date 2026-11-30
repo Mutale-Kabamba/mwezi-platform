@@ -16,4 +16,23 @@ export default defineConfig({
             '@': path.resolve(__dirname, 'resources/js'),
         },
     },
+    build: {
+        target: 'es2020',
+        cssCodeSplit: true,
+        rollupOptions: {
+            output: {
+                manualChunks(id) {
+                    if (id.includes('node_modules/react-dom') || id.includes('node_modules/react/') || id.includes('node_modules/scheduler')) {
+                        return 'vendor-react';
+                    }
+                    if (id.includes('node_modules/@inertiajs') || id.includes('node_modules/axios')) {
+                        return 'vendor-inertia';
+                    }
+                    if (id.includes('node_modules/leaflet')) {
+                        return 'vendor-leaflet';
+                    }
+                },
+            },
+        },
+    },
 });

@@ -6,7 +6,9 @@
         <meta name="theme-color" content="#F8EAE6">
         <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F8EAE6">
         <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2D2638">
-        <meta name="color-scheme" content="light">
+        <meta name="color-scheme" content="light only">
+        <meta name="supported-color-schemes" content="light only">
+        <meta name="darkreader-lock">
         <meta name="description" content="Mwezi Platform - Modern Menstrual Health, Dignity & Community Support Platform">
         <meta name="application-name" content="Mwezi">
         <meta name="mobile-web-app-capable" content="yes">
@@ -29,10 +31,31 @@
         <link rel="apple-touch-icon" sizes="167x167" href="/icons/icon-167.png">
         <link rel="apple-touch-icon" sizes="152x152" href="/icons/icon-152.png">
 
-        <!-- Fonts -->
+        <!-- Non-blocking Fonts (fast FCP on 4G/3G networks) -->
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+        <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+        <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+        <noscript><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet"></noscript>
+
+        <!-- Pre-paint Device Capability Detection (Itel, Tecno Pop, Infinix Smart, Samsung A0x -> Lite GPU Mode) -->
+        <script>
+            (function () {
+                try {
+                    var nav = navigator || {};
+                    var conn = nav.connection || nav.mozConnection || nav.webkitConnection;
+                    var lowRam = typeof nav.deviceMemory === 'number' && nav.deviceMemory <= 4;
+                    var lowCpu = typeof nav.hardwareConcurrency === 'number' && nav.hardwareConcurrency <= 4;
+                    var saveData = Boolean(conn && (conn.saveData || /(2g|slow-2g)/i.test(conn.effectiveType || '')));
+                    if (lowRam || lowCpu || saveData) {
+                        document.documentElement.dataset.perfTier = 'lite';
+                    }
+                    if (saveData) {
+                        document.documentElement.dataset.saveData = '1';
+                    }
+                } catch (e) {}
+            })();
+        </script>
 
         <!-- Scripts -->
         @routes

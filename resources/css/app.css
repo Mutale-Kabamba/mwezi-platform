@@ -1,16 +1,24 @@
-@import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-@import 'leaflet/dist/leaflet.css';
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
+    :root {
+        /* Opt out of forced browser dark-mode inversion (e.g. Xiaomi Mi Browser / HyperOS) */
+        color-scheme: light only;
+        --sat: env(safe-area-inset-top, 0px);
+        --sar: env(safe-area-inset-right, 0px);
+        --sab: env(safe-area-inset-bottom, 0px);
+        --sal: env(safe-area-inset-left, 0px);
+    }
+
     html {
         height: 100%;
         background-color: #F8EAE6;
         -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
         touch-action: manipulation;
+        overflow-x: clip;
     }
 
     body {
@@ -18,38 +26,42 @@
         color: #1E293B;
         background-color: #F8EAE6;
         min-height: 100vh;
+        min-height: 100svh;
         min-height: 100dvh;
         overscroll-behavior-y: none;
+        overflow-x: clip;
         -webkit-tap-highlight-color: transparent;
         -webkit-overflow-scrolling: touch;
         letter-spacing: -0.01em;
     }
 
-    /* Prevent iOS Safari auto-zoom when focusing form inputs on touch phones */
-    @media (pointer: coarse) and (max-width: 767px) {
-        input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    /* Prevent iOS Safari & Android WebView auto-zoom on form focus (360px–448px handsets) */
+    @media (pointer: coarse) and (max-width: 1024px) {
+        input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
         select,
         textarea {
             font-size: 16px !important;
         }
     }
+
+    /* Compact 360px–375px budget handsets (Itel City 200, Tecno Pop, Infinix Smart, Samsung A0x) */
+    @media (max-width: 375px) {
+        html {
+            font-size: 15px;
+        }
+    }
 }
 
-/* Flagship Phone Safe-Area & Dynamic Viewport Utilities (iPhone Dynamic Island / Home Bar, Samsung, Pixel) */
-:root {
-    --sat: env(safe-area-inset-top, 0px);
-    --sar: env(safe-area-inset-right, 0px);
-    --sab: env(safe-area-inset-bottom, 0px);
-    --sal: env(safe-area-inset-left, 0px);
-}
-
+/* Multi-Device Safe-Area & Dynamic Viewport Utilities (iOS Dynamic Island/Home Bar, HiOS, XOS, One UI, Pixel) */
 .h-app-screen {
     height: 100vh;
+    height: 100svh;
     height: 100dvh;
 }
 
 .min-h-app-screen {
     min-height: 100vh;
+    min-height: 100svh;
     min-height: 100dvh;
 }
 
@@ -70,12 +82,25 @@
 }
 
 .pb-safe-nav {
-    padding-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
 }
 
+/* Curved-edge display clearance (>= 16px horizontal safe padding for Infinix Note Edge, Galaxy S Ultra) */
 .safe-x {
     padding-left: max(1rem, env(safe-area-inset-left, 0px));
     padding-right: max(1rem, env(safe-area-inset-right, 0px));
+}
+
+/* Accessible >= 48x48px touch target helper */
+.touch-target {
+    min-width: 48px;
+    min-height: 48px;
+}
+
+/* Off-screen list rendering optimization for budget CPUs */
+.cv-auto {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 120px;
 }
 
 /* Custom Mwezi Modern UI utilities */
@@ -95,6 +120,50 @@
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
     border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+/*
+ * Lite GPU Performance Mode for 3-4GB RAM / entry-level handsets
+ * (TECNO Pop 20, Itel City 200, Infinix Smart 20, Samsung Galaxy A07)
+ * Eliminates expensive GPU backdrop-filter compositing for smooth 90-120fps scrolling.
+ */
+html[data-perf-tier="lite"] .mwezi-glass,
+html[data-perf-tier="lite"] [class*="backdrop-blur"] {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background-color: rgba(255, 255, 255, 0.96);
+}
+
+html[data-perf-tier="lite"] .mwezi-glass-dark {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background-color: rgba(112, 38, 56, 0.96);
+}
+
+html[data-perf-tier="lite"] .animate-float-gentle,
+html[data-perf-tier="lite"] .animate-pulse-subtle,
+html[data-perf-tier="lite"] .animate-card-left,
+html[data-perf-tier="lite"] .animate-card-right,
+html[data-perf-tier="lite"] .animate-card-center,
+html[data-perf-tier="lite"] .animate-badge-plus {
+    animation: none !important;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    .mwezi-glass,
+    [class*="backdrop-blur"] {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }
 
 .hide-scrollbar::-webkit-scrollbar {
@@ -168,4 +237,3 @@
 .animate-badge-plus {
     animation: floatBadgePlus 2.8s ease-in-out infinite;
 }
-

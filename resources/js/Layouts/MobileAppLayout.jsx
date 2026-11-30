@@ -289,9 +289,9 @@ export default function MobileAppLayout({
             return [
                 { name: 'Home · Overview', href: '/portal/admin', icon: Home, exact: true },
                 { name: 'Partners · MOUs & Comms', href: '/portal/admin/partners', icon: Building },
-                { name: 'Review · Approve & Upload', href: '/portal/admin/review', icon: ShieldCheck },
+                { name: 'Review · Approve & E-Studio', href: '/portal/admin/review', icon: ShieldCheck },
                 { name: 'Report · Rules & Docs', href: '/portal/admin/reports', icon: FileBarChart2 },
-                { name: 'Educator Studio', href: '/educator', icon: BookOpen },
+                { name: 'E-Studio (Educator)', href: '/educator', icon: BookOpen },
                 { name: t('drawer_learn', 'Learn Hub & Guides'), href: '/learn', icon: BookOpen },
                 { name: t('drawer_community', 'Community Discussions'), href: '/community', icon: Users },
                 { name: t('drawer_map', 'Support Orgs Map'), href: '/support/map', icon: MapPin },
@@ -495,14 +495,14 @@ export default function MobileAppLayout({
                             </div>
 
                             {/* Right: Action Button, Quick Exit & Menu Trigger */}
-                            <div className="flex items-center space-x-1.5 shrink-0">
+                            <div className="flex items-center space-x-2 shrink-0">
                                 {actionButton}
 
                                 {/* Discreet Safety Mode Trigger */}
                                 <button
                                     onClick={() => setDiscreetMode(true)}
                                     title="Discreet Mode / Quick Disguise (ESC)"
-                                    className="w-8 h-8 rounded-full bg-white/75 hover:bg-white text-rose-500 border border-white flex items-center justify-center shadow-2xs transition active:scale-90"
+                                    className="w-10 h-10 rounded-full bg-white/80 hover:bg-white text-rose-500 border border-white flex items-center justify-center shadow-2xs transition active:scale-90"
                                     aria-label="Quick Exit"
                                 >
                                     <Shield className="w-4 h-4" />
@@ -512,7 +512,7 @@ export default function MobileAppLayout({
                                 <button
                                     onClick={() => setDrawerOpen(true)}
                                     aria-label="Open App Menu"
-                                    className="w-8 h-8 rounded-full bg-white/75 hover:bg-white border border-white flex items-center justify-center text-[#3C334B] shadow-2xs transition active:scale-90"
+                                    className="w-10 h-10 rounded-full bg-white/80 hover:bg-white border border-white flex items-center justify-center text-[#3C334B] shadow-2xs transition active:scale-90"
                                 >
                                     <Menu className="w-4 h-4" />
                                 </button>
@@ -525,16 +525,16 @@ export default function MobileAppLayout({
                             fullHeight
                                 ? hideHeader
                                     ? `flex flex-col overflow-hidden safe-top-tight ${showNav ? 'pb-safe-nav' : 'safe-bottom'}`
-                                    : `flex flex-col overflow-hidden px-3 pt-2 ${showNav ? 'pb-safe-nav' : 'safe-bottom'}`
-                                : `overflow-y-auto px-4 pt-4 hide-scrollbar ${showNav ? 'pb-safe-nav' : 'safe-bottom'}`
+                                    : `flex flex-col overflow-hidden safe-x pt-2 ${showNav ? 'pb-safe-nav' : 'safe-bottom'}`
+                                : `overflow-y-auto safe-x pt-4 hide-scrollbar ${showNav ? 'pb-safe-nav' : 'safe-bottom'}`
                         }`}>
                             {children}
                         </main>
 
-                        {/* 4. MINIMAL FLOATING FROSTED TAB BAR */}
+                        {/* 4. MINIMAL FLOATING FROSTED TAB BAR (Curved-edge safe + 48x48px touch targets) */}
                         {showNav && (
-                            <div className="absolute safe-bottom-nav inset-x-3 z-40 pointer-events-none">
-                                <nav className="pointer-events-auto max-w-lg mx-auto bg-white/75 backdrop-blur-2xl border border-white/90 shadow-[0_12px_32px_-8px_rgba(92,71,112,0.18)] rounded-full px-1.5 py-1.5 flex items-center justify-around">
+                            <div className="absolute safe-bottom-nav inset-x-4 z-40 pointer-events-none">
+                                <nav className="pointer-events-auto max-w-lg mx-auto bg-white/80 backdrop-blur-2xl border border-white/90 shadow-[0_12px_32px_-8px_rgba(92,71,112,0.18)] rounded-full px-1.5 py-1 flex items-center justify-around">
                                     {navItems.map((item) => {
                                         const Icon = item.icon;
                                         const isActive = item.exact
@@ -545,7 +545,7 @@ export default function MobileAppLayout({
                                             <Link
                                                 key={item.name}
                                                 href={item.href}
-                                                className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-full transition-all duration-200 active:scale-90 ${isActive
+                                                className={`min-w-[48px] min-h-[48px] flex flex-col items-center justify-center py-1 px-2 rounded-full transition-all duration-200 active:scale-90 ${isActive
                                                     ? 'text-[#2D2638] font-bold'
                                                     : 'text-[#7C718B] hover:text-[#2D2638] font-medium'
                                                     }`}
