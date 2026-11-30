@@ -152,6 +152,12 @@ Route::middleware(['auth'])->group(function () {
     Route::prefix('profile')->name('profile.')->group(function () {
         Route::get('/', [ProfileController::class, 'edit'])->name('edit');
         Route::patch('/', [ProfileController::class, 'update'])->name('update');
+        Route::post('/avatar', [ProfileController::class, 'updateAvatar'])->name('avatar');
+        Route::post('/documents', [ProfileController::class, 'storeDocument'])->name('documents.store');
+        Route::delete('/documents/{document}', [ProfileController::class, 'destroyDocument'])->name('documents.destroy');
+        Route::patch('/notifications', [ProfileController::class, 'updateNotifications'])->name('notifications');
+        Route::patch('/appearance', [ProfileController::class, 'updateAppearance'])->name('appearance');
+        Route::patch('/security', [ProfileController::class, 'updateSecurity'])->name('security');
         Route::patch('/privacy', [ProfileController::class, 'updatePrivacy'])->name('privacy');
         Route::post('/pin', [ProfileController::class, 'updatePin'])->name('pin');
         Route::post('/verify-pin', [ProfileController::class, 'verifyPin'])->name('verify-pin');
