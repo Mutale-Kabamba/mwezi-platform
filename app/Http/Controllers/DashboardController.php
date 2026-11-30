@@ -69,19 +69,21 @@ class DashboardController extends Controller
         $cycleInfo['is_first_year_menarche'] = (bool) ($profile?->is_first_year_menarche ?? false);
         $cycleInfo['average_cycle_length'] = $profile?->average_cycle_length ?? 28;
 
-        // 2. Featured Educational Guide (prioritize reusable pad care if preferred)
+        // 2. Recommended Course (pulls actual approved courses; null if none available)
         $featuredQuery = EducationalResource::where('review_status', 'approved')->with('category');
+        $featuredArticle = null;
         if ($profile && in_array($profile->preferred_product_type, ['reusable_pads', 'need_supplies'], true)) {
-            $reusableGuide = (clone $featuredQuery)
+            $featuredArticle = (clone $featuredQuery)
                 ->where(function ($q) {
                     $q->where('slug', 'like', '%reusable%')
                       ->orWhere('title', 'like', '%reusable%')
                       ->orWhere('title', 'like', '%washing%');
                 })
                 ->first();
-            $featuredArticle = $reusableGuide ?: $featuredQuery->where('is_featured', true)->first();
-        } else {
-            $featuredArticle = $featuredQuery->where('is_featured', true)->first();
+        }
+        if (!$featuredArticle) {
+            $featuredArticle = (clone $featuredQuery)->where('is_featured', true)->first()
+                ?: (clone $featuredQuery)->latest()->first();
         }
 
         // 3. User's recent requests

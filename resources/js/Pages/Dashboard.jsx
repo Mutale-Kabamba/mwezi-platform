@@ -448,10 +448,10 @@ export default function Dashboard({
                     })}
                 </div>
 
-                {/* 3.5 RECOMMENDED COURSE CARD */}
-                {!isPartner && !isSponsor && (
+                {/* 3.5 RECOMMENDED COURSE CARD (Only shown when an actual approved course exists) */}
+                {!isPartner && !isSponsor && featuredArticle && (
                     <Link
-                        href={featuredArticle?.slug ? `/learn/article/${featuredArticle.slug}` : '/learn'}
+                        href={`/learn/article/${featuredArticle.slug}`}
                         className="block p-4 bg-white/85 backdrop-blur-xl rounded-[24px] shadow-[0_8px_28px_-12px_rgba(45,38,56,0.10)] border border-white hover:bg-white transition group active:scale-[0.99]"
                     >
                         <div className="flex items-start space-x-3.5">
@@ -463,17 +463,21 @@ export default function Dashboard({
                                     <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-purple-50 text-[#7C3AED] text-[10px] font-bold tracking-wide">
                                         Recommended Course
                                     </span>
-                                    <span className="inline-flex items-center space-x-1 text-[10.5px] text-[#8A7F99] font-medium shrink-0">
-                                        <Clock className="w-3 h-3" />
-                                        <span>{featuredArticle?.read_time_minutes || 5} min</span>
-                                    </span>
+                                    {featuredArticle.read_time_minutes && (
+                                        <span className="inline-flex items-center space-x-1 text-[10.5px] text-[#8A7F99] font-medium shrink-0">
+                                            <Clock className="w-3 h-3" />
+                                            <span>{featuredArticle.read_time_minutes} min</span>
+                                        </span>
+                                    )}
                                 </div>
                                 <h3 className="font-semibold text-[13.5px] text-[#2D2638] group-hover:text-[#7C3AED] transition line-clamp-1">
-                                    {featuredArticle?.title || 'Understanding Your Cycle & Menstrual Dignity'}
+                                    {featuredArticle.title}
                                 </h3>
-                                <p className="text-[11px] text-[#7A6F8A] line-clamp-2 leading-relaxed">
-                                    {featuredArticle?.summary || 'Explore medically verified guides, cycle care tips, and stigma-free lessons tailored for you.'}
-                                </p>
+                                {featuredArticle.summary && (
+                                    <p className="text-[11px] text-[#7A6F8A] line-clamp-2 leading-relaxed">
+                                        {featuredArticle.summary}
+                                    </p>
+                                )}
                             </div>
                             <ChevronRight className="w-4 h-4 text-[#C2B9CE] shrink-0 self-center group-hover:text-[#7C3AED] group-hover:translate-x-0.5 transition" />
                         </div>
