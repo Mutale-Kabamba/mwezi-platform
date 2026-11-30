@@ -26,6 +26,7 @@ import {
 export default function LearnShow({
     resource,
     progress,
+    courseModules = [],
     related = [],
     currentLocale = 'en',
 }) {
@@ -561,6 +562,48 @@ export default function LearnShow({
                         <span>{isCompleted ? t('learn_completed', 'Done') : t('learn_mark_completed', 'Mark done')}</span>
                     </button>
                 </div>
+
+                {/* 5.5 LINKED COURSE MODULES NAVIGATION (for multi-module courses unpacked in E-Studio) */}
+                {courseModules.length > 1 && (
+                    <div className="bg-white/80 backdrop-blur-xl rounded-3xl p-4 border border-purple-100 shadow-2xs space-y-2.5">
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-[#7C3AED] block">
+                                    Linked Course
+                                </span>
+                                <h3 className="font-bold text-xs text-[#2D2638]">
+                                    {resource.course_title || 'Course Modules'}
+                                </h3>
+                            </div>
+                            <span className="text-[10px] font-bold bg-purple-100 text-[#7C3AED] px-2.5 py-0.5 rounded-full">
+                                {courseModules.findIndex((m) => m.id === resource.id) + 1} / {courseModules.length}
+                            </span>
+                        </div>
+                        <div className="space-y-1.5">
+                            {courseModules.map((mod, idx) => {
+                                const isCurrent = mod.id === resource.id;
+                                return (
+                                    <Link
+                                        key={mod.id}
+                                        href={`/learn/article/${mod.slug}`}
+                                        className={`flex items-center justify-between p-2.5 rounded-2xl text-xs transition ${
+                                            isCurrent
+                                                ? 'bg-[#7C3AED] text-white font-bold shadow-xs'
+                                                : 'bg-purple-50/60 hover:bg-purple-50 text-[#2D2638] font-semibold'
+                                        }`}
+                                    >
+                                        <span className="truncate pr-2">
+                                            {idx + 1}. {mod.title}
+                                        </span>
+                                        <span className={`text-[10px] shrink-0 uppercase ${isCurrent ? 'text-purple-100' : 'text-[#8A7F99]'}`}>
+                                            {mod.format === 'quiz' ? 'Quiz' : `${mod.read_time_minutes || 5}m`}
+                                        </span>
+                                    </Link>
+                                );
+                            })}
+                        </div>
+                    </div>
+                )}
 
                 {/* 6. UP NEXT / RELATED GUIDES */}
                 {related.length > 0 && (

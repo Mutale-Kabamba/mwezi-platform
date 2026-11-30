@@ -1,0 +1,128 @@
+[
+  {
+    "question": "What does puberty refer to?",
+    "options": [
+      "A medical condition that only affects girls",
+      "The physical and mental changes your body undergoes when transitioning to an adult body",
+      "The exact day ovulation happens",
+      "A type of sanitary towel"
+    ],
+    "correct_index": 1,
+    "explanation": "Puberty is the natural physical and mental transition from childhood into an adult body."
+  },
+  {
+    "question": "Between which ages do girls typically begin menstruating?",
+    "options": [
+      "4 to 7 years",
+      "8 to 15 years",
+      "18 to 22 years",
+      "Always at age 12"
+    ],
+    "correct_index": 1,
+    "explanation": "Girls may begin menstruating between ages 8 and 15 depending on their biological makeup."
+  },
+  {
+    "question": "If your period starts on 2 November and your cycle length is 21 days, when is your expected next period?",
+    "options": [
+      "16 November",
+      "23 November",
+      "30 November",
+      "2 December"
+    ],
+    "correct_index": 1,
+    "explanation": "2 November plus 21 days is 23 November. A 21-day cycle is at the shorter end of the typical adult range."
+  },
+  {
+    "question": "Does ovulation always happen on Day 14 of every menstrual cycle?",
+    "options": [
+      "Yes, it always happens on Day 14",
+      "No, ovulation timing varies so tracking your cycle for at least 3 months is recommended"
+    ],
+    "correct_index": 1,
+    "explanation": "Cycle lengths vary (21 to 35 days), so ovulation does not always occur on Day 14."
+  },
+  {
+    "question": "What does vaginal discharge usually look like during the fertile window around ovulation?",
+    "options": [
+      "Dry and sticky",
+      "Slippery and clear, like raw egg white",
+      "Thick green foam",
+      "Bright yellow"
+    ],
+    "correct_index": 1,
+    "explanation": "During the fertile window around ovulation, discharge is typically clear, slippery, and stretchy like egg white."
+  },
+  {
+    "question": "During which phase does the womb lining break down if no pregnancy occurs?",
+    "options": [
+      "Follicular phase",
+      "Ovulation",
+      "Luteal phase",
+      "Puberty phase"
+    ],
+    "correct_index": 2,
+    "explanation": "In the luteal phase after ovulation, hormone levels drop if there is no pregnancy, causing the lining to break down ahead of the next period."
+  },
+  {
+    "question": "How often should you change your sanitary pad or liner?",
+    "options": [
+      "Once every 24 hours",
+      "Every 3 to 6 hours, or sooner if full or leaking",
+      "Only before sleeping",
+      "Every 12 hours"
+    ],
+    "correct_index": 1,
+    "explanation": "Changing pads every 3 to 6 hours (or sooner on heavy days) prevents discomfort, leaks, and infection."
+  },
+  {
+    "question": "What is the safest way to wash during your period?",
+    "options": [
+      "Put perfumed soap inside the vagina",
+      "Clean only the vulva (outer area) with clean water and mild soap, then pat dry",
+      "Avoid bathing until your period finishes",
+      "Use alcohol wipes"
+    ],
+    "correct_index": 1,
+    "explanation": "Wash hands before and after changing pads, clean only the outer vulva with clean water and mild soap, and never put soap inside the vagina."
+  },
+  {
+    "question": "How should used disposable pads be disposed of?",
+    "options": [
+      "Flushed down the toilet",
+      "Wrapped in tissue or a wrapper and placed in a safe bin",
+      "Left unwrapped in the bathroom",
+      "Thrown in a school hallway"
+    ],
+    "correct_index": 1,
+    "explanation": "Wrap used pads in tissue or a wrapper and place them in a safe bin. Never flush pads down toilets."
+  },
+  {
+    "question": "Are reusable cloth sanitary pads safe to use?",
+    "options": [
+      "No, reusable pads are always unsafe",
+      "Yes, they are safe when properly washed, dried completely, and stored cleanly"
+    ],
+    "correct_index": 1,
+    "explanation": "Reusable cloth pads are safe, affordable, and eco-friendly when properly washed, dried, and stored."
+  },
+  {
+    "question": "Which of the following is a safe way to manage menstrual cramps?",
+    "options": [
+      "Drinking enough water, getting rest, using a warm water compress, and light physical activity",
+      "Avoiding water and staying awake",
+      "Refusing to bathe",
+      "Skipping all meals"
+    ],
+    "correct_index": 0,
+    "explanation": "Hydration, rest, warm compresses, and gentle physical activity help relax uterine muscles and ease cramps."
+  },
+  {
+    "question": "When should you seek advice from a healthcare professional?",
+    "options": [
+      "Never, because all period pain is normal",
+      "If you have severe pain preventing normal activities, very heavy bleeding, persistent irregular cycles, or itching, burning, swelling, or unusual bad smell"
+    ],
+    "correct_index": 1,
+    "explanation": "Persistent irregularity, very heavy bleeding, severe pain, or signs of irritation/infection should always be assessed by a health professional."
+  }
+]

@@ -1,0 +1,52 @@
+[
+  {
+    "myth_statement": "Menstruation is a disease.",
+    "fact_explanation": "Menstruation is a completely normal, healthy biological process where the uterus sheds its lining each month.",
+    "locale": "en"
+  },
+  {
+    "myth_statement": "Girls should not bathe during their periods.",
+    "fact_explanation": "Girls should bathe normally every day during their periods and maintain good personal hygiene using clean water and mild soap on the outer genital area.",
+    "locale": "en"
+  },
+  {
+    "myth_statement": "Menstruating girls should not go to school.",
+    "fact_explanation": "Girls can safely attend school, focus in class, and participate in daily activities during menstruation when they have clean sanitary supplies.",
+    "locale": "en"
+  },
+  {
+    "myth_statement": "Menstrual blood is dirty.",
+    "fact_explanation": "Menstrual blood is not dirty; it is a natural mixture of blood and uterine tissue leaving the body.",
+    "locale": "en"
+  },
+  {
+    "myth_statement": "Girls should not exercise during menstruation.",
+    "fact_explanation": "Physical activity is generally safe during menstruation and light exercise can actually help relieve menstrual cramps and boost mood.",
+    "locale": "en"
+  },
+  {
+    "myth_statement": "Reusable pads are unsafe.",
+    "fact_explanation": "Reusable cloth pads are safe and effective when properly washed with soap and water, dried completely, and stored in a clean dry place.",
+    "locale": "en"
+  },
+  {
+    "myth_statement": "You should wash inside the vagina with soap during your period.",
+    "fact_explanation": "Never put soap inside the vagina. The vagina cleans itself naturally; only wash the outer area (vulva) with clean water and mild soap.",
+    "locale": "en"
+  },
+  {
+    "myth_statement": "Ovulation always happens on Day 14 of every cycle.",
+    "fact_explanation": "Ovulation does not always happen on Day 14 because healthy cycles range from 21 to 35 days. Tracking your cycle and discharge for at least 3 months helps you learn your own pattern.",
+    "locale": "en"
+  },
+  {
+    "myth_statement": "Used disposable pads can be flushed down the toilet.",
+    "fact_explanation": "Never flush pads or liners down toilets because they block pipes. Wrap them in tissue or a wrapper and dispose of them in a safe bin.",
+    "locale": "en"
+  },
+  {
+    "myth_statement": "Irregular periods in the first year always mean something is seriously wrong.",
+    "fact_explanation": "Irregular cycles are common during the first years after a girl starts menstruating, though persistent irregularity, very heavy bleeding, or severe pain should be checked by a healthcare professional.",
+    "locale": "en"
+  }
+]

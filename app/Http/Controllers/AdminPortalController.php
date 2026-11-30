@@ -18,6 +18,7 @@ use App\Models\SponsorshipCampaign;
 use App\Models\SupportTicket;
 use App\Models\User;
 use App\Models\UserLearningProgress;
+use App\Services\EStudioImportService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -288,6 +289,7 @@ class AdminPortalController extends Controller
             ->get();
 
         $categories = EducationalCategory::orderBy('sort_order')->get(['id', 'name', 'slug']);
+        $mythsCount = MythAndFact::count();
 
         return Inertia::render('Portal/Admin/Review', [
             'healthPersonnel' => $healthPersonnel,
@@ -296,7 +298,270 @@ class AdminPortalController extends Controller
             'pendingArticles' => $pendingArticles,
             'approvedArticles' => $approvedArticles,
             'categories' => $categories,
+            'mythsCount' => $mythsCount,
+            'estudioSummary' => session('estudio_summary'),
         ]);
+    }
+
+    /**
+     * E-Studio Builder: Create Course/Module, Interactive Quiz, or Myth Buster from scratch
+     */
+    public function storeEStudioItem(Request $request): RedirectResponse
+    {
+        $itemType = $request->input('item_type', 'course');
+
+        if ($itemType === 'myth') {
+            $validated = $request->validate([
+                'category_id' => 'required|exists:educational_categories,id',
+                'myth_statement' => 'required|string|max:500',
+                'fact_explanation' => 'required|string|max:2000',
+                'locale' => 'nullable|string|max:10',
+            ]);
+
+            MythAndFact::create([
+                'category_id' => $validated['category_id'],
+                'myth_statement' => trim($validated['myth_statement']),
+                'fact_explanation' => trim($validated['fact_explanation']),
+                'locale' => $validated['locale'] ?: 'en',
+                'verified_by_id' => $request->user()->id,
+            ]);
+
+            return back()->with('success', 'Myth Buster published to Learn Hub!');
+        }
+
+        if ($itemType === 'quiz') {
+            $validated = $request->validate([
+                'category_id' => 'required|exists:educational_categories,id',
+                'title' => 'required|string|max:200',
+                'summary' => 'required|string|max:500',
+                'course_title' => 'nullable|string|max:200',
+                'module_order' => 'nullable|integer|min:1|max:100',
+                'read_time_minutes' => 'nullable|integer|min:1|max:120',
+                'quiz_questions' => 'required|array|min:1',
+                'quiz_questions.*.question' => 'required|string|max:500',
+                'quiz_questions.*.options' => 'required|array|min:2|max:4',
+                'quiz_questions.*.options.*' => 'required|string|max:300',
+                'quiz_questions.*.correct_index' => 'required|integer|min:0|max:3',
+                'quiz_questions.*.explanation' => 'nullable|string|max:500',
+            ]);
+
+            $courseTitle = !empty($validated['course_title']) ? trim($validated['course_title']) : null;
+            $courseGroupSlug = $this->resolveOrCreateCourseGroupSlug($courseTitle);
+
+            $quiz = EducationalResource::create([
+                'category_id' => $validated['category_id'],
+                'author_id' => $request->user()->id,
+                'reviewed_by_health_pro_id' => $request->user()->id,
+                'review_status' => 'approved',
+                'format' => 'quiz',
+                'title' => $validated['title'],
+                'slug' => Str::slug($validated['title']) . '-' . strtolower(Str::random(4)),
+                'course_group_slug' => $courseGroupSlug,
+                'course_title' => $courseTitle,
+                'module_order' => $courseGroupSlug ? ($validated['module_order'] ?? 99) : null,
+                'summary' => $validated['summary'],
+                'body_content' => 'Complete the interactive quiz below to test your knowledge.',
+                'quiz_questions' => $validated['quiz_questions'],
+                'read_time_minutes' => $validated['read_time_minutes'] ?? 5,
+                'is_featured' => false,
+                'offline_cacheable' => true,
+            ]);
+
+            return back()->with('success', "Interactive quiz '{$quiz->title}' published with " . count($validated['quiz_questions']) . ' questions!');
+        }
+
+        // Default: Course / Lesson / Module from scratch
+        $validated = $request->validate([
+            'category_id' => 'required|exists:educational_categories,id',
+            'title' => 'required|string|max:200',
+            'format' => 'required|in:article,step_by_step_guide,video,infographic,quiz',
+            'course_title' => 'nullable|string|max:200',
+            'module_order' => 'nullable|integer|min:1|max:100',
+            'summary' => 'required|string|max:500',
+            'body_content' => 'required|string',
+            'video_url' => 'nullable|url|max:500',
+            'read_time_minutes' => 'nullable|integer|min:1|max:120',
+            'is_featured' => 'nullable|boolean',
+            'attachments' => 'nullable|array|max:5',
+            'attachments.*' => 'file|mimes:pdf,doc,docx,ppt,pptx,xls,xlsx,txt,png,jpg,jpeg|max:15360',
+        ]);
+
+        $courseTitle = !empty($validated['course_title']) ? trim($validated['course_title']) : null;
+        $courseGroupSlug = $this->resolveOrCreateCourseGroupSlug($courseTitle);
+
+        $resource = EducationalResource::create([
+            'category_id' => $validated['category_id'],
+            'author_id' => $request->user()->id,
+            'reviewed_by_health_pro_id' => $request->user()->id,
+            'review_status' => 'approved',
+            'format' => $validated['format'],
+            'title' => $validated['title'],
+            'slug' => Str::slug($validated['title']) . '-' . strtolower(Str::random(4)),
+            'course_group_slug' => $courseGroupSlug,
+            'course_title' => $courseTitle,
+            'module_order' => $courseGroupSlug ? ($validated['module_order'] ?? 1) : null,
+            'summary' => $validated['summary'],
+            'body_content' => $validated['body_content'],
+            'video_url' => $validated['video_url'] ?? null,
+            'read_time_minutes' => $validated['read_time_minutes'] ?? 5,
+            'is_featured' => (bool) ($validated['is_featured'] ?? false),
+            'offline_cacheable' => true,
+        ]);
+
+        if ($request->hasFile('attachments')) {
+            foreach ($request->file('attachments') as $file) {
+                $path = $file->store('learning-materials', 'public');
+                EducationalResourceAttachment::create([
+                    'resource_id' => $resource->id,
+                    'title' => pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME),
+                    'file_name' => $file->getClientOriginalName(),
+                    'file_path' => $path,
+                    'mime_type' => $file->getMimeType(),
+                    'file_size' => $file->getSize(),
+                ]);
+            }
+        }
+
+        return back()->with('success', "Course '{$resource->title}' published in E-Studio!");
+    }
+
+    /**
+     * E-Studio Smart Upload: Unpack JSON, CSV, or Excel (.xlsx) into linked modules, quizzes, and myth busters
+     */
+    public function smartUploadEStudio(Request $request, EStudioImportService $importer): RedirectResponse
+    {
+        $validated = $request->validate([
+            'file' => 'required|file|max:15360',
+            'category_id' => 'required|exists:educational_categories,id',
+            'course_title' => 'nullable|string|max:200',
+            'is_featured' => 'nullable|boolean',
+        ]);
+
+        $file = $request->file('file');
+        $ext = strtolower($file->getClientOriginalExtension());
+        if (!in_array($ext, ['json', 'csv', 'xlsx', 'txt'], true)) {
+            return back()->withErrors([
+                'file' => 'Please upload a valid Excel (.xlsx), CSV (.csv), or JSON (.json) file.',
+            ]);
+        }
+
+        try {
+            $summary = $importer->unpackAndPublish(
+                $file,
+                $request->user(),
+                (int) $validated['category_id'],
+                $validated['course_title'] ?? null,
+                (bool) ($validated['is_featured'] ?? false)
+            );
+        } catch (\Throwable $e) {
+            return back()->withErrors(['file' => $e->getMessage()]);
+        }
+
+        $parts = [];
+        if ($summary['modules_created'] > 0) {
+            $parts[] = "{$summary['modules_created']} course module(s)";
+        }
+        if ($summary['quizzes_created'] > 0) {
+            $parts[] = "{$summary['quizzes_created']} interactive quiz(zes)";
+        }
+        if ($summary['myths_created'] > 0) {
+            $parts[] = "{$summary['myths_created']} myth buster(s)";
+        }
+
+        $msg = empty($parts)
+            ? 'File processed, but no recognized course, quiz, or myth rows were found.'
+            : 'Smart Upload unpacked ' . implode(', ', $parts) . ' and published to Learn Hub!';
+
+        return back()->with([
+            'success' => $msg,
+            'estudio_summary' => $summary,
+        ]);
+    }
+
+    /**
+     * Download E-Studio Smart Upload starter template (JSON or CSV)
+     */
+    public function downloadEStudioTemplate(string $format)
+    {
+        if ($format === 'json') {
+            $template = [
+                'course_title' => 'Menstrual Hygiene Foundations',
+                'is_featured' => true,
+                'modules' => [
+                    [
+                        'module_order' => 1,
+                        'title' => 'Module 1: Puberty & Body Changes',
+                        'format' => 'article',
+                        'read_time_minutes' => 4,
+                        'summary' => 'Understand the normal physical and mental changes during puberty.',
+                        'body_content' => "## What Is Puberty?\nPuberty is the natural transition to an adult body.",
+                    ],
+                ],
+                'quizzes' => [
+                    [
+                        'title' => 'Menstrual Hygiene Knowledge Check',
+                        'summary' => 'Test what you learned across all modules.',
+                        'questions' => [
+                            [
+                                'question' => 'How often should you change a disposable pad?',
+                                'options' => ['Once a day', 'Every 3-6 hours', 'Every 12 hours'],
+                                'correct_index' => 1,
+                                'explanation' => 'Change every 3 to 6 hours or sooner if full.',
+                            ],
+                        ],
+                    ],
+                ],
+                'myths' => [
+                    [
+                        'myth_statement' => 'Menstruation is a disease.',
+                        'fact_explanation' => 'Menstruation is a normal biological process.',
+                        'locale' => 'en',
+                    ],
+                ],
+            ];
+
+            return response(json_encode($template, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), 200, [
+                'Content-Type' => 'application/json',
+                'Content-Disposition' => 'attachment; filename="mwezi-estudio-template.json"',
+            ]);
+        }
+
+        return response()->streamDownload(function () {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, [
+                'type', 'course_title', 'module_order', 'title', 'format', 'summary', 'body_content',
+                'read_time_minutes', 'question', 'option_a', 'option_b', 'option_c', 'option_d',
+                'correct_index', 'explanation', 'myth_statement', 'fact_explanation', 'locale',
+            ]);
+            fputcsv($out, [
+                'module', 'Menstrual Hygiene Foundations', 1, 'Module 1: Puberty & Body Changes', 'article',
+                'Normal physical and mental changes during puberty.', 'Puberty refers to the transition to an adult body.',
+                4, '', '', '', '', '', '', '', '', '', 'en',
+            ]);
+            fputcsv($out, [
+                'quiz_question', 'Menstrual Hygiene Foundations', 2, 'Menstrual Hygiene Quiz', 'quiz',
+                'Test your knowledge.', '', 5,
+                'How often should you change a pad?', 'Once a day', 'Every 3-6 hours', 'Every 12 hours', 'Never',
+                1, 'Regular changing every 3-6 hours prevents infection.', '', '', 'en',
+            ]);
+            fputcsv($out, [
+                'myth', '', '', '', '', '', '', '', '', '', '', '', '', '', '',
+                'Menstruation is a disease.', 'Menstruation is a normal biological process.', 'en',
+            ]);
+            fclose($out);
+        }, 'mwezi-estudio-template.csv', ['Content-Type' => 'text/csv']);
+    }
+
+    protected function resolveOrCreateCourseGroupSlug(?string $courseTitle): ?string
+    {
+        if (!$courseTitle) {
+            return null;
+        }
+        $existing = EducationalResource::whereRaw('LOWER(course_title) = ?', [strtolower($courseTitle)])
+            ->whereNotNull('course_group_slug')
+            ->value('course_group_slug');
+
+        return $existing ?: Str::slug($courseTitle) . '-' . strtolower(Str::random(4));
     }
 
     /**
