@@ -350,14 +350,16 @@ export default function Onboarding() {
                         ))}
                     </div>
 
-                    {/* Heading Only (No Paragraph) */}
-                    <div key={`copy-${currentSlide}`} className="mt-6 px-3 space-y-2 animate-fadeIn">
-                        <p className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#7A6F8A]">
+                    {/* Heading Only (Fixed 2-line height so slides never jump vertically) */}
+                    <div key={`copy-${currentSlide}`} className="mt-6 px-3 w-full max-w-[290px] mx-auto space-y-2 animate-fadeIn">
+                        <p className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#7A6F8A] h-4 leading-4 truncate">
                             {t(`slide${currentSlide}_tag`, slide.category)}
                         </p>
-                        <h1 className="text-[28px] sm:text-[30px] font-bold tracking-tight text-[#2D2638] leading-tight">
-                            {t(`slide${currentSlide}_title`, slide.title)}
-                        </h1>
+                        <div className="h-[72px] sm:h-[78px] flex items-center justify-center">
+                            <h1 className="text-[26px] sm:text-[28px] font-bold tracking-tight text-[#2D2638] leading-[1.22] line-clamp-2 [text-wrap:balance]">
+                                {t(`slide${currentSlide}_title`, slide.title)}
+                            </h1>
+                        </div>
                     </div>
 
                     {/* Elevated Primary CTA Button */}
