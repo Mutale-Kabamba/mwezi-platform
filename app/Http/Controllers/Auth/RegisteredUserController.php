@@ -74,8 +74,9 @@ class RegisteredUserController extends Controller
             'district' => 'nullable|string|max:100',
             'pin_code' => 'nullable|digits:4',
             'organization_name' => 'nullable|string|max:200',
-            'hub_type' => 'nullable|string|in:school,ngo,clinic,pharmacy,youth_center,safe_space',
+            'hub_type' => 'nullable|string|in:school,ngo,clinic,pharmacy,youth_center,safe_space,faith_based,community_group',
             'address' => 'nullable|string|max:255',
+            'google_maps_url' => 'nullable|string|max:500',
             'clinical_specialty' => 'nullable|string|max:100',
             'hpcz_registration_number' => 'nullable|string|max:50',
             'review_locales' => 'nullable|array',
@@ -138,7 +139,7 @@ class RegisteredUserController extends Controller
             'hpcz_registration_number' => $role === 'health_reviewer' ? ($request->hpcz_registration_number ?: null) : null,
             'review_locales' => $role === 'health_reviewer' ? ($request->review_locales ?: ['en']) : null,
             'donor_default_anonymous' => $role === 'donor_sponsor' ? (bool) $request->boolean('donor_default_anonymous') : false,
-            'onboarding_completed_at' => $role === 'trusted_contact' ? now() : null,
+            'onboarding_completed_at' => now(),
         ]);
 
         // Default privacy settings
@@ -192,18 +193,29 @@ class RegisteredUserController extends Controller
         }
 
         // Role-specific initial provisioning from Step 2 dynamic registration
-        if ($role === 'community_partner' && $request->filled('organization_name')) {
+        if ($role === 'community_partner') {
+            $orgName = $request->organization_name ?: $request->name;
+            $mapsUrl = $request->google_maps_url ?: null;
+            $lat = -15.4167;
+            $lng = 28.2833;
+            if ($mapsUrl && preg_match('/(?:@|q=)(-?\d+\.\d+),\s*(-?\d+\.\d+)/', $mapsUrl, $matches)) {
+                $lat = (float) $matches[1];
+                $lng = (float) $matches[2];
+            }
+
             CommunityServiceHub::updateOrCreate(
                 ['manager_user_id' => $user->id],
                 [
-                    'organization_name' => $request->organization_name,
+                    'organization_name' => $orgName,
                     'hub_type' => $request->hub_type ?: 'ngo',
                     'province' => $request->province ?: 'Lusaka',
                     'district' => $request->district ?: 'Lusaka',
-                    'address' => $request->address ?: 'TBD',
-                    'latitude' => -15.4167,
-                    'longitude' => 28.2833,
+                    'address' => $request->address ?: ($mapsUrl ?: ($request->district ?: 'TBD')),
+                    'google_maps_url' => $mapsUrl,
+                    'latitude' => $lat,
+                    'longitude' => $lng,
                     'contact_phone' => $user->phone ?: '+260000000000',
+                    'coordinator_email' => $user->email ?: null,
                     'verification_status' => 'pending',
                 ]
             );
@@ -301,7 +313,7 @@ class RegisteredUserController extends Controller
 
         Auth::login($user);
 
-        // Companions & Parent/Guardians go straight to Companion Care Hub; others go to Calibration Wizard
+        // Companions & Parent/Guardians go straight to Companion Care Hub; all others go directly to Dashboard
         if ($role === 'trusted_contact') {
             $welcomeMsg = $isParentGuardian
                 ? 'Welcome to Mwezi! Your Parent / Guardian portal is ready.'
@@ -311,6 +323,7 @@ class RegisteredUserController extends Controller
                 ->with('success', $welcomeMsg);
         }
 
-        return redirect()->route('onboarding.wizard');
+        return redirect()->route('dashboard')
+            ->with('success', 'Welcome to Mwezi! Your account is ready.');
     }
 }

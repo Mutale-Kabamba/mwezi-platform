@@ -335,7 +335,7 @@ class RolePortalAndSafeguardingTest extends TestCase
             'province' => 'Copperbelt',
             'district' => 'Kitwe',
             'pin_code' => '4321',
-        ])->assertRedirect(route('onboarding.wizard', absolute: false));
+        ])->assertRedirect(route('dashboard', absolute: false));
 
         $girl = User::where('phone', '+260977100200')->firstOrFail();
         $this->assertEquals('Copperbelt', $girl->province);
@@ -359,7 +359,7 @@ class RolePortalAndSafeguardingTest extends TestCase
             'province' => 'Central',
             'district' => 'Kabwe',
             'address' => 'Plot 45 Independence Way',
-        ])->assertRedirect(route('onboarding.wizard', absolute: false));
+        ])->assertRedirect(route('dashboard', absolute: false));
 
         $this->assertDatabaseHas('community_service_hubs', [
             'organization_name' => 'Kabwe Girls Safe Space',
@@ -378,7 +378,7 @@ class RolePortalAndSafeguardingTest extends TestCase
             'clinical_specialty' => 'Midwifery',
             'hpcz_registration_number' => 'HPCZ-ZM-9001',
             'review_locales' => ['en', 'nya'],
-        ])->assertRedirect(route('onboarding.wizard', absolute: false));
+        ])->assertRedirect(route('dashboard', absolute: false));
 
         $reviewer = User::where('email', 'chanda@clinic.zm')->firstOrFail();
         $this->assertEquals('Midwifery', $reviewer->clinical_specialty);
@@ -394,7 +394,7 @@ class RolePortalAndSafeguardingTest extends TestCase
             'password_confirmation' => 'SecretPass123!',
             'role' => 'donor_sponsor',
             'donor_default_anonymous' => true,
-        ])->assertRedirect(route('onboarding.wizard', absolute: false));
+        ])->assertRedirect(route('dashboard', absolute: false));
 
         $this->assertDatabaseHas('users', [
             'phone' => '+260966888999',
@@ -421,7 +421,7 @@ class RolePortalAndSafeguardingTest extends TestCase
             'cycle_regularity' => 'irregular',
             'typical_symptoms' => ['Cramps', 'Fatigue'],
             'preferred_product_type' => 'reusable_pads',
-        ])->assertRedirect(route('onboarding.wizard', absolute: false));
+        ])->assertRedirect(route('dashboard', absolute: false));
 
         $girl = User::where('phone', '+260977334455')->firstOrFail();
         $profile = CycleProfile::where('user_id', $girl->id)->firstOrFail();

@@ -146,12 +146,22 @@ export default function Dashboard({
                             Hi, {firstName}
                         </h1>
                     </div>
-                    {canUsePersonalTracker && (
-                        <span className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full bg-white/80 border border-white text-[10.5px] font-medium text-[#6E637C] shadow-2xs">
-                            {React.createElement(phaseBadge.icon, { className: 'w-3 h-3 text-[#7C3AED]' })}
-                            <span>{phaseBadge.label}</span>
-                        </span>
-                    )}
+                    <div className="flex items-center space-x-2">
+                        {canUsePersonalTracker && (
+                            <span className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full bg-white/80 border border-white text-[10.5px] font-medium text-[#6E637C] shadow-2xs">
+                                {React.createElement(phaseBadge.icon, { className: 'w-3 h-3 text-[#7C3AED]' })}
+                                <span>{phaseBadge.label}</span>
+                            </span>
+                        )}
+                        <Link
+                            href="/profile#pin-lock"
+                            className="w-8 h-8 rounded-full bg-white/80 hover:bg-white border border-white flex items-center justify-center text-[#6E637C] hover:text-[#7C3AED] shadow-2xs transition active:scale-95"
+                            title="Settings & 4-Digit PIN Lock"
+                            aria-label="Settings and PIN Lock"
+                        >
+                            <Settings className="w-3.5 h-3.5" />
+                        </Link>
+                    </div>
                 </div>
 
                 {/* 1.1 INCOMING COMPANION INVITATIONS */}

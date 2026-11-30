@@ -27,6 +27,11 @@ Route::get('/onboarding', function () {
     return Inertia::render('Onboarding');
 })->name('onboarding');
 
+// Public Legal & Safeguarding Pages
+Route::get('/terms', fn () => Inertia::render('Legal/Document', ['type' => 'terms']))->name('legal.terms');
+Route::get('/privacy', fn () => Inertia::render('Legal/Document', ['type' => 'privacy']))->name('legal.privacy');
+Route::get('/data-protection', fn () => Inertia::render('Legal/Document', ['type' => 'data-protection']))->name('legal.data-protection');
+
 // Public Donation Portal Entry & BroadPay Lenco Gateway
 Route::get('/sponsor', [SupportController::class, 'sponsorView'])->name('public.sponsor');
 Route::post('/sponsor', [SupportController::class, 'storeDonation'])->name('public.sponsor.store');
@@ -41,8 +46,8 @@ Route::match(['get', 'post'], '/companion/verify-code', [TrustedCircleController
 
 // Authenticated Core Application Routes
 Route::middleware(['auth'])->group(function () {
-    // 0. Onboarding Wizard (Step 2 Role Calibration)
-    Route::get('/onboarding/setup', [OnboardingWizardController::class, 'index'])->name('onboarding.wizard');
+    // 0. Legacy Step 2 Onboarding Setup — redirect straight to dashboard
+    Route::get('/onboarding/setup', fn () => redirect()->route('dashboard'))->name('onboarding.wizard');
     Route::post('/onboarding/setup', [OnboardingWizardController::class, 'store'])->name('onboarding.wizard.store');
 
     // 1. Dashboard

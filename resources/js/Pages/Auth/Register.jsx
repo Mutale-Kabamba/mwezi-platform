@@ -5,6 +5,8 @@ import { LunaFloralBackdrop } from '@/Components/LunaSideDrawer';
 import { ZAMBIA_PROVINCES, PROVINCE_NAMES } from '@/constants/zambiaLocations';
 import {
     ChevronLeft,
+    ChevronRight,
+    ChevronDown,
     Eye,
     EyeOff,
     Globe,
@@ -19,12 +21,15 @@ import {
     ShieldCheck,
     CheckCircle2,
     AlertCircle,
-    Loader2
+    Loader2,
+    MapPin,
+    KeyRound,
+    ExternalLink
 } from 'lucide-react';
 
 export default function Register({ initialInviteCode = '' }) {
-    const { t, locale, setLocale, languages } = useTranslation();
-    const [showLangMenu, setShowLangMenu] = useState(false);
+    const { t, locale } = useTranslation();
+    const [showAllRoles, setShowAllRoles] = useState(false);
 
     // Step 1: Role Selection | Step 2: Role-Specific Form
     const [step, setStep] = useState(initialInviteCode ? 2 : 1);
@@ -32,6 +37,7 @@ export default function Register({ initialInviteCode = '' }) {
     const [rawIdentifier, setRawIdentifier] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+    const [passwordGeneratedNotice, setPasswordGeneratedNotice] = useState(false);
 
     // Companion Code Verification State
     const [codeVerified, setCodeVerified] = useState(false);
@@ -66,6 +72,7 @@ export default function Register({ initialInviteCode = '' }) {
         organization_name: '',
         hub_type: 'ngo',
         address: '',
+        google_maps_url: '',
         clinical_specialty: '',
         hpcz_registration_number: '',
         review_locales: ['en'],
@@ -157,10 +164,52 @@ export default function Register({ initialInviteCode = '' }) {
         }
     };
 
+    // Generate a strong password (compatible with Google Password Manager save/autofill)
+    const generateStrongPassword = () => {
+        const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+        const lower = 'abcdefghijkmnopqrstuvwxyz';
+        const digits = '23456789';
+        const symbols = '!@#$%^&*-_';
+        const all = upper + lower + digits + symbols;
+        const pick = (pool) => {
+            const arr = new Uint32Array(1);
+            if (typeof window !== 'undefined' && window.crypto?.getRandomValues) {
+                window.crypto.getRandomValues(arr);
+                return pool[arr[0] % pool.length];
+            }
+            return pool[Math.floor(Math.random() * pool.length)];
+        };
+        const chars = [pick(upper), pick(lower), pick(digits), pick(symbols)];
+        for (let i = chars.length; i < 16; i += 1) {
+            chars.push(pick(all));
+        }
+        // Shuffle
+        for (let i = chars.length - 1; i > 0; i -= 1) {
+            const arr = new Uint32Array(1);
+            let j;
+            if (typeof window !== 'undefined' && window.crypto?.getRandomValues) {
+                window.crypto.getRandomValues(arr);
+                j = arr[0] % (i + 1);
+            } else {
+                j = Math.floor(Math.random() * (i + 1));
+            }
+            [chars[i], chars[j]] = [chars[j], chars[i]];
+        }
+        const generated = chars.join('');
+        setData((prev) => ({
+            ...prev,
+            password: generated,
+            password_confirmation: generated,
+        }));
+        setShowPassword(true);
+        setShowConfirmPassword(true);
+        setPasswordGeneratedNotice(true);
+    };
+
     const roles = [
         {
             id: 'primary_user',
-            label: 'Girl / Teen / Woman',
+            label: 'Girl / Woman',
             desc: 'Track cycle safely, ask Luna AI, and request dignity supplies',
             icon: Heart
         },
@@ -171,28 +220,28 @@ export default function Register({ initialInviteCode = '' }) {
             icon: ShieldCheck
         },
         {
-            id: 'trusted_contact',
-            label: 'Trusted Companion',
-            desc: 'Support a daughter, sister, or partner using an invite code',
-            icon: HeartHandshake
-        },
-        {
             id: 'community_partner',
-            label: 'School / NGO Hub',
-            desc: 'Manage local stock and distribute emergency hygiene packs',
+            label: 'Support Organizations',
+            desc: 'Schools, NGOs, clinics & hubs distributing dignity packs',
             icon: Building2
-        },
-        {
-            id: 'health_reviewer',
-            label: 'Clinician / Midwife',
-            desc: 'Verify medical guides and provide clinical review support',
-            icon: Stethoscope
         },
         {
             id: 'donor_sponsor',
             label: 'Dignity Sponsor',
             desc: 'Directly fund reusable pad kits for Zambian schoolgirls',
             icon: Sparkles
+        },
+        {
+            id: 'trusted_contact',
+            label: 'Companion',
+            desc: 'Support a daughter, sister, or partner using an invite code',
+            icon: HeartHandshake
+        },
+        {
+            id: 'health_reviewer',
+            label: 'Clinician / Midwife',
+            desc: 'Verify medical guides and provide clinical review support',
+            icon: Stethoscope
         },
     ];
 
@@ -221,11 +270,11 @@ export default function Register({ initialInviteCode = '' }) {
                 };
             case 'community_partner':
                 return {
-                    title: 'Register Service Hub',
-                    subtitle: 'For schools, health posts, and local distribution centers',
-                    nameLabel: 'School or Organization name',
+                    title: 'Support Organizations',
+                    subtitle: 'Register your organization & coordinator details to get started',
+                    nameLabel: 'Name or Organization',
                     namePlaceholder: 'e.g. Play It Forward Hub - Livingstone',
-                    identifierPlaceholder: 'Hub coordinator phone or official email',
+                    identifierPlaceholder: 'Coordinator Email or WhatsApp number',
                     hasInviteCode: false,
                 };
             case 'health_reviewer':
@@ -284,8 +333,8 @@ export default function Register({ initialInviteCode = '' }) {
             <div className="relative z-10 w-full max-w-[430px] max-h-[92vh] rounded-[36px] bg-white/45 backdrop-blur-2xl border border-white/80 shadow-[0_24px_60px_-15px_rgba(92,71,112,0.16)] px-7 py-6 flex flex-col justify-between overflow-hidden">
                 <LunaFloralBackdrop />
 
-                {/* 1. TOP MINIMAL UTILITY & BRAND HEADER */}
-                <div className="shrink-0 select-none pb-3">
+                {/* 1. TOP MINIMAL UTILITY BAR (No language selector, no logo) */}
+                <div className="relative z-10 shrink-0 select-none pb-2">
                     <div className="flex items-center justify-between text-xs">
                         {step === 2 ? (
                             <button
@@ -306,142 +355,82 @@ export default function Register({ initialInviteCode = '' }) {
                             </Link>
                         )}
 
-                        <div className="flex items-center space-x-2">
-                            {/* Language Switcher */}
-                            <div className="relative">
-                                <button
-                                    type="button"
-                                    onClick={() => setShowLangMenu(!showLangMenu)}
-                                    className="inline-flex items-center space-x-1.5 rounded-full bg-white/55 hover:bg-white/80 border border-white/80 px-2.5 py-1 text-[11px] font-semibold text-[#3C334B] transition"
-                                    title="Choose Language"
-                                >
-                                    <Globe className="w-3 h-3 text-[#6E637C]" />
-                                    <span className="uppercase">{locale}</span>
-                                </button>
-
-                                {showLangMenu && (
-                                    <>
-                                        <div className="fixed inset-0 z-40 bg-transparent" onClick={() => setShowLangMenu(false)} />
-                                        <div className="absolute right-0 top-full mt-2 w-44 rounded-2xl bg-white/95 backdrop-blur-xl shadow-xl border border-white py-1.5 z-50 text-[#2D2638]">
-                                            {languages.map((lang) => (
-                                                <button
-                                                    key={lang.code}
-                                                    type="button"
-                                                    onClick={() => {
-                                                        setLocale(lang.code);
-                                                        setShowLangMenu(false);
-                                                    }}
-                                                    className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between transition ${locale === lang.code ? 'bg-purple-50 text-[#2D2638] font-bold' : 'text-[#5E546B] hover:bg-slate-50/80'
-                                                        }`}
-                                                >
-                                                    <div className="flex items-center space-x-2">
-                                                        <span>{lang.flag}</span>
-                                                        <span>{lang.localName}</span>
-                                                    </div>
-                                                    {locale === lang.code && (
-                                                        <CheckCircle2 className="w-3.5 h-3.5 text-purple-600" />
-                                                    )}
-                                                </button>
-                                            ))}
-                                        </div>
-                                    </>
-                                )}
-                            </div>
-
-                            <Link
-                                href="/login"
-                                className="rounded-full bg-white/60 hover:bg-white/85 border border-white/85 px-3 py-1 text-[11px] font-semibold text-[#2D2638] transition active:scale-95"
-                            >
-                                {t('auth_log_in', 'Log in')}
-                            </Link>
-                        </div>
-                    </div>
-
-                    {/* Centered Minimal Brand Header */}
-                    <div className="text-center pt-1">
-                        <div className="inline-flex items-center space-x-2 text-[#2D2638]">
-                            <div className="w-7 h-7 rounded-full bg-white/75 border border-white flex items-center justify-center shadow-xs">
-                                <Moon className="w-4 h-4 text-[#3D334D]" strokeWidth={2.2} />
-                            </div>
-                            <span className="text-lg font-bold tracking-tight">Mwezi</span>
-                        </div>
-                        <p className="text-[11px] font-medium text-[#6E637C] mt-0.5">
-                            {t('app_subtitle', 'Menstrual Health & Dignity')}
-                        </p>
+                        <Link
+                            href="/login"
+                            className="rounded-full bg-white/65 hover:bg-white/90 border border-white px-3.5 py-1.5 text-[11px] font-semibold text-[#2D2638] transition active:scale-95"
+                        >
+                            {t('auth_log_in', 'Log in')}
+                        </Link>
                     </div>
                 </div>
 
                 {/* 2. MAIN CONTENT AREA */}
                 <div className="flex-1 min-h-0 flex flex-col justify-between overflow-y-auto hide-scrollbar pr-0.5 z-10">
 
-                    {/* STEP 1: ROLE SELECTION (Appears BEFORE the registration form) */}
+                    {/* STEP 1: ROLE SELECTION (Automatic tap-to-open, 4 listed + View more) */}
                     {step === 1 && (
-                        <div className="space-y-4 animate-fadeIn">
-                            <div className="text-center pt-1">
+                        <div className="space-y-4 my-auto py-2 animate-fadeIn">
+                            <div className="text-center">
                                 <h1 className="text-2xl font-bold text-[#2D2638] tracking-tight">
                                     I am joining as:
                                 </h1>
                                 <p className="text-xs text-[#5E546B] font-normal mt-1">
-                                    Select your role to customize your Mwezi experience
+                                    Tap an option to continue
                                 </p>
                             </div>
 
-                            {/* Role Selection Cards */}
-                            <div className="space-y-2 pt-1">
-                                {roles.map((r) => {
+                            {/* Role Selection Cards (4 by default + View more) */}
+                            <div className="space-y-2.5 pt-1">
+                                {(showAllRoles ? roles : roles.slice(0, 4)).map((r) => {
                                     const IconComponent = r.icon;
-                                    const isSelected = data.role === r.id;
                                     return (
                                         <button
                                             key={r.id}
                                             type="button"
-                                            onClick={() => setData('role', r.id)}
-                                            className={`w-full p-3 rounded-2xl text-left transition border flex items-center justify-between group ${isSelected
-                                                ? 'bg-white/85 border-[#9B7BB8] shadow-xs'
-                                                : 'bg-white/55 border-white/85 hover:bg-white/75'
-                                                }`}
+                                            onClick={() => {
+                                                setData('role', r.id);
+                                                setStep(2);
+                                            }}
+                                            className="w-full p-3.5 rounded-2xl text-left transition border bg-white/65 border-white/90 hover:bg-white hover:border-purple-200 hover:shadow-xs flex items-center justify-between group active:scale-[0.99]"
                                         >
                                             <div className="flex items-center space-x-3 min-w-0 pr-2">
-                                                <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition ${isSelected ? 'bg-[#3D334D] text-white shadow-xs' : 'bg-white/80 text-[#5E546B] group-hover:bg-white'
-                                                    }`}>
+                                                <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-purple-50/90 text-[#7C3AED] group-hover:bg-[#7C3AED] group-hover:text-white transition">
                                                     <IconComponent className="w-4 h-4" />
                                                 </div>
                                                 <div className="min-w-0">
-                                                    <p className={`text-xs font-bold leading-tight ${isSelected ? 'text-[#2D2638]' : 'text-[#3C334B]'}`}>
+                                                    <p className="text-xs font-bold leading-tight text-[#2D2638]">
                                                         {r.label}
                                                     </p>
-                                                    <p className="text-[10px] text-[#6E637C] mt-0.5 line-clamp-1">
+                                                    <p className="text-[10.5px] text-[#6E637C] mt-0.5 line-clamp-1">
                                                         {r.desc}
                                                     </p>
                                                 </div>
                                             </div>
 
-                                            {/* Selection Radio Indicator */}
-                                            <div className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 transition ${isSelected
-                                                ? 'border-[#3D334D] bg-[#3D334D]'
-                                                : 'border-[#B9AEC7] bg-white/70'
-                                                }`}>
-                                                {isSelected && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
-                                            </div>
+                                            <ChevronRight className="w-4 h-4 text-[#A99EB8] group-hover:text-[#7C3AED] group-hover:translate-x-0.5 shrink-0 transition" />
                                         </button>
                                     );
                                 })}
                             </div>
 
-                            {/* Continue Button to Step 2 */}
-                            <div className="pt-2">
-                                <button
-                                    type="button"
-                                    onClick={() => setStep(2)}
-                                    className="w-full rounded-full bg-white/80 hover:bg-white border border-white/95 shadow-[0_10px_28px_-8px_rgba(92,71,112,0.18)] px-6 py-3.5 flex items-center justify-between text-[#2D2638] font-semibold text-sm transition active:scale-[0.99]"
-                                >
-                                    <span>Continue to Registration</span>
-                                    <ArrowRight className="w-4 h-4 text-[#2D2638]" />
-                                </button>
-                            </div>
+                            {/* View More / Show Less Toggle */}
+                            {roles.length > 4 && (
+                                <div className="text-center pt-0.5">
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowAllRoles((prev) => !prev)}
+                                        className="inline-flex items-center space-x-1 px-4 py-1.5 rounded-full bg-white/60 hover:bg-white/90 border border-white text-[11px] font-semibold text-[#5E546B] hover:text-[#2D2638] transition active:scale-95"
+                                    >
+                                        <span>{showAllRoles ? 'Show less' : `View more (${roles.length - 4})`}</span>
+                                        <ChevronDown
+                                            className={`w-3.5 h-3.5 transition-transform ${showAllRoles ? 'rotate-180' : ''}`}
+                                        />
+                                    </button>
+                                </div>
+                            )}
 
                             {/* Sublink */}
-                            <div className="text-center pt-0.5 text-xs text-[#5E546B]">
+                            <div className="text-center pt-1 text-xs text-[#5E546B]">
                                 <span>{t('auth_already_have_account', 'Have an account?')} </span>
                                 <Link
                                     href="/login"
@@ -575,47 +564,55 @@ export default function Register({ initialInviteCode = '' }) {
 
                                     {/* Sign Up Form */}
                                     <form onSubmit={submit} className="space-y-3 pt-1">
-                                        {/* Name Input tailored to Role (Editable) */}
-                                        <div>
-                                            {data.role === 'trusted_contact' && (
-                                                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                                                    Your Name (as entered by primary user, editable)
-                                                </label>
-                                            )}
-                                            <input
-                                                type="text"
-                                                value={data.name}
-                                                onChange={(e) => setData('name', e.target.value)}
-                                                placeholder={roleDetails.namePlaceholder}
-                                                className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 placeholder:text-xs focus:outline-none focus:border-[#C81E3D] focus:ring-1 focus:ring-[#C81E3D] transition shadow-2xs"
-                                                required
-                                            />
-                                            {errors.name && (
-                                                <p className="text-[11px] text-[#C81E3D] mt-1 pl-1 font-medium">{errors.name}</p>
-                                            )}
-                                        </div>
+                                        {data.role !== 'community_partner' && (
+                                            <>
+                                                {/* Name Input tailored to Role (Editable) */}
+                                                <div>
+                                                    {data.role === 'trusted_contact' && (
+                                                        <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                                                            Your Name (as entered by primary user, editable)
+                                                        </label>
+                                                    )}
+                                                    <input
+                                                        type="text"
+                                                        name="name"
+                                                        autoComplete="name"
+                                                        value={data.name}
+                                                        onChange={(e) => setData('name', e.target.value)}
+                                                        placeholder={roleDetails.namePlaceholder}
+                                                        className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white/90 text-sm text-slate-900 placeholder:text-slate-400 placeholder:text-xs focus:outline-none focus:border-[#7C3AED] focus:ring-1 focus:ring-[#7C3AED] transition shadow-2xs"
+                                                        required
+                                                    />
+                                                    {errors.name && (
+                                                        <p className="text-[11px] text-[#C81E3D] mt-1 pl-1 font-medium">{errors.name}</p>
+                                                    )}
+                                                </div>
 
-                                        {/* Email address / Phone number tailored to Role (Editable) */}
-                                        <div>
-                                            {data.role === 'trusted_contact' && (
-                                                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                                                    Mobile Number or Email (editable)
-                                                </label>
-                                            )}
-                                            <input
-                                                type="text"
-                                                value={rawIdentifier}
-                                                onChange={(e) => handleIdentifierChange(e.target.value)}
-                                                placeholder={roleDetails.identifierPlaceholder}
-                                                className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 placeholder:text-xs focus:outline-none focus:border-[#C81E3D] focus:ring-1 focus:ring-[#C81E3D] transition shadow-2xs"
-                                                required
-                                            />
-                                            {(errors.email || errors.phone || errors.username) && (
-                                                <p className="text-[11px] text-[#C81E3D] mt-1 pl-1 font-medium">
-                                                    {errors.email || errors.phone || errors.username}
-                                                </p>
-                                            )}
-                                        </div>
+                                                {/* Email address / Phone number tailored to Role (Editable) */}
+                                                <div>
+                                                    {data.role === 'trusted_contact' && (
+                                                        <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                                                            Mobile Number or Email (editable)
+                                                        </label>
+                                                    )}
+                                                    <input
+                                                        type="text"
+                                                        name="username"
+                                                        autoComplete="username"
+                                                        value={rawIdentifier}
+                                                        onChange={(e) => handleIdentifierChange(e.target.value)}
+                                                        placeholder={roleDetails.identifierPlaceholder}
+                                                        className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white/90 text-sm text-slate-900 placeholder:text-slate-400 placeholder:text-xs focus:outline-none focus:border-[#7C3AED] focus:ring-1 focus:ring-[#7C3AED] transition shadow-2xs"
+                                                        required
+                                                    />
+                                                    {(errors.email || errors.phone || errors.username) && (
+                                                        <p className="text-[11px] text-[#C81E3D] mt-1 pl-1 font-medium">
+                                                            {errors.email || errors.phone || errors.username}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            </>
+                                        )}
 
                                         {/* ROLE-SPECIFIC DYNAMIC FIELDS (Step 2) */}
                                         {data.role === 'primary_user' && (
@@ -663,146 +660,13 @@ export default function Register({ initialInviteCode = '' }) {
                                                         <select
                                                             value={data.district}
                                                             onChange={(e) => setData('district', e.target.value)}
-                                                            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-[#C81E3D] bg-white"
+                                                            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-[#7C3AED] bg-white"
                                                         >
                                                             {availableTowns.map((town) => (
                                                                 <option key={town} value={town}>{town}</option>
                                                             ))}
                                                         </select>
                                                     </div>
-                                                </div>
-                                                <input
-                                                    type="password"
-                                                    inputMode="numeric"
-                                                    maxLength={4}
-                                                    value={data.pin_code}
-                                                    onChange={(e) => setData('pin_code', e.target.value.replace(/\D/g, '').slice(0, 4))}
-                                                    placeholder="Optional 4-digit Quick-Lock PIN"
-                                                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#C81E3D]"
-                                                />
-
-                                                {/* Vital Menstrual Health Data Collection */}
-                                                <div className="bg-rose-50/50 border border-rose-100 rounded-xl p-3 space-y-2.5">
-                                                    <div className="flex items-center justify-between">
-                                                        <span className="text-[11px] font-bold text-slate-800">Have you started your menstrual cycle?</span>
-                                                        <div className="flex space-x-1.5">
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => setData('has_started_period', true)}
-                                                                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${data.has_started_period
-                                                                    ? 'bg-[#C81E3D] text-white'
-                                                                    : 'bg-white text-slate-600 border border-slate-200'
-                                                                    }`}
-                                                            >
-                                                                Yes
-                                                            </button>
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => setData('has_started_period', false)}
-                                                                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${!data.has_started_period
-                                                                    ? 'bg-[#C81E3D] text-white'
-                                                                    : 'bg-white text-slate-600 border border-slate-200'
-                                                                    }`}
-                                                            >
-                                                                Not yet
-                                                            </button>
-                                                        </div>
-                                                    </div>
-
-                                                    {data.has_started_period && (
-                                                        <div className="space-y-2 pt-1">
-                                                            <div>
-                                                                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                                                                    Last Menstrual Period (LMP) Date
-                                                                </label>
-                                                                <input
-                                                                    type="date"
-                                                                    value={data.last_period_start}
-                                                                    max={new Date().toISOString().split('T')[0]}
-                                                                    onChange={(e) => setData('last_period_start', e.target.value)}
-                                                                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-900 bg-white focus:outline-none focus:border-[#C81E3D]"
-                                                                />
-                                                            </div>
-                                                            <div className="grid grid-cols-2 gap-2">
-                                                                <div>
-                                                                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">Cycle Length (days)</label>
-                                                                    <input
-                                                                        type="number"
-                                                                        min={18}
-                                                                        max={60}
-                                                                        value={data.average_cycle_length}
-                                                                        onChange={(e) => setData('average_cycle_length', Number(e.target.value))}
-                                                                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-900 bg-white focus:outline-none focus:border-[#C81E3D]"
-                                                                    />
-                                                                </div>
-                                                                <div>
-                                                                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">Period Duration (days)</label>
-                                                                    <input
-                                                                        type="number"
-                                                                        min={1}
-                                                                        max={14}
-                                                                        value={data.average_period_length}
-                                                                        onChange={(e) => setData('average_period_length', Number(e.target.value))}
-                                                                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-900 bg-white focus:outline-none focus:border-[#C81E3D]"
-                                                                    />
-                                                                </div>
-                                                            </div>
-                                                            <div className="grid grid-cols-2 gap-2">
-                                                                <div>
-                                                                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">Cycle Regularity</label>
-                                                                    <select
-                                                                        value={data.cycle_regularity}
-                                                                        onChange={(e) => setData('cycle_regularity', e.target.value)}
-                                                                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-900 bg-white focus:outline-none focus:border-[#C81E3D]"
-                                                                    >
-                                                                        <option value="regular">Regular</option>
-                                                                        <option value="irregular">Irregular</option>
-                                                                        <option value="unsure">Unsure</option>
-                                                                    </select>
-                                                                </div>
-                                                                <div>
-                                                                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">Preferred Product</label>
-                                                                    <select
-                                                                        value={data.preferred_product_type}
-                                                                        onChange={(e) => setData('preferred_product_type', e.target.value)}
-                                                                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-900 bg-white focus:outline-none focus:border-[#C81E3D]"
-                                                                    >
-                                                                        <option value="disposable_pads">Disposable pads</option>
-                                                                        <option value="reusable_pads">Reusable pads</option>
-                                                                        <option value="cloth">Cloth</option>
-                                                                        <option value="both">Both</option>
-                                                                        <option value="need_supplies">Need supplies</option>
-                                                                    </select>
-                                                                </div>
-                                                            </div>
-                                                            <div>
-                                                                <span className="block text-[11px] font-semibold text-slate-700 mb-1">Typical Cycle Symptoms</span>
-                                                                <div className="flex flex-wrap gap-1.5">
-                                                                    {['Cramps', 'Fatigue', 'Mood changes', 'Headaches', 'Bloating', 'Backache'].map((sym) => {
-                                                                        const active = data.typical_symptoms.includes(sym);
-                                                                        return (
-                                                                            <button
-                                                                                key={sym}
-                                                                                type="button"
-                                                                                onClick={() => {
-                                                                                    const next = active
-                                                                                        ? data.typical_symptoms.filter((s) => s !== sym)
-                                                                                        : [...data.typical_symptoms, sym];
-                                                                                    setData('typical_symptoms', next);
-                                                                                }}
-                                                                                className={`px-2 py-1 rounded-lg text-[10px] font-semibold border transition ${active
-                                                                                    ? 'bg-[#C81E3D] text-white border-[#C81E3D]'
-                                                                                    : 'bg-white text-slate-600 border-slate-200'
-                                                                                    }`}
-                                                                            >
-                                                                                {sym}
-                                                                            </button>
-                                                                        );
-                                                                    })}
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    )}
                                                 </div>
                                             </div>
                                         )}
@@ -989,34 +853,113 @@ export default function Register({ initialInviteCode = '' }) {
 
                                         {data.role === 'community_partner' && (
                                             <div className="space-y-2.5 pt-0.5">
-                                                <input
-                                                    type="text"
-                                                    value={data.organization_name}
-                                                    onChange={(e) => setData('organization_name', e.target.value)}
-                                                    placeholder="Organization / Hub Name"
-                                                    required
-                                                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#C81E3D]"
-                                                />
-                                                <select
-                                                    value={data.hub_type}
-                                                    onChange={(e) => setData('hub_type', e.target.value)}
-                                                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-[#C81E3D] bg-white"
-                                                >
-                                                    <option value="school">School</option>
-                                                    <option value="ngo">NGO / Community Org</option>
-                                                    <option value="clinic">Health Clinic</option>
-                                                    <option value="pharmacy">Pharmacy</option>
-                                                    <option value="youth_center">Youth Center</option>
-                                                    <option value="safe_space">Safe Space</option>
-                                                </select>
+                                                {/* Name or Organization */}
+                                                <div>
+                                                    <label className="block text-[11px] font-semibold text-[#3C334B] mb-1">
+                                                        Name or Organization
+                                                    </label>
+                                                    <input
+                                                        type="text"
+                                                        name="organization_name"
+                                                        autoComplete="organization"
+                                                        value={data.organization_name}
+                                                        onChange={(e) => {
+                                                            const val = e.target.value;
+                                                            setData((prev) => ({
+                                                                ...prev,
+                                                                organization_name: val,
+                                                                name: val,
+                                                            }));
+                                                        }}
+                                                        placeholder="e.g. Play It Forward Hub or Matero Girls School"
+                                                        required
+                                                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white/90 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#7C3AED] focus:ring-1 focus:ring-[#7C3AED]"
+                                                    />
+                                                    {(errors.organization_name || errors.name) && (
+                                                        <p className="text-[11px] text-[#C81E3D] mt-1 pl-1 font-medium">
+                                                            {errors.organization_name || errors.name}
+                                                        </p>
+                                                    )}
+                                                </div>
+
+                                                {/* Coordinator Details: Email & WhatsApp Phone */}
+                                                <div className="rounded-2xl bg-white/60 border border-white/90 p-3 space-y-2">
+                                                    <span className="block text-[10px] font-bold uppercase tracking-wider text-[#7C3AED]">
+                                                        Coordinator Details
+                                                    </span>
+                                                    <div>
+                                                        <label className="block text-[11px] font-semibold text-[#3C334B] mb-1">
+                                                            Coordinator Email
+                                                        </label>
+                                                        <input
+                                                            type="email"
+                                                            name="email"
+                                                            autoComplete="email"
+                                                            value={data.email}
+                                                            onChange={(e) => setData('email', e.target.value)}
+                                                            placeholder="coordinator@organization.org"
+                                                            required={!data.phone}
+                                                            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#7C3AED] focus:ring-1 focus:ring-[#7C3AED]"
+                                                        />
+                                                        {errors.email && (
+                                                            <p className="text-[11px] text-[#C81E3D] mt-1 pl-1 font-medium">{errors.email}</p>
+                                                        )}
+                                                    </div>
+                                                    <div>
+                                                        <label className="block text-[11px] font-semibold text-[#3C334B] mb-1">
+                                                            Phone Number (WhatsApp)
+                                                        </label>
+                                                        <input
+                                                            type="tel"
+                                                            name="phone"
+                                                            autoComplete="tel"
+                                                            value={data.phone}
+                                                            onChange={(e) => setData('phone', e.target.value)}
+                                                            placeholder="+260 97 123 4567 (WhatsApp)"
+                                                            required={!data.email}
+                                                            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#7C3AED] focus:ring-1 focus:ring-[#7C3AED]"
+                                                        />
+                                                        {errors.phone && (
+                                                            <p className="text-[11px] text-[#C81E3D] mt-1 pl-1 font-medium">{errors.phone}</p>
+                                                        )}
+                                                    </div>
+                                                </div>
+
+                                                {/* Type of Organization */}
+                                                <div>
+                                                    <label className="block text-[11px] font-semibold text-[#3C334B] mb-1">
+                                                        Type of Organization
+                                                    </label>
+                                                    <select
+                                                        name="hub_type"
+                                                        value={data.hub_type}
+                                                        onChange={(e) => setData('hub_type', e.target.value)}
+                                                        required
+                                                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-[#7C3AED] focus:ring-1 focus:ring-[#7C3AED] bg-white/95"
+                                                    >
+                                                        <option value="ngo">NGO / Non-Profit Organization</option>
+                                                        <option value="school">School / Learning Institution</option>
+                                                        <option value="clinic">Health Clinic / Health Post</option>
+                                                        <option value="youth_center">Youth Center / Safe Space</option>
+                                                        <option value="faith_based">Faith-Based Organization</option>
+                                                        <option value="pharmacy">Local Pharmacy</option>
+                                                        <option value="community_group">Community Support Group</option>
+                                                    </select>
+                                                    {errors.hub_type && (
+                                                        <p className="text-[11px] text-[#C81E3D] mt-1 pl-1 font-medium">{errors.hub_type}</p>
+                                                    )}
+                                                </div>
+
+                                                {/* Province & Town / District */}
                                                 <div className="grid grid-cols-2 gap-2">
                                                     <div>
-                                                        <label className="block text-[11px] font-semibold text-slate-700 mb-1">Province</label>
+                                                        <label className="block text-[11px] font-semibold text-[#3C334B] mb-1">Province</label>
                                                         <select
+                                                            name="province"
                                                             value={data.province}
                                                             onChange={(e) => handleProvinceChange(e.target.value)}
                                                             required
-                                                            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-[#C81E3D] bg-white"
+                                                            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-[#7C3AED] bg-white/95"
                                                         >
                                                             {PROVINCE_NAMES.map((prov) => (
                                                                 <option key={prov} value={prov}>{prov}</option>
@@ -1024,12 +967,13 @@ export default function Register({ initialInviteCode = '' }) {
                                                         </select>
                                                     </div>
                                                     <div>
-                                                        <label className="block text-[11px] font-semibold text-slate-700 mb-1">Town / District</label>
+                                                        <label className="block text-[11px] font-semibold text-[#3C334B] mb-1">Town / District</label>
                                                         <select
+                                                            name="district"
                                                             value={data.district}
                                                             onChange={(e) => setData('district', e.target.value)}
                                                             required
-                                                            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-[#C81E3D] bg-white"
+                                                            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-[#7C3AED] bg-white/95"
                                                         >
                                                             {availableTowns.map((town) => (
                                                                 <option key={town} value={town}>{town}</option>
@@ -1037,14 +981,46 @@ export default function Register({ initialInviteCode = '' }) {
                                                         </select>
                                                     </div>
                                                 </div>
-                                                <input
-                                                    type="text"
-                                                    value={data.address}
-                                                    onChange={(e) => setData('address', e.target.value)}
-                                                    placeholder="Physical Address / Plot No."
-                                                    required
-                                                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#C81E3D]"
-                                                />
+
+                                                {/* Google Maps Location */}
+                                                <div>
+                                                    <div className="flex items-center justify-between mb-1">
+                                                        <label className="block text-[11px] font-semibold text-[#3C334B]">
+                                                            Google Maps Location
+                                                        </label>
+                                                        <a
+                                                            href="https://maps.google.com"
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="inline-flex items-center space-x-1 text-[10px] font-semibold text-[#7C3AED] hover:underline"
+                                                        >
+                                                            <span>Find on Maps</span>
+                                                            <ExternalLink className="w-2.5 h-2.5" />
+                                                        </a>
+                                                    </div>
+                                                    <div className="relative flex items-center">
+                                                        <MapPin className="w-3.5 h-3.5 text-[#7C3AED] absolute left-3.5 pointer-events-none" />
+                                                        <input
+                                                            type="text"
+                                                            name="google_maps_url"
+                                                            value={data.google_maps_url}
+                                                            onChange={(e) => {
+                                                                const val = e.target.value;
+                                                                setData((prev) => ({
+                                                                    ...prev,
+                                                                    google_maps_url: val,
+                                                                    address: val,
+                                                                }));
+                                                            }}
+                                                            placeholder="Paste Google Maps link, pin, or landmark"
+                                                            required
+                                                            className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-200 bg-white/90 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#7C3AED] focus:ring-1 focus:ring-[#7C3AED]"
+                                                        />
+                                                    </div>
+                                                    {errors.google_maps_url && (
+                                                        <p className="text-[11px] text-[#C81E3D] mt-1 pl-1 font-medium">{errors.google_maps_url}</p>
+                                                    )}
+                                                </div>
                                             </div>
                                         )}
 
@@ -1056,7 +1032,7 @@ export default function Register({ initialInviteCode = '' }) {
                                                     onChange={(e) => setData('clinical_specialty', e.target.value)}
                                                     placeholder="Clinical Specialty (e.g. Midwifery, OB-GYN)"
                                                     required
-                                                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#C81E3D]"
+                                                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-white/90 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#7C3AED] focus:ring-1 focus:ring-[#7C3AED]"
                                                 />
                                                 <input
                                                     type="text"
@@ -1064,34 +1040,8 @@ export default function Register({ initialInviteCode = '' }) {
                                                     onChange={(e) => setData('hpcz_registration_number', e.target.value)}
                                                     placeholder="HPCZ Registration Number"
                                                     required
-                                                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#C81E3D]"
+                                                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-white/90 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#7C3AED] focus:ring-1 focus:ring-[#7C3AED]"
                                                 />
-                                                <div>
-                                                    <span className="block text-[11px] font-semibold text-slate-700 mb-1">Review Locales</span>
-                                                    <div className="flex flex-wrap gap-1.5">
-                                                        {['en', 'bem', 'nya', 'toi', 'loz'].map((loc) => {
-                                                            const active = data.review_locales.includes(loc);
-                                                            return (
-                                                                <button
-                                                                    key={loc}
-                                                                    type="button"
-                                                                    onClick={() => {
-                                                                        const next = active
-                                                                            ? data.review_locales.filter((l) => l !== loc)
-                                                                            : [...data.review_locales, loc];
-                                                                        setData('review_locales', next.length ? next : ['en']);
-                                                                    }}
-                                                                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase border transition ${active
-                                                                        ? 'bg-[#C81E3D] text-white border-[#C81E3D]'
-                                                                        : 'bg-white text-slate-600 border-slate-200'
-                                                                        }`}
-                                                                >
-                                                                    {loc}
-                                                                </button>
-                                                            );
-                                                        })}
-                                                    </div>
-                                                </div>
                                             </div>
                                         )}
 
@@ -1111,20 +1061,35 @@ export default function Register({ initialInviteCode = '' }) {
                                             </div>
                                         )}
 
-                                        {/* Password with Eye Toggle */}
+                                        {/* Password with Eye Toggle + Google Auto Password Generation Support */}
                                         <div>
-                                            {data.role === 'trusted_contact' && (
-                                                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                                            <div className="flex items-center justify-between mb-1">
+                                                <label htmlFor="register-password" className="block text-[11px] font-semibold text-[#3C334B]">
                                                     Create Password
                                                 </label>
-                                            )}
+                                                <button
+                                                    type="button"
+                                                    onClick={generateStrongPassword}
+                                                    className="inline-flex items-center space-x-1 text-[10px] font-semibold text-[#7C3AED] hover:text-[#6D28D9] bg-purple-50/90 hover:bg-purple-100/90 px-2 py-0.5 rounded-full transition"
+                                                    title="Generate a strong password (or use Google Password Manager)"
+                                                >
+                                                    <KeyRound className="w-2.5 h-2.5" />
+                                                    <span>Auto-generate</span>
+                                                </button>
+                                            </div>
                                             <div className="relative flex items-center">
                                                 <input
+                                                    id="register-password"
+                                                    name="password"
                                                     type={showPassword ? 'text' : 'password'}
+                                                    autoComplete="new-password"
                                                     value={data.password}
-                                                    onChange={(e) => setData('password', e.target.value)}
+                                                    onChange={(e) => {
+                                                        setData('password', e.target.value);
+                                                        if (passwordGeneratedNotice) setPasswordGeneratedNotice(false);
+                                                    }}
                                                     placeholder="Password (minimum 8 characters)"
-                                                    className="w-full px-4 py-3 pr-11 rounded-xl border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 placeholder:text-xs focus:outline-none focus:border-[#C81E3D] focus:ring-1 focus:ring-[#C81E3D] transition shadow-2xs"
+                                                    className="w-full px-4 py-3 pr-11 rounded-xl border border-slate-200 bg-white/90 text-sm text-slate-900 placeholder:text-slate-400 placeholder:text-xs focus:outline-none focus:border-[#7C3AED] focus:ring-1 focus:ring-[#7C3AED] transition shadow-2xs"
                                                     required
                                                 />
                                                 <button
@@ -1137,6 +1102,11 @@ export default function Register({ initialInviteCode = '' }) {
                                                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                                                 </button>
                                             </div>
+                                            {passwordGeneratedNotice && (
+                                                <p className="text-[10px] text-emerald-700 mt-1 pl-1 font-medium">
+                                                    Strong password generated & matched. Save with Google Password Manager on submit.
+                                                </p>
+                                            )}
                                             {errors.password && (
                                                 <p className="text-[11px] text-[#C81E3D] mt-1 pl-1 font-medium">{errors.password}</p>
                                             )}
@@ -1144,18 +1114,19 @@ export default function Register({ initialInviteCode = '' }) {
 
                                         {/* Confirm Password with Eye Toggle */}
                                         <div>
-                                            {data.role === 'trusted_contact' && (
-                                                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                                                    Confirm Password
-                                                </label>
-                                            )}
+                                            <label htmlFor="register-password-confirm" className="block text-[11px] font-semibold text-[#3C334B] mb-1">
+                                                Confirm Password
+                                            </label>
                                             <div className="relative flex items-center">
                                                 <input
+                                                    id="register-password-confirm"
+                                                    name="password_confirmation"
                                                     type={showConfirmPassword ? 'text' : 'password'}
+                                                    autoComplete="new-password"
                                                     value={data.password_confirmation}
                                                     onChange={(e) => setData('password_confirmation', e.target.value)}
                                                     placeholder="Confirm password"
-                                                    className="w-full px-4 py-3 pr-11 rounded-xl border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 placeholder:text-xs focus:outline-none focus:border-[#C81E3D] focus:ring-1 focus:ring-[#C81E3D] transition shadow-2xs"
+                                                    className="w-full px-4 py-3 pr-11 rounded-xl border border-slate-200 bg-white/90 text-sm text-slate-900 placeholder:text-slate-400 placeholder:text-xs focus:outline-none focus:border-[#7C3AED] focus:ring-1 focus:ring-[#7C3AED] transition shadow-2xs"
                                                     required
                                                 />
                                                 <button
