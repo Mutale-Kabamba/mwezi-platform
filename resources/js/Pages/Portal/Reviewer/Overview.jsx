@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import MobileAppLayout from '@/Layouts/MobileAppLayout';
+import AppModal from '@/Components/AppModal';
 import {
     SPECIALIST_TRACKS,
     CREDENTIAL_DOC_TYPES,
+    PORTAL_PERMISSIONS,
     getTrackLabel,
-    getPermissionLabel,
     getDocTypeLabel,
 } from '@/constants/specialistAccess';
 import {
@@ -38,6 +39,7 @@ export default function ReviewerOverview({
     const status = user?.credential_verification_status || 'unsubmitted';
     const isApproved = user?.role === 'admin' || status === 'approved' || grantedPermissions.length > 0;
     const [showDossier, setShowDossier] = useState(!isApproved);
+    const [showAccessModal, setShowAccessModal] = useState(false);
 
     const canReview = grantedPermissions.includes('review_approve_content');
     const canCare = grantedPermissions.includes('manage_clinical_care');
@@ -149,20 +151,6 @@ export default function ReviewerOverview({
                         </span>
                     </div>
 
-                    {/* Granted Permissions Pills */}
-                    {isApproved && grantedPermissions.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5">
-                            {grantedPermissions.map((perm) => (
-                                <span
-                                    key={perm}
-                                    className="px-2.5 py-1 rounded-full bg-purple-50 text-[#7C3AED] text-[10.5px] font-bold"
-                                >
-                                    {getPermissionLabel(perm)}
-                                </span>
-                            ))}
-                        </div>
-                    )}
-
                     {/* Status Guidance */}
                     {!isApproved && status === 'submitted' && (
                         <div className="flex items-center gap-2 p-2.5 rounded-2xl bg-amber-50 text-amber-800 text-[11px]">
@@ -179,14 +167,24 @@ export default function ReviewerOverview({
                     )}
 
                     {isApproved && (
-                        <button
-                            type="button"
-                            onClick={() => setShowDossier((v) => !v)}
-                            className="text-[11px] font-bold text-[#7C3AED] inline-flex items-center gap-1"
-                        >
-                            <FileText className="w-3.5 h-3.5" />
-                            <span>{showDossier ? 'Hide Credentials & CV' : `Manage CV & Credentials (${documents.length})`}</span>
-                        </button>
+                        <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-100/80">
+                            <button
+                                type="button"
+                                onClick={() => setShowAccessModal(true)}
+                                className="text-[11px] font-bold text-[#7C3AED] inline-flex items-center gap-1.5"
+                            >
+                                <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                                <span>Access · {grantedPermissions.length} tools</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setShowDossier((v) => !v)}
+                                className="text-[11px] font-semibold text-[#6E637C] inline-flex items-center gap-1"
+                            >
+                                <FileText className="w-3.5 h-3.5 shrink-0" />
+                                <span>{showDossier ? 'Hide CV' : `CV & Docs (${documents.length})`}</span>
+                            </button>
+                        </div>
                     )}
                 </div>
 
@@ -535,6 +533,34 @@ export default function ReviewerOverview({
                     </>
                 )}
             </div>
+
+            <AppModal open={showAccessModal} onClose={() => setShowAccessModal(false)} title="Your Active Tool Access">
+                <div className="space-y-2">
+                    {PORTAL_PERMISSIONS.map((perm) => {
+                        const active = grantedPermissions.includes(perm.id);
+                        return (
+                            <div
+                                key={perm.id}
+                                className={`flex items-start justify-between gap-3 p-3 rounded-2xl border ${
+                                    active ? 'bg-purple-50/70 border-purple-200' : 'bg-slate-50/70 border-slate-100 opacity-60'
+                                }`}
+                            >
+                                <div className="min-w-0">
+                                    <p className="text-xs font-bold text-[#2D2638]">{perm.label}</p>
+                                    <p className="text-[10.5px] text-[#7A6F8A] mt-0.5">{perm.shortDesc}</p>
+                                </div>
+                                <span
+                                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase shrink-0 ${
+                                        active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-200/70 text-slate-500'
+                                    }`}
+                                >
+                                    {active ? 'Active' : 'Locked'}
+                                </span>
+                            </div>
+                        );
+                    })}
+                </div>
+            </AppModal>
         </MobileAppLayout>
     );
 }
