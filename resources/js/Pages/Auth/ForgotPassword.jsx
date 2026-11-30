@@ -5,6 +5,7 @@ import TextInput from '@/Components/TextInput';
 import GuestLayout from '@/Layouts/GuestLayout';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { useTranslation } from '@/i18n/LanguageContext';
+import { formatZambianPhonePreview } from '@/utils/formHelpers';
 import { Phone, Mail, KeyRound, CheckCircle2 } from 'lucide-react';
 
 export default function ForgotPassword({
@@ -65,6 +66,10 @@ export default function ForgotPassword({
         });
     };
 
+    const sendPhonePreview = formatZambianPhonePreview(phoneSendForm.data.phone);
+    const passwordsEntered = phoneResetForm.data.password.length > 0 && phoneResetForm.data.password_confirmation.length > 0;
+    const passwordsMatch = phoneResetForm.data.password === phoneResetForm.data.password_confirmation;
+
     return (
         <GuestLayout>
             <Head title={t('auth_forgot_password', 'Forgot Password')} />
@@ -122,6 +127,11 @@ export default function ForgotPassword({
                                 required
                                 onChange={(e) => phoneSendForm.setData('phone', e.target.value)}
                             />
+                            {sendPhonePreview.hint && (
+                                <p className={`text-[11px] mt-1 font-medium ${sendPhonePreview.valid ? 'text-emerald-600' : 'text-amber-600'}`}>
+                                    {sendPhonePreview.valid ? `✓ ${sendPhonePreview.hint}` : sendPhonePreview.hint}
+                                </p>
+                            )}
                             <InputError message={phoneSendForm.errors.phone} className="mt-1.5" />
                         </div>
 
@@ -219,6 +229,11 @@ export default function ForgotPassword({
                                 required
                                 onChange={(e) => phoneResetForm.setData('password_confirmation', e.target.value)}
                             />
+                            {passwordsEntered && (
+                                <p className={`text-[11px] mt-1 font-medium ${passwordsMatch ? 'text-emerald-600' : 'text-rose-600'}`}>
+                                    {passwordsMatch ? '✓ Passwords match' : 'Passwords do not match'}
+                                </p>
+                            )}
                             <InputError message={phoneResetForm.errors.password_confirmation} className="mt-1" />
                         </div>
 

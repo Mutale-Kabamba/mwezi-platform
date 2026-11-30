@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import MobileAppLayout from '@/Layouts/MobileAppLayout';
 import AppModal from '@/Components/AppModal';
+import { computeStockLevel } from '@/utils/formHelpers';
 import {
     Package,
     Save,
@@ -56,9 +57,19 @@ export default function PartnerStock({ hub = null, catalogProducts = [] }) {
         });
     };
 
+    const setQtyWithSmartStatus = (field, rawNext) => {
+        const next = Math.max(0, Number(rawNext) || 0);
+        const updates = { ...stockForm.data, [field]: next };
+        if (field === 'free_pads_qty') {
+            updates.free_pad_stock_level = computeStockLevel(next);
+        } else if (field === 'emergency_kits_qty') {
+            updates.emergency_kit_stock_level = computeStockLevel(next);
+        }
+        stockForm.setData(updates);
+    };
+
     const bumpQty = (field, delta) => {
-        const next = Math.max(0, Number(stockForm.data[field] || 0) + delta);
-        stockForm.setData(field, next);
+        setQtyWithSmartStatus(field, Number(stockForm.data[field] || 0) + delta);
     };
 
     return (
@@ -137,9 +148,7 @@ export default function PartnerStock({ hub = null, catalogProducts = [] }) {
                                             inputMode="numeric"
                                             min="0"
                                             value={stockForm.data[row.field]}
-                                            onChange={(e) =>
-                                                stockForm.setData(row.field, Math.max(0, Number(e.target.value)))
-                                            }
+                                            onChange={(e) => setQtyWithSmartStatus(row.field, e.target.value)}
                                             className="w-full min-w-0 h-10 text-center rounded-xl border border-slate-200 text-sm font-extrabold bg-white [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                         />
                                         <button
