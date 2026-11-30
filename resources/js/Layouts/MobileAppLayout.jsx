@@ -571,39 +571,42 @@ export default function MobileAppLayout({
                         className="absolute inset-0 bg-transparent"
                         onClick={() => setDrawerOpen(false)}
                     />
-                    <div className="relative w-full h-full bg-white/90 backdrop-blur-2xl px-5 safe-top safe-bottom flex flex-col justify-between z-10 overflow-y-auto hide-scrollbar">
+                    <div className="relative w-full h-full bg-white/90 backdrop-blur-2xl px-5 safe-top safe-bottom flex flex-col z-10 overflow-hidden">
                     <LunaFloralBackdrop />
-                    <div className="relative z-10">
-                        {/* Drawer User Header */}
-                        <div className="flex items-center justify-between pb-4 border-b border-rose-100 mb-4">
-                            <div className="flex items-center space-x-3">
-                                <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-rose-500 to-pink-400 flex items-center justify-center text-white font-extrabold text-sm shadow-sm">
-                                    {user?.name ? user.name.charAt(0).toUpperCase() : 'M'}
-                                </div>
-                                <div>
-                                    <h3 className="font-bold text-sm text-slate-900 leading-tight">{user?.name || t('drawer_title', 'Mwezi Member')}</h3>
-                                    <span className="inline-block text-[9.5px] font-bold px-2 py-0.5 rounded-full capitalize mt-1 border border-rose-200/60 bg-rose-50 text-rose-700">
-                                        {user?.role === 'health_reviewer' ? '🩺 Clinician / Midwife' :
-                                         user?.role === 'community_partner' ? '🏫 School / NGO Hub' :
-                                         user?.role === 'trusted_contact' ? '🤝 Trusted Companion' :
-                                         user?.role === 'donor_sponsor' ? '✨ Dignity Sponsor' :
-                                         user?.role === 'admin' ? '👑 Administrator' :
-                                         '🌸 Primary Member'}
-                                    </span>
-                                </div>
-                            </div>
-                            <button
-                                onClick={() => setDrawerOpen(false)}
-                                className="p-1.5 rounded-full hover:bg-slate-100 text-slate-400"
-                                aria-label="Close Drawer"
-                            >
-                                <X className="w-5 h-5" />
-                            </button>
-                        </div>
 
-                        {/* Menu Options List */}
-                        <div className="space-y-1">
-                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2">{t('drawer_navigation', 'App Navigation')}</span>
+                    {/* Top Fixed: Drawer User Header */}
+                    <div className="relative z-10 shrink-0 flex items-center justify-between pb-4 border-b border-rose-100 mb-3">
+                        <div className="flex items-center space-x-3">
+                            <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-rose-500 to-pink-400 flex items-center justify-center text-white font-extrabold text-sm shadow-sm">
+                                {user?.name ? user.name.charAt(0).toUpperCase() : 'M'}
+                            </div>
+                            <div>
+                                <h3 className="font-bold text-sm text-slate-900 leading-tight">{user?.name || t('drawer_title', 'Mwezi Member')}</h3>
+                                <span className="inline-block text-[9.5px] font-bold px-2 py-0.5 rounded-full capitalize mt-1 border border-rose-200/60 bg-rose-50 text-rose-700">
+                                    {user?.role === 'health_reviewer' ? '🩺 Clinician / Midwife' :
+                                     user?.role === 'community_partner' ? '🏫 Support Organization' :
+                                     user?.role === 'trusted_contact' ? '🤝 Trusted Companion' :
+                                     user?.role === 'donor_sponsor' ? '✨ Dignity Sponsor' :
+                                     user?.role === 'admin' ? '👑 Administrator' :
+                                     '🌸 Primary Member'}
+                                </span>
+                            </div>
+                        </div>
+                        <button
+                            onClick={() => setDrawerOpen(false)}
+                            className="p-1.5 rounded-full hover:bg-slate-100 text-slate-400"
+                            aria-label="Close Drawer"
+                        >
+                            <X className="w-5 h-5" />
+                        </button>
+                    </div>
+
+                    {/* Middle Scrollable: App Navigation Section ONLY */}
+                    <div className="relative z-10 flex-1 min-h-0 flex flex-col">
+                        <span className="text-[11px] font-bold text-[#8A7F99] uppercase tracking-wider px-2 pb-2 shrink-0">
+                            {t('drawer_navigation', 'App Navigation')}
+                        </span>
+                        <div className="flex-1 min-h-0 overflow-y-auto space-y-2 pr-1 pb-2">
                             {drawerNavItems.map((item) => {
                                 const Icon = item.icon;
                                 const isActive = currentUrl === item.href || currentUrl.startsWith(item.href + '/');
@@ -612,24 +615,27 @@ export default function MobileAppLayout({
                                     <Link
                                         key={item.name}
                                         href={item.href}
-                                        className={`flex items-center justify-between px-3 py-2.5 rounded-2xl text-xs font-semibold transition active:scale-[0.98] ${isActive
-                                            ? 'bg-rose-50 text-rose-700 font-bold'
-                                            : 'text-slate-700 hover:bg-slate-50'
+                                        className={`flex items-center justify-between px-3.5 py-3 rounded-2xl text-[15px] font-semibold transition active:scale-[0.98] ${isActive
+                                            ? 'bg-purple-50 text-[#7C3AED] font-bold'
+                                            : 'text-[#2D2638] hover:bg-white/80'
                                             }`}
                                         onClick={() => setDrawerOpen(false)}
                                     >
-                                        <div className="flex items-center space-x-3">
-                                            <Icon className={`w-4 h-4 ${isActive ? 'text-rose-600' : 'text-slate-400'}`} />
-                                            <span>{item.name}</span>
+                                        <div className="flex items-center space-x-3.5 min-w-0">
+                                            <Icon className={`w-5 h-5 shrink-0 ${isActive ? 'text-[#7C3AED]' : 'text-[#7A6F8A]'}`} />
+                                            <span className="truncate">{item.name}</span>
                                         </div>
-                                        <ChevronRight className="w-3.5 h-3.5 text-slate-300" />
+                                        <ChevronRight className="w-4 h-4 text-[#C2B9CE] shrink-0" />
                                     </Link>
                                 );
                             })}
                         </div>
+                    </div>
 
+                    {/* Bottom Fixed: Language, Companion Care & Crisis/Log Out */}
+                    <div className="relative z-10 shrink-0 pt-3 border-t border-rose-100 space-y-3">
                         {/* Minimal Language Selector in Drawer */}
-                        <div className="mt-4 pt-3 border-t border-rose-100">
+                        <div>
                             <div className="flex items-center justify-between px-2 mb-2">
                                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                                     Language
@@ -646,7 +652,7 @@ export default function MobileAppLayout({
                                             onClick={() => setLocale(lang.code)}
                                             className={`px-3 py-1.5 rounded-full text-xs transition active:scale-95 ${
                                                 isSelected
-                                                    ? 'bg-[#BE123C] text-white font-semibold shadow-2xs'
+                                                    ? 'bg-[#7C3AED] text-white font-semibold shadow-2xs'
                                                     : 'bg-slate-100 hover:bg-slate-200/70 text-slate-600 font-medium'
                                             }`}
                                         >
@@ -659,7 +665,7 @@ export default function MobileAppLayout({
 
                         {/* Companion Care Shortcut for Trusted Contacts */}
                         {isTrustedContact && (
-                            <div className="mt-4 pt-3 border-t border-rose-100">
+                            <div className="pt-2 border-t border-rose-100">
                                 <span className="text-[10px] font-bold text-rose-600 uppercase tracking-wider px-2">Companion Care</span>
                                 <Link
                                     href="/trusted-circle/companion"
@@ -671,27 +677,27 @@ export default function MobileAppLayout({
                                 </Link>
                             </div>
                         )}
-                    </div>
 
-                    {/* Bottom Native Actions */}
-                    <div className="pt-4 border-t border-rose-100 space-y-2">
-                        <button
-                            onClick={() => { setDrawerOpen(false); setShowEmergencyModal(true); }}
-                            className="w-full py-3 px-4 bg-rose-600 hover:bg-rose-700 active:scale-95 text-white rounded-2xl text-xs font-bold flex items-center justify-center space-x-2 shadow-sm transition"
-                        >
-                            <PhoneCall className="w-4 h-4" />
-                            <span>{t('drawer_crisis_btn', '24/7 Crisis Helplines (Zambia)')}</span>
-                        </button>
+                        {/* Bottom Native Actions */}
+                        <div className="pt-2 border-t border-rose-100 space-y-2">
+                            <button
+                                onClick={() => { setDrawerOpen(false); setShowEmergencyModal(true); }}
+                                className="w-full py-3 px-4 bg-rose-600 hover:bg-rose-700 active:scale-95 text-white rounded-2xl text-xs font-bold flex items-center justify-center space-x-2 shadow-sm transition"
+                            >
+                                <PhoneCall className="w-4 h-4" />
+                                <span>{t('drawer_crisis_btn', '24/7 Crisis Helplines (Zambia)')}</span>
+                            </button>
 
-                        <Link
-                            href="/logout"
-                            method="post"
-                            as="button"
-                            className="w-full py-2 px-4 text-xs text-rose-700 hover:bg-rose-50 rounded-xl font-medium flex items-center justify-center space-x-1.5 transition"
-                        >
-                            <LogOut className="w-3.5 h-3.5" />
-                            <span>{t('drawer_sign_out', 'Log Out')}</span>
-                        </Link>
+                            <Link
+                                href="/logout"
+                                method="post"
+                                as="button"
+                                className="w-full py-2 px-4 text-xs text-rose-700 hover:bg-rose-50 rounded-xl font-medium flex items-center justify-center space-x-1.5 transition"
+                            >
+                                <LogOut className="w-3.5 h-3.5" />
+                                <span>{t('drawer_sign_out', 'Log Out')}</span>
+                            </Link>
+                        </div>
                     </div>
                 </div>
             </div>
