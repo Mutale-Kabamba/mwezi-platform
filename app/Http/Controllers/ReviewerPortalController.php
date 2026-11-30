@@ -8,33 +8,49 @@ use App\Models\HealthReferral;
 use App\Models\LunaKnowledgeChunk;
 use App\Models\MythAndFact;
 use App\Models\User;
+use App\Models\UserDocument;
 use App\Services\EStudioImportService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReviewerPortalController extends Controller
 {
     /**
-     * 1. HOME -> CLINICAL OVERVIEW
+     * 1. HOME -> SPECIALIST OVERVIEW (or Credential Verification Dossier if unapproved)
      */
     public function overview(Request $request): Response
     {
-        $pendingArticles = EducationalResource::where('review_status', 'pending_medical_review')
-            ->with(['category:id,name', 'author:id,name'])
-            ->latest()
-            ->take(4)
-            ->get();
+        $user = $request->user();
+        $grantedPermissions = $user->effectivePortalPermissions();
+        $canReview = $user->hasPortalPermission('review_approve_content');
+        $canCare = $user->hasPortalPermission('manage_clinical_care');
 
-        $urgentReferrals = HealthReferral::where('status', '!=', 'completed')
-            ->with(['user:id,name,phone', 'hub:id,organization_name,district'])
-            ->orderByRaw("CASE WHEN referral_reason_category = 'clinical_escalation_severe_symptoms' THEN 0 ELSE 1 END")
+        $pendingArticles = $canReview
+            ? EducationalResource::where('review_status', 'pending_medical_review')
+                ->with(['category:id,name', 'author:id,name'])
+                ->latest()
+                ->take(4)
+                ->get()
+            : collect();
+
+        $urgentReferrals = $canCare
+            ? HealthReferral::where('status', '!=', 'completed')
+                ->with(['user:id,name,phone', 'hub:id,organization_name,district'])
+                ->orderByRaw("CASE WHEN referral_reason_category = 'clinical_escalation_severe_symptoms' THEN 0 ELSE 1 END")
+                ->latest()
+                ->take(4)
+                ->get()
+                ->map(fn ($r) => $this->serializeReferral($r))
+            : collect();
+
+        $documents = $user->documents()
             ->latest()
-            ->take(4)
-            ->get()
-            ->map(fn ($r) => $this->serializeReferral($r));
+            ->get(['id', 'title', 'document_type', 'file_name', 'mime_type', 'file_size', 'created_at']);
 
         $kpis = [
             'pending_courses' => EducationalResource::where('review_status', 'pending_medical_review')->count(),
@@ -48,7 +64,117 @@ class ReviewerPortalController extends Controller
             'kpis' => $kpis,
             'pendingArticles' => $pendingArticles,
             'urgentReferrals' => $urgentReferrals,
+            'documents' => $documents,
+            'grantedPermissions' => $grantedPermissions,
         ]);
+    }
+
+    /**
+     * Upload a private credential document (CV, practicing license, certificate, reference, ID)
+     */
+    public function storeCredentialDocument(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+
+        $validated = $request->validate([
+            'document_type' => 'required|in:cv,license,certificate,reference,id_doc,other',
+            'title' => 'nullable|string|max:150',
+            'file' => 'required|file|mimes:pdf,doc,docx,jpg,jpeg,png|max:10240',
+        ]);
+
+        $file = $request->file('file');
+        $path = $file->store("credentials/user-{$user->id}", 'local');
+
+        $typeLabels = [
+            'cv' => 'Curriculum Vitae (CV)',
+            'license' => 'Practicing License',
+            'certificate' => 'Qualification Certificate',
+            'reference' => 'Reference / Endorsement Letter',
+            'id_doc' => 'Identity Document',
+            'other' => 'Supporting Document',
+        ];
+
+        $user->documents()->create([
+            'title' => trim((string) ($validated['title'] ?? '')) ?: ($typeLabels[$validated['document_type']] ?? 'Document'),
+            'document_type' => $validated['document_type'],
+            'file_name' => $file->getClientOriginalName(),
+            'file_path' => $path,
+            'storage_disk' => 'local',
+            'mime_type' => $file->getClientMimeType(),
+            'file_size' => $file->getSize(),
+        ]);
+
+        return back()->with('success', 'Document uploaded privately for Admin review.');
+    }
+
+    public function destroyCredentialDocument(Request $request, UserDocument $document): RedirectResponse
+    {
+        $user = $request->user();
+        if ($document->user_id !== $user->id && $user->role !== 'admin') {
+            abort(403, 'Unauthorized.');
+        }
+
+        $disk = $document->storage_disk ?: 'local';
+        if ($document->file_path && Storage::disk($disk)->exists($document->file_path)) {
+            Storage::disk($disk)->delete($document->file_path);
+        }
+
+        $document->delete();
+
+        return back()->with('success', 'Document removed.');
+    }
+
+    public function submitCredentials(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+
+        $validated = $request->validate([
+            'primary_track' => 'required|in:clinician_midwife,educator,counselor,peer_coach,researcher,activist',
+            'professional_tracks' => 'nullable|array|max:6',
+            'professional_tracks.*' => 'string|in:clinician_midwife,educator,counselor,peer_coach,researcher,activist',
+            'clinical_specialty' => 'nullable|string|max:120',
+            'hpcz_registration_number' => 'nullable|string|max:50',
+            'bio' => 'nullable|string|max:1000',
+        ]);
+
+        $hasCv = $user->documents()->where('document_type', 'cv')->exists();
+        if (!$hasCv) {
+            return back()->withErrors([
+                'cv' => 'Please upload your CV / Resume before submitting for Admin verification.',
+            ]);
+        }
+
+        $tracks = array_values(array_unique(array_merge(
+            [$validated['primary_track']],
+            $validated['professional_tracks'] ?? []
+        )));
+
+        $user->update([
+            'primary_track' => $validated['primary_track'],
+            'professional_tracks' => $tracks,
+            'clinical_specialty' => $validated['clinical_specialty'] ?? $user->clinical_specialty,
+            'hpcz_registration_number' => $validated['hpcz_registration_number'] ?? $user->hpcz_registration_number,
+            'bio' => $validated['bio'] ?? $user->bio,
+            'credential_verification_status' => 'submitted',
+            'credential_submitted_at' => now(),
+        ]);
+
+        return back()->with('success', 'Your CV & credentials have been submitted for Admin review.');
+    }
+
+    public function downloadCredentialDocument(Request $request, UserDocument $document): StreamedResponse
+    {
+        $user = $request->user();
+        if ($document->user_id !== $user->id && $user->role !== 'admin') {
+            abort(403, 'You do not have permission to view this credential document.');
+        }
+
+        $disk = $document->storage_disk ?: 'local';
+        if (!$document->file_path || !Storage::disk($disk)->exists($document->file_path)) {
+            abort(404, 'Credential file not found.');
+        }
+
+        return Storage::disk($disk)->download($document->file_path, $document->file_name);
     }
 
     /**
@@ -56,6 +182,10 @@ class ReviewerPortalController extends Controller
      */
     public function queue(Request $request): Response
     {
+        if (!$request->user()->hasPortalPermission('review_approve_content')) {
+            abort(403, 'Your account does not have Review & Approve access yet.');
+        }
+
         $pendingArticles = EducationalResource::where('review_status', 'pending_medical_review')
             ->with(['category:id,name', 'author:id,name', 'attachments'])
             ->latest()
@@ -83,6 +213,10 @@ class ReviewerPortalController extends Controller
      */
     public function care(Request $request): Response
     {
+        if (!$request->user()->hasPortalPermission('manage_clinical_care')) {
+            abort(403, 'Your account does not have Clinical Care access yet.');
+        }
+
         $referrals = HealthReferral::with(['user:id,name,phone', 'hub:id,organization_name,district,province'])
             ->orderByRaw("CASE WHEN status = 'completed' THEN 1 ELSE 0 END")
             ->latest()
@@ -99,16 +233,26 @@ class ReviewerPortalController extends Controller
      */
     public function estudio(Request $request): Response
     {
+        $user = $request->user();
+        if (!$user->hasPortalPermission('create_courses') && !$user->hasPortalPermission('manage_luna_knowledge')) {
+            abort(403, 'Your account does not have E-Studio or Luna Knowledge access yet.');
+        }
+
         EducationalCategory::ensureDefaults();
 
         $categories = EducationalCategory::orderBy('sort_order')->get(['id', 'name', 'slug']);
-        $chunks = LunaKnowledgeChunk::latest()->take(40)->get();
+        $chunks = $user->hasPortalPermission('manage_luna_knowledge')
+            ? LunaKnowledgeChunk::latest()->take(40)->get()
+            : collect();
 
         return Inertia::render('Portal/Reviewer/EStudio', [
             'categories' => $categories,
             'lessonsCount' => EducationalResource::where('review_status', 'approved')->count(),
             'mythsCount' => MythAndFact::count(),
             'chunks' => $chunks,
+            'canCreateCourses' => $user->hasPortalPermission('create_courses'),
+            'canManageLuna' => $user->hasPortalPermission('manage_luna_knowledge'),
+            'canAutoApprove' => $user->hasPortalPermission('review_approve_content'),
             'estudioSummary' => session('estudio_summary'),
         ]);
     }
@@ -116,7 +260,11 @@ class ReviewerPortalController extends Controller
     public function storeEStudioItem(Request $request): RedirectResponse
     {
         $user = $request->user();
-        $canAutoApprove = $user->role === 'admin' || $user->hpcz_verification_status === 'verified';
+        if (!$user->hasPortalPermission('create_courses')) {
+            abort(403, 'You do not have Course Creation access.');
+        }
+
+        $canAutoApprove = $user->hasPortalPermission('review_approve_content');
         $reviewStatus = $canAutoApprove ? 'approved' : 'pending_medical_review';
         $itemType = $request->input('item_type', 'course');
 
@@ -222,7 +370,11 @@ class ReviewerPortalController extends Controller
     public function smartUploadEStudio(Request $request, EStudioImportService $importer): RedirectResponse
     {
         $user = $request->user();
-        $canAutoApprove = $user->role === 'admin' || $user->hpcz_verification_status === 'verified';
+        if (!$user->hasPortalPermission('create_courses')) {
+            abort(403, 'You do not have Course Creation access.');
+        }
+
+        $canAutoApprove = $user->hasPortalPermission('review_approve_content');
 
         $validated = $request->validate([
             'file' => 'required|file|max:15360',

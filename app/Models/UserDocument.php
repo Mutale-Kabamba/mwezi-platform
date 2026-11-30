@@ -10,8 +10,10 @@ class UserDocument extends Model
     protected $fillable = [
         'user_id',
         'title',
+        'document_type',
         'file_name',
         'file_path',
+        'storage_disk',
         'mime_type',
         'file_size',
     ];

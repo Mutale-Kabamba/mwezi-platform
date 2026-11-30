@@ -26,6 +26,8 @@ class User extends Authenticatable
         'district',
         'default_hub_id',
         'clinical_specialty',
+        'primary_track',
+        'professional_tracks',
         'educator_status',
         'educator_bio',
         'educator_applied_at',
@@ -35,6 +37,12 @@ class User extends Authenticatable
         'hpcz_verification_status',
         'hpcz_verified_at',
         'hpcz_verification_notes',
+        'credential_verification_status',
+        'credential_submitted_at',
+        'credential_reviewed_at',
+        'credential_reviewed_by',
+        'credential_review_notes',
+        'portal_permissions',
         'review_locales',
         'donor_default_anonymous',
         'admin_scope',
@@ -77,10 +85,14 @@ class User extends Authenticatable
             'notification_preferences' => 'array',
             'appearance_preferences' => 'array',
             'has_personal_cycle' => 'boolean',
+            'professional_tracks' => 'array',
+            'portal_permissions' => 'array',
             'review_locales' => 'array',
             'donor_default_anonymous' => 'boolean',
             'onboarding_completed_at' => 'datetime',
             'hpcz_verified_at' => 'datetime',
+            'credential_submitted_at' => 'datetime',
+            'credential_reviewed_at' => 'datetime',
             'default_hub_id' => 'integer',
         ];
     }
@@ -221,19 +233,67 @@ class User extends Authenticatable
             'luna_ai_level' => $lunaAiLevel,
             'anonymous_alias' => 'Learner_' . str_pad((string) $this->id, 2, '0', STR_PAD_LEFT),
             'educator_status' => $this->educator_status ?? 'none',
+            'credential_verification_status' => $this->credential_verification_status ?? 'unsubmitted',
+            'portal_permissions' => $this->effectivePortalPermissions(),
             'can_create_learning_content' => $this->isApprovedEducator(),
             'can_approve_learning_content' => $this->canApproveLearningContent(),
         ];
     }
 
+    public function effectivePortalPermissions(): array
+    {
+        if ($this->role === 'admin') {
+            return [
+                'create_courses',
+                'review_approve_content',
+                'manage_clinical_care',
+                'manage_luna_knowledge',
+                'moderate_community',
+                'view_research_insights',
+            ];
+        }
+
+        // Legacy compatibility: already HPCZ-verified health reviewers with no explicit permissions array yet
+        if (
+            $this->role === 'health_reviewer'
+            && $this->hpcz_verification_status === 'verified'
+            && is_null($this->portal_permissions)
+            && ($this->credential_verification_status ?? 'unsubmitted') === 'unsubmitted'
+        ) {
+            return [
+                'create_courses',
+                'review_approve_content',
+                'manage_clinical_care',
+                'manage_luna_knowledge',
+            ];
+        }
+
+        if ($this->role === 'health_reviewer' && $this->credential_verification_status !== 'approved') {
+            return [];
+        }
+
+        return array_values(array_unique((array) ($this->portal_permissions ?? [])));
+    }
+
+    public function hasPortalPermission(string $permission): bool
+    {
+        if ($this->role === 'admin') {
+            return true;
+        }
+
+        return in_array($permission, $this->effectivePortalPermissions(), true);
+    }
+
     public function isApprovedEducator(): bool
     {
-        return $this->educator_status === 'approved' || $this->role === 'admin';
+        return $this->educator_status === 'approved'
+            || $this->role === 'admin'
+            || $this->hasPortalPermission('create_courses');
     }
 
     public function canApproveLearningContent(): bool
     {
         return $this->role === 'admin'
-            || ($this->role === 'health_reviewer' && $this->hpcz_verification_status === 'verified');
+            || $this->hasPortalPermission('review_approve_content');
     }
 }

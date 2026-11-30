@@ -15,11 +15,13 @@ export default function ReviewerEStudio({
     lessonsCount = 0,
     mythsCount = 0,
     chunks = [],
+    canCreateCourses = true,
+    canManageLuna = true,
+    canAutoApprove = false,
     estudioSummary = null,
 }) {
-    const { auth, flash } = usePage().props;
-    const isVerified = auth?.user?.role === 'admin' || auth?.user?.hpcz_verification_status === 'verified';
-    const [activeSection, setActiveSection] = useState('studio');
+    const { flash } = usePage().props;
+    const [activeSection, setActiveSection] = useState(canCreateCourses ? 'studio' : 'luna');
 
     const chunkForm = useForm({
         topic: '',
@@ -48,30 +50,32 @@ export default function ReviewerEStudio({
                     </div>
                 )}
 
-                <div className="grid grid-cols-2 gap-1.5 p-1 bg-white/80 rounded-2xl">
-                    <button
-                        type="button"
-                        onClick={() => setActiveSection('studio')}
-                        className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition ${
-                            activeSection === 'studio' ? 'bg-[#7C3AED] text-white shadow-xs' : 'text-[#5E546B]'
-                        }`}
-                    >
-                        <Sparkles className="w-3.5 h-3.5" />
-                        <span>E-Studio</span>
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setActiveSection('luna')}
-                        className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition ${
-                            activeSection === 'luna' ? 'bg-[#7C3AED] text-white shadow-xs' : 'text-[#5E546B]'
-                        }`}
-                    >
-                        <Brain className="w-3.5 h-3.5" />
-                        <span>Luna Knowledge ({chunks.length})</span>
-                    </button>
-                </div>
+                {canCreateCourses && canManageLuna && (
+                    <div className="grid grid-cols-2 gap-1.5 p-1 bg-white/80 rounded-2xl">
+                        <button
+                            type="button"
+                            onClick={() => setActiveSection('studio')}
+                            className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition ${
+                                activeSection === 'studio' ? 'bg-[#7C3AED] text-white shadow-xs' : 'text-[#5E546B]'
+                            }`}
+                        >
+                            <Sparkles className="w-3.5 h-3.5" />
+                            <span>E-Studio</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setActiveSection('luna')}
+                            className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition ${
+                                activeSection === 'luna' ? 'bg-[#7C3AED] text-white shadow-xs' : 'text-[#5E546B]'
+                            }`}
+                        >
+                            <Brain className="w-3.5 h-3.5" />
+                            <span>Luna Knowledge ({chunks.length})</span>
+                        </button>
+                    </div>
+                )}
 
-                {activeSection === 'studio' ? (
+                {activeSection === 'studio' && canCreateCourses ? (
                     <EStudioPanel
                         categories={categories}
                         lessonsCount={lessonsCount}
@@ -81,7 +85,7 @@ export default function ReviewerEStudio({
                         smartUploadRoute="portal.reviewer.estudio.smart-upload"
                         templateRoute="educator.estudio.template"
                         canFeature={false}
-                        submitVerb={isVerified ? 'Publish' : 'Submit'}
+                        submitVerb={canAutoApprove ? 'Publish' : 'Submit for Review'}
                     />
                 ) : (
                     <div className="space-y-4">

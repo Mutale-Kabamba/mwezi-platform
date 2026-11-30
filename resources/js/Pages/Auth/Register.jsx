@@ -4,6 +4,7 @@ import { useTranslation } from '@/i18n/LanguageContext';
 import { LunaFloralBackdrop } from '@/Components/LunaSideDrawer';
 import { ZAMBIA_PROVINCES, PROVINCE_NAMES } from '@/constants/zambiaLocations';
 import { PARTNER_PRIMARY_ROLES, SUGGESTED_CORE_SERVICES } from '@/constants/partnerRoles';
+import { SPECIALIST_TRACKS } from '@/constants/specialistAccess';
 import {
     ChevronLeft,
     ChevronRight,
@@ -77,6 +78,8 @@ export default function Register({ initialInviteCode = '' }) {
         address: '',
         google_maps_url: '',
         clinical_specialty: '',
+        primary_track: 'clinician_midwife',
+        professional_tracks: ['clinician_midwife'],
         hpcz_registration_number: '',
         review_locales: ['en'],
         donor_default_anonymous: false,
@@ -1079,23 +1082,86 @@ export default function Register({ initialInviteCode = '' }) {
                                         )}
 
                                         {data.role === 'health_reviewer' && (
-                                            <div className="space-y-2.5 pt-0.5">
+                                            <div className="space-y-3 pt-0.5">
+                                                <div>
+                                                    <label className="block text-[11px] font-semibold text-[#3C334B] mb-1">
+                                                        Primary Specialist Role
+                                                    </label>
+                                                    <select
+                                                        value={data.primary_track}
+                                                        onChange={(e) => {
+                                                            const next = e.target.value;
+                                                            const cur = data.professional_tracks || [];
+                                                            setData((prev) => ({
+                                                                ...prev,
+                                                                primary_track: next,
+                                                                professional_tracks: cur.includes(next) ? cur : [...cur, next],
+                                                            }));
+                                                        }}
+                                                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white/95 text-xs text-slate-900 focus:outline-none focus:border-[#7C3AED]"
+                                                    >
+                                                        {SPECIALIST_TRACKS.map((t) => (
+                                                            <option key={t.id} value={t.id}>
+                                                                {t.label} — {t.shortDesc}
+                                                            </option>
+                                                        ))}
+                                                    </select>
+                                                </div>
+
+                                                <div>
+                                                    <label className="block text-[11px] font-semibold text-[#3C334B] mb-1">
+                                                        Additional Roles <span className="text-[#7A6F8A] font-normal">(optional)</span>
+                                                    </label>
+                                                    <div className="flex flex-wrap gap-1.5">
+                                                        {SPECIALIST_TRACKS.map((t) => {
+                                                            const active = (data.professional_tracks || []).includes(t.id);
+                                                            return (
+                                                                <button
+                                                                    key={t.id}
+                                                                    type="button"
+                                                                    onClick={() => {
+                                                                        const cur = data.professional_tracks || [];
+                                                                        if (t.id === data.primary_track) return;
+                                                                        setData(
+                                                                            'professional_tracks',
+                                                                            active ? cur.filter((x) => x !== t.id) : [...cur, t.id]
+                                                                        );
+                                                                    }}
+                                                                    className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${
+                                                                        active
+                                                                            ? 'bg-[#7C3AED] text-white border-[#7C3AED]'
+                                                                            : 'bg-white text-[#4A4158] border-slate-200'
+                                                                    }`}
+                                                                >
+                                                                    {t.label}
+                                                                </button>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                </div>
+
                                                 <input
                                                     type="text"
                                                     value={data.clinical_specialty}
                                                     onChange={(e) => setData('clinical_specialty', e.target.value)}
-                                                    placeholder="Clinical Specialty (e.g. Midwifery, OB-GYN)"
+                                                    placeholder="Focus Area / Title (e.g. Midwifery, MHM Educator, Youth Counselor)"
                                                     required
                                                     className="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-white/90 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#7C3AED] focus:ring-1 focus:ring-[#7C3AED]"
                                                 />
-                                                <input
-                                                    type="text"
-                                                    value={data.hpcz_registration_number}
-                                                    onChange={(e) => setData('hpcz_registration_number', e.target.value)}
-                                                    placeholder="HPCZ Registration Number"
-                                                    required
-                                                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-white/90 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#7C3AED] focus:ring-1 focus:ring-[#7C3AED]"
-                                                />
+
+                                                {(data.primary_track === 'clinician_midwife' || (data.professional_tracks || []).includes('clinician_midwife')) && (
+                                                    <input
+                                                        type="text"
+                                                        value={data.hpcz_registration_number}
+                                                        onChange={(e) => setData('hpcz_registration_number', e.target.value)}
+                                                        placeholder="HPCZ / GNCZ Registration Number (if licensed clinician)"
+                                                        className="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-white/90 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#7C3AED] focus:ring-1 focus:ring-[#7C3AED]"
+                                                    />
+                                                )}
+
+                                                <p className="text-[10.5px] text-[#6E637C] bg-purple-50/70 rounded-xl px-3 py-2">
+                                                    After signing up, you will upload your CV &amp; supporting documents for Admin review to unlock your assigned tools.
+                                                </p>
                                             </div>
                                         )}
 
