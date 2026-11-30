@@ -130,7 +130,7 @@ export default function Dashboard({
             { label: 'Supplies', href: '/support/request', icon: Heart, tint: 'bg-rose-50 text-rose-500' },
             { label: 'Hubs', href: '/support/map', icon: MapPin, tint: 'bg-teal-50 text-teal-600' },
             { label: 'Luna AI', href: '/luna', icon: Sparkles, tint: 'bg-purple-50 text-[#7C3AED]' },
-            { label: 'Pad Care', href: '/learn/article/washing-drying-reusable-pads-in-dignity', icon: Package, tint: 'bg-amber-50 text-amber-600' },
+            { label: 'Myths', href: '/learn/myths-facts', icon: ShieldCheck, tint: 'bg-amber-50 text-amber-600' },
         ];
 
     return (
