@@ -6,6 +6,12 @@ import {
     SUGGESTED_CORE_SERVICES,
     PARTNER_HUB_TYPES,
 } from '@/constants/partnerRoles';
+import { ZAMBIA_PROVINCES, PROVINCE_NAMES } from '@/constants/zambiaLocations';
+import {
+    ROLE_SERVICE_PRESETS,
+    OPERATING_HOURS_PRESETS,
+    formatZambianPhonePreview,
+} from '@/utils/formHelpers';
 import {
     Building2,
     FileText,
@@ -16,6 +22,7 @@ import {
     MessageSquare,
     Plus,
     X,
+    Sparkles,
 } from 'lucide-react';
 
 export default function PartnerHub({ hub = null, mous = [], communications = [] }) {
@@ -41,11 +48,40 @@ export default function PartnerHub({ hub = null, mous = [], communications = [] 
         primary_role: hub?.primary_role || 'pad_distribution',
         core_services: Array.isArray(hub?.core_services) ? hub.core_services : [],
         province: hub?.province || 'Lusaka',
-        district: hub?.district || '',
+        district: hub?.district || 'Lusaka',
         address: hub?.address || '',
         contact_phone: hub?.contact_phone || '',
         operating_hours: hub?.operating_hours || 'Mon - Fri: 08:00 - 16:00',
     });
+
+    const availableDistricts = ZAMBIA_PROVINCES[hubForm.data.province] || ZAMBIA_PROVINCES.Lusaka;
+    const phonePreview = formatZambianPhonePreview(hubForm.data.contact_phone);
+
+    const handleProvinceChange = (nextProvince) => {
+        const towns = ZAMBIA_PROVINCES[nextProvince] || [];
+        const nextDistrict = towns.includes(hubForm.data.district) ? hubForm.data.district : (towns[0] || '');
+        hubForm.setData({
+            ...hubForm.data,
+            province: nextProvince,
+            district: nextDistrict,
+        });
+    };
+
+    const handleRoleSelect = (roleId) => {
+        const currentServices = hubForm.data.core_services || [];
+        const preset = ROLE_SERVICE_PRESETS[roleId] || [];
+        hubForm.setData({
+            ...hubForm.data,
+            primary_role: roleId,
+            core_services: currentServices.length === 0 ? preset : currentServices,
+        });
+    };
+
+    const applyRoleServicesSmartFill = () => {
+        const preset = ROLE_SERVICE_PRESETS[hubForm.data.primary_role] || [];
+        const merged = Array.from(new Set([...(hubForm.data.core_services || []), ...preset]));
+        hubForm.setData('core_services', merged);
+    };
 
     const toggleService = (service) => {
         const current = hubForm.data.core_services || [];
@@ -136,6 +172,9 @@ export default function PartnerHub({ hub = null, mous = [], communications = [] 
                                 onChange={(e) => hubForm.setData('organization_name', e.target.value)}
                                 className="w-full min-w-0 px-3.5 py-2.5 rounded-2xl border border-slate-200 text-xs bg-white"
                             />
+                            {hubForm.errors.organization_name && (
+                                <p className="text-[11px] text-rose-600 mt-1">{hubForm.errors.organization_name}</p>
+                            )}
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -155,13 +194,17 @@ export default function PartnerHub({ hub = null, mous = [], communications = [] 
                             </div>
                             <div className="min-w-0">
                                 <label className="block text-xs font-bold text-[#4A4158] mb-1">Province</label>
-                                <input
-                                    type="text"
-                                    required
+                                <select
                                     value={hubForm.data.province}
-                                    onChange={(e) => hubForm.setData('province', e.target.value)}
+                                    onChange={(e) => handleProvinceChange(e.target.value)}
                                     className="w-full min-w-0 px-3.5 py-2.5 rounded-2xl border border-slate-200 text-xs bg-white"
-                                />
+                                >
+                                    {PROVINCE_NAMES.map((prov) => (
+                                        <option key={prov} value={prov}>
+                                            {prov}
+                                        </option>
+                                    ))}
+                                </select>
                             </div>
                         </div>
 
@@ -180,7 +223,7 @@ export default function PartnerHub({ hub = null, mous = [], communications = [] 
                                         <button
                                             key={role.id}
                                             type="button"
-                                            onClick={() => hubForm.setData('primary_role', role.id)}
+                                            onClick={() => handleRoleSelect(role.id)}
                                             className={`text-left p-3 rounded-2xl border transition min-w-0 ${
                                                 selected
                                                     ? 'bg-purple-50 border-[#7C3AED] text-[#2D2638]'
@@ -202,10 +245,17 @@ export default function PartnerHub({ hub = null, mous = [], communications = [] 
                         {/* CORE SERVICES MULTI-SELECT + CUSTOM */}
                         <div className="space-y-2.5 pt-1">
                             <div className="flex items-center justify-between gap-2">
-                                <label className="block text-xs font-bold text-[#4A4158]">Core Services</label>
-                                <span className="text-[10.5px] font-semibold text-[#7C3AED]">
-                                    {(hubForm.data.core_services || []).length} selected
-                                </span>
+                                <label className="block text-xs font-bold text-[#4A4158]">
+                                    Core Services <span className="text-[#7C3AED]">({(hubForm.data.core_services || []).length})</span>
+                                </label>
+                                <button
+                                    type="button"
+                                    onClick={applyRoleServicesSmartFill}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-purple-50 text-[#7C3AED] text-[10.5px] font-bold"
+                                >
+                                    <Sparkles className="w-3 h-3" />
+                                    <span>Smart Fill</span>
+                                </button>
                             </div>
 
                             <div className="flex flex-wrap gap-1.5">
@@ -267,13 +317,23 @@ export default function PartnerHub({ hub = null, mous = [], communications = [] 
 
                         <div>
                             <label className="block text-xs font-bold text-[#4A4158] mb-1">District / Town</label>
-                            <input
-                                type="text"
-                                required
+                            <select
                                 value={hubForm.data.district}
                                 onChange={(e) => hubForm.setData('district', e.target.value)}
                                 className="w-full min-w-0 px-3.5 py-2.5 rounded-2xl border border-slate-200 text-xs bg-white"
-                            />
+                            >
+                                {!availableDistricts.includes(hubForm.data.district) && hubForm.data.district && (
+                                    <option value={hubForm.data.district}>{hubForm.data.district}</option>
+                                )}
+                                {availableDistricts.map((town) => (
+                                    <option key={town} value={town}>
+                                        {town}
+                                    </option>
+                                ))}
+                            </select>
+                            {hubForm.errors.district && (
+                                <p className="text-[11px] text-rose-600 mt-1">{hubForm.errors.district}</p>
+                            )}
                         </div>
                         <div>
                             <label className="block text-xs font-bold text-[#4A4158] mb-1">Physical Address</label>
@@ -282,8 +342,12 @@ export default function PartnerHub({ hub = null, mous = [], communications = [] 
                                 required
                                 value={hubForm.data.address}
                                 onChange={(e) => hubForm.setData('address', e.target.value)}
+                                placeholder="Street, landmark or school/clinic compound"
                                 className="w-full min-w-0 px-3.5 py-2.5 rounded-2xl border border-slate-200 text-xs bg-white"
                             />
+                            {hubForm.errors.address && (
+                                <p className="text-[11px] text-rose-600 mt-1">{hubForm.errors.address}</p>
+                            )}
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div className="min-w-0">
@@ -292,8 +356,17 @@ export default function PartnerHub({ hub = null, mous = [], communications = [] 
                                     type="tel"
                                     value={hubForm.data.contact_phone}
                                     onChange={(e) => hubForm.setData('contact_phone', e.target.value)}
+                                    placeholder="0977 123 456"
                                     className="w-full min-w-0 px-3.5 py-2.5 rounded-2xl border border-slate-200 text-xs bg-white"
                                 />
+                                {phonePreview.hint && (
+                                    <p className={`text-[10px] mt-1 font-medium ${phonePreview.valid ? 'text-emerald-600' : 'text-amber-600'}`}>
+                                        {phonePreview.valid ? `✓ ${phonePreview.hint}` : phonePreview.hint}
+                                    </p>
+                                )}
+                                {hubForm.errors.contact_phone && (
+                                    <p className="text-[11px] text-rose-600 mt-1">{hubForm.errors.contact_phone}</p>
+                                )}
                             </div>
                             <div className="min-w-0">
                                 <label className="block text-xs font-bold text-[#4A4158] mb-1">Operating Hours</label>
@@ -303,6 +376,18 @@ export default function PartnerHub({ hub = null, mous = [], communications = [] 
                                     onChange={(e) => hubForm.setData('operating_hours', e.target.value)}
                                     className="w-full min-w-0 px-3.5 py-2.5 rounded-2xl border border-slate-200 text-xs bg-white"
                                 />
+                                <div className="flex flex-wrap gap-1 mt-1.5">
+                                    {OPERATING_HOURS_PRESETS.map((preset) => (
+                                        <button
+                                            key={preset}
+                                            type="button"
+                                            onClick={() => hubForm.setData('operating_hours', preset)}
+                                            className="px-2 py-0.5 rounded-full bg-slate-100 text-[9.5px] font-semibold text-[#5E546B] hover:bg-purple-50 hover:text-[#7C3AED]"
+                                        >
+                                            {preset.split(':')[0]}
+                                        </button>
+                                    ))}
+                                </div>
                             </div>
                         </div>
                         <button

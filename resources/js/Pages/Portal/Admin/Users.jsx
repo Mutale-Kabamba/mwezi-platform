@@ -8,6 +8,8 @@ import {
     getTrackLabel,
     getPermissionLabel,
 } from '@/constants/specialistAccess';
+import { ZAMBIA_PROVINCES, PROVINCE_NAMES } from '@/constants/zambiaLocations';
+import { formatZambianPhonePreview } from '@/utils/formHelpers';
 import {
     Search,
     UserPlus,
@@ -83,6 +85,11 @@ export default function AdminUsers({ users = [], counts = {}, filters = {} }) {
     const passwordForm = useForm({
         password: '',
     });
+
+    const createDistricts = ZAMBIA_PROVINCES[createForm.data.province] || ZAMBIA_PROVINCES.Lusaka;
+    const editDistricts = ZAMBIA_PROVINCES[editForm.data.province] || ZAMBIA_PROVINCES.Lusaka;
+    const createPhonePreview = formatZambianPhonePreview(createForm.data.phone);
+    const editPhonePreview = formatZambianPhonePreview(editForm.data.phone);
 
     const applyFilter = (nextRole, nextSearch) => {
         router.get(
@@ -359,29 +366,56 @@ export default function AdminUsers({ users = [], counts = {}, filters = {} }) {
                         placeholder="Email address (optional if phone set)"
                         className="w-full min-w-0 px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white"
                     />
+                    {createForm.errors.email && <p className="text-[10.5px] text-rose-600 -mt-2">{createForm.errors.email}</p>}
                     <input
                         type="tel"
                         value={createForm.data.phone}
                         onChange={(e) => createForm.setData('phone', e.target.value)}
-                        placeholder="Phone number (e.g. +26097...)"
+                        placeholder="Phone number (e.g. 0977 123 456)"
                         className="w-full min-w-0 px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white"
                     />
+                    {createPhonePreview.hint && (
+                        <p className={`text-[10px] -mt-2 font-medium ${createPhonePreview.valid ? 'text-emerald-600' : 'text-amber-600'}`}>
+                            {createPhonePreview.valid ? `✓ ${createPhonePreview.hint}` : createPhonePreview.hint}
+                        </p>
+                    )}
+                    {createForm.errors.phone && <p className="text-[10.5px] text-rose-600 -mt-2">{createForm.errors.phone}</p>}
                     <div className="grid grid-cols-2 gap-2">
-                        <input
-                            type="text"
+                        <select
                             value={createForm.data.province}
-                            onChange={(e) => createForm.setData('province', e.target.value)}
-                            placeholder="Province"
+                            onChange={(e) => {
+                                const nextProv = e.target.value;
+                                const towns = ZAMBIA_PROVINCES[nextProv] || [];
+                                createForm.setData({ ...createForm.data, province: nextProv, district: towns[0] || '' });
+                            }}
                             className="w-full min-w-0 px-3 py-2.5 rounded-xl border border-slate-200 text-xs bg-white"
-                        />
-                        <input
-                            type="text"
+                        >
+                            {PROVINCE_NAMES.map((p) => (
+                                <option key={p} value={p}>{p}</option>
+                            ))}
+                        </select>
+                        <select
                             value={createForm.data.district}
                             onChange={(e) => createForm.setData('district', e.target.value)}
-                            placeholder="District / Town"
                             className="w-full min-w-0 px-3 py-2.5 rounded-xl border border-slate-200 text-xs bg-white"
-                        />
+                        >
+                            {createDistricts.map((d) => (
+                                <option key={d} value={d}>{d}</option>
+                            ))}
+                        </select>
                     </div>
+                    {createForm.data.role === 'admin' && (
+                        <select
+                            value={createForm.data.admin_scope}
+                            onChange={(e) => createForm.setData('admin_scope', e.target.value)}
+                            className="w-full min-w-0 px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white"
+                        >
+                            <option value="">Admin Scope (Full Governance)</option>
+                            <option value="partner_ops">Partner &amp; Hub Operations</option>
+                            <option value="content_studio">Content &amp; E-Studio</option>
+                            <option value="me_reports">M&amp;E &amp; Reports</option>
+                        </select>
+                    )}
                     <input
                         type="password"
                         required
@@ -440,21 +474,42 @@ export default function AdminUsers({ users = [], counts = {}, filters = {} }) {
                         />
                     </div>
                     <div className="grid grid-cols-2 gap-2">
-                        <input
-                            type="text"
-                            value={editForm.data.province}
-                            onChange={(e) => editForm.setData('province', e.target.value)}
-                            placeholder="Province"
+                        <select
+                            value={editForm.data.province || 'Lusaka'}
+                            onChange={(e) => {
+                                const nextProv = e.target.value;
+                                const towns = ZAMBIA_PROVINCES[nextProv] || [];
+                                editForm.setData({ ...editForm.data, province: nextProv, district: towns[0] || '' });
+                            }}
                             className="w-full min-w-0 px-3 py-2.5 rounded-xl border border-slate-200 text-xs bg-white"
-                        />
-                        <input
-                            type="text"
+                        >
+                            {PROVINCE_NAMES.map((p) => (
+                                <option key={p} value={p}>{p}</option>
+                            ))}
+                        </select>
+                        <select
                             value={editForm.data.district}
                             onChange={(e) => editForm.setData('district', e.target.value)}
-                            placeholder="District"
                             className="w-full min-w-0 px-3 py-2.5 rounded-xl border border-slate-200 text-xs bg-white"
-                        />
+                        >
+                            {!editDistricts.includes(editForm.data.district) && editForm.data.district && (
+                                <option value={editForm.data.district}>{editForm.data.district}</option>
+                            )}
+                            {editDistricts.map((d) => (
+                                <option key={d} value={d}>{d}</option>
+                            ))}
+                        </select>
                     </div>
+                    {editPhonePreview.hint && (
+                        <p className={`text-[10px] -mt-2 font-medium ${editPhonePreview.valid ? 'text-emerald-600' : 'text-amber-600'}`}>
+                            {editPhonePreview.valid ? `✓ ${editPhonePreview.hint}` : editPhonePreview.hint}
+                        </p>
+                    )}
+                    {(editForm.errors.email || editForm.errors.phone || editForm.errors.name) && (
+                        <p className="text-[10.5px] text-rose-600">
+                            {editForm.errors.name || editForm.errors.email || editForm.errors.phone}
+                        </p>
+                    )}
 
                     {editForm.data.role === 'health_reviewer' && (
                         <div className="grid grid-cols-2 gap-2">

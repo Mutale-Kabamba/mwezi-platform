@@ -9,6 +9,7 @@ import {
     getTrackLabel,
     getDocTypeLabel,
 } from '@/constants/specialistAccess';
+import { getRecommendedDocTypeForTrack } from '@/utils/formHelpers';
 import {
     Stethoscope,
     ShieldCheck,
@@ -50,7 +51,7 @@ export default function ReviewerOverview({
     const hasCv = documents.some((d) => d.document_type === 'cv');
 
     const docForm = useForm({
-        document_type: hasCv ? 'certificate' : 'cv',
+        document_type: getRecommendedDocTypeForTrack(user?.primary_track || 'clinician_midwife', hasCv),
         title: '',
         file: null,
     });
@@ -65,6 +66,8 @@ export default function ReviewerOverview({
         bio: user?.bio || '',
     });
 
+    const activeTrackMeta = SPECIALIST_TRACKS.find((t) => t.id === submitForm.data.primary_track);
+
     const handleUploadDoc = (e) => {
         e.preventDefault();
         if (!docForm.data.file) return;
@@ -73,7 +76,7 @@ export default function ReviewerOverview({
             preserveScroll: true,
             onSuccess: () => {
                 docForm.reset('title', 'file');
-                docForm.setData('document_type', 'certificate');
+                docForm.setData('document_type', getRecommendedDocTypeForTrack(submitForm.data.primary_track, true));
             },
         });
     };
@@ -198,6 +201,11 @@ export default function ReviewerOverview({
                             <p className="text-[11px] text-[#7A6F8A] mt-0.5">
                                 Stored privately — only visible to you and Mwezi Admins for role verification.
                             </p>
+                            {activeTrackMeta?.suggestedDocs && (
+                                <p className="text-[11px] font-semibold text-[#7C3AED] bg-purple-50/80 rounded-xl px-3 py-1.5 mt-2">
+                                    Recommended for {activeTrackMeta.label}: {activeTrackMeta.suggestedDocs}
+                                </p>
+                            )}
                         </div>
 
                         {/* Upload Document Form */}
@@ -229,6 +237,9 @@ export default function ReviewerOverview({
                                 onChange={(e) => docForm.setData('file', e.target.files?.[0] || null)}
                                 className="w-full text-[11px] text-[#5E546B] file:mr-2.5 file:py-1.5 file:px-3 file:rounded-full file:border-0 file:text-[11px] file:font-bold file:bg-purple-50 file:text-[#7C3AED]"
                             />
+                            {docForm.errors.file && (
+                                <p className="text-[11px] text-rose-600 font-medium">{docForm.errors.file}</p>
+                            )}
                             <button
                                 type="submit"
                                 disabled={docForm.processing || !docForm.data.file}
