@@ -209,11 +209,17 @@ export default function MobileAppLayout({
         }
 
         if (isReviewer) {
+            const perms = auth?.tierPolicy?.portal_permissions || [];
+            const canReview = perms.includes('review_approve_content');
+            const canCare = perms.includes('manage_clinical_care');
+            const canStudio = perms.includes('create_courses') || perms.includes('manage_luna_knowledge');
+
             return [
                 { name: 'Home', href: '/portal/reviewer', icon: Home, match: '/portal/reviewer', exact: true },
-                { name: 'Review', href: '/portal/reviewer/queue', icon: ShieldCheck, match: '/portal/reviewer/queue' },
-                { name: 'Care', href: '/portal/reviewer/care', icon: Stethoscope, match: '/portal/reviewer/care' },
-                { name: 'E-Studio', href: '/portal/reviewer/estudio', icon: Sparkles, match: '/portal/reviewer/estudio' },
+                ...(canReview ? [{ name: 'Review', href: '/portal/reviewer/queue', icon: ShieldCheck, match: '/portal/reviewer/queue' }] : []),
+                ...(canCare ? [{ name: 'Care', href: '/portal/reviewer/care', icon: Stethoscope, match: '/portal/reviewer/care' }] : []),
+                ...(canStudio ? [{ name: 'E-Studio', href: '/portal/reviewer/estudio', icon: Sparkles, match: '/portal/reviewer/estudio' }] : []),
+                ...(!canReview && !canCare && !canStudio ? [{ name: 'Learn', href: '/learn', icon: BookOpen, match: '/learn' }] : []),
                 { name: 'Profile', href: '/profile', icon: Settings, match: '/profile' },
             ];
         }
@@ -253,22 +259,25 @@ export default function MobileAppLayout({
 
     const getDrawerNavItems = () => {
         if (isPartner) {
+            const partnerPerms = auth?.tierPolicy?.portal_permissions || [];
             return [
                 { name: 'Home · Hub Overview', href: '/portal/partner', icon: Home, exact: true },
                 { name: 'Supplies & Drop-Offs', href: '/portal/partner/supplies', icon: Heart },
                 { name: 'Stock & Product Catalog', href: '/portal/partner/stock', icon: CheckCircle2 },
                 { name: 'Hub Details, MOUs & Exports', href: '/portal/partner/hub', icon: Building },
+                ...(partnerPerms.includes('create_courses') ? [{ name: 'E-Studio · Course Creator', href: '/educator', icon: Sparkles }] : []),
                 { name: t('drawer_map', 'Support Orgs Map'), href: '/support/map', icon: MapPin },
                 { name: t('drawer_profile', 'Profile & Privacy Settings'), href: '/profile', icon: Settings },
             ];
         }
 
         if (isReviewer) {
+            const perms = auth?.tierPolicy?.portal_permissions || [];
             return [
-                { name: 'Home · Clinical Overview', href: '/portal/reviewer', icon: Home, exact: true },
-                { name: 'Medical Review Queue', href: '/portal/reviewer/queue', icon: ShieldCheck },
-                { name: 'Clinical Care & Referrals', href: '/portal/reviewer/care', icon: Stethoscope },
-                { name: 'Clinical E-Studio & Luna AI', href: '/portal/reviewer/estudio', icon: Sparkles },
+                { name: 'Home · Specialist Overview', href: '/portal/reviewer', icon: Home, exact: true },
+                ...(perms.includes('review_approve_content') ? [{ name: 'Medical Review Queue', href: '/portal/reviewer/queue', icon: ShieldCheck }] : []),
+                ...(perms.includes('manage_clinical_care') ? [{ name: 'Clinical Care & Referrals', href: '/portal/reviewer/care', icon: Stethoscope }] : []),
+                ...((perms.includes('create_courses') || perms.includes('manage_luna_knowledge')) ? [{ name: 'E-Studio & Luna AI', href: '/portal/reviewer/estudio', icon: Sparkles }] : []),
                 { name: t('drawer_learn', 'Learn Hub & Guides'), href: '/learn', icon: BookOpen },
                 { name: t('drawer_myths', 'Busting Myths vs Facts'), href: '/learn/myths-facts', icon: CheckCircle2 },
                 { name: t('drawer_profile', 'Profile & Privacy Settings'), href: '/profile', icon: Settings },

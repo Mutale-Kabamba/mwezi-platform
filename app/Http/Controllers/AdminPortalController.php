@@ -36,7 +36,7 @@ class AdminPortalController extends Controller
     public function overview(Request $request): Response
     {
         $pendingHealthCount = User::where('role', 'health_reviewer')
-            ->where('hpcz_verification_status', '!=', 'verified')
+            ->where(fn ($q) => $q->whereNull('credential_verification_status')->orWhere('credential_verification_status', '!=', 'approved'))
             ->count();
         $pendingHubsCount = CommunityServiceHub::where('verification_status', 'pending')->count();
         $pendingCoursesCount = EducationalResource::where('review_status', 'pending_medical_review')->count();
@@ -262,14 +262,19 @@ class AdminPortalController extends Controller
     public function review(Request $request): Response
     {
         $healthPersonnel = User::where('role', 'health_reviewer')
+            ->with(['documents:id,user_id,title,document_type,file_name,file_size,created_at'])
+            ->orderByRaw("CASE WHEN credential_verification_status = 'submitted' THEN 0 WHEN credential_verification_status = 'changes_requested' THEN 1 WHEN credential_verification_status = 'unsubmitted' THEN 2 WHEN credential_verification_status = 'approved' THEN 3 ELSE 4 END")
             ->latest()
             ->get([
-                'id', 'name', 'email', 'phone', 'clinical_specialty',
-                'hpcz_registration_number', 'hpcz_verification_status',
-                'hpcz_verified_at', 'province', 'district', 'created_at',
+                'id', 'name', 'email', 'phone', 'clinical_specialty', 'bio',
+                'primary_track', 'professional_tracks',
+                'hpcz_registration_number', 'hpcz_verification_status', 'hpcz_verified_at',
+                'credential_verification_status', 'credential_submitted_at',
+                'credential_reviewed_at', 'credential_review_notes',
+                'portal_permissions', 'province', 'district', 'created_at',
             ]);
 
-        $hubs = CommunityServiceHub::with('manager:id,name,email,phone')
+        $hubs = CommunityServiceHub::with('manager:id,name,email,phone,portal_permissions')
             ->orderByRaw("CASE WHEN verification_status = 'pending' THEN 0 ELSE 1 END")
             ->latest()
             ->get();
@@ -303,6 +308,92 @@ class AdminPortalController extends Controller
             'mythsCount' => $mythsCount,
             'estudioSummary' => session('estudio_summary'),
         ]);
+    }
+
+    /**
+     * Review a Specialist's CV & Credentials and assign granular tool permissions
+     */
+    public function reviewSpecialistCredentials(Request $request, User $user): RedirectResponse
+    {
+        $validated = $request->validate([
+            'decision' => 'required|in:approved,changes_requested,rejected',
+            'portal_permissions' => 'nullable|array|max:10',
+            'portal_permissions.*' => 'string|in:create_courses,review_approve_content,manage_clinical_care,manage_luna_knowledge,moderate_community,view_research_insights',
+            'review_notes' => 'nullable|string|max:1000',
+        ]);
+
+        $decision = $validated['decision'];
+        $permissions = $decision === 'approved'
+            ? array_values(array_unique($validated['portal_permissions'] ?? []))
+            : [];
+
+        $updates = [
+            'credential_verification_status' => $decision,
+            'credential_reviewed_at' => now(),
+            'credential_reviewed_by' => $request->user()->id,
+            'credential_review_notes' => $validated['review_notes'] ?? null,
+            'portal_permissions' => $permissions,
+        ];
+
+        if ($decision === 'approved') {
+            if (in_array('review_approve_content', $permissions, true) || $user->primary_track === 'clinician_midwife') {
+                $updates['hpcz_verification_status'] = 'verified';
+                $updates['hpcz_verified_at'] = now();
+            }
+            if (in_array('create_courses', $permissions, true)) {
+                $updates['educator_status'] = 'approved';
+                $updates['educator_approved_at'] = now();
+                $updates['educator_approved_by'] = $request->user()->id;
+            }
+        } elseif ($decision === 'rejected') {
+            $updates['hpcz_verification_status'] = 'rejected';
+        }
+
+        $user->update($updates);
+
+        $msg = match ($decision) {
+            'approved' => "Approved {$user->name} with " . count($permissions) . ' granted tool permission(s).',
+            'changes_requested' => "Requested updated documents from {$user->name}.",
+            default => "Declined specialist application for {$user->name}.",
+        };
+
+        return back()->with('success', $msg);
+    }
+
+    /**
+     * Grant or revoke E-Studio course creation permission for a Support Organization manager
+     */
+    public function updateHubManagerPermissions(Request $request, CommunityServiceHub $hub): RedirectResponse
+    {
+        $manager = $hub->manager;
+        if (!$manager) {
+            return back()->withErrors(['hub' => 'This hub does not have an assigned manager account yet.']);
+        }
+
+        $validated = $request->validate([
+            'allow_estudio' => 'required|boolean',
+        ]);
+
+        $perms = array_values(array_filter(
+            (array) ($manager->portal_permissions ?? []),
+            fn ($p) => $p !== 'create_courses'
+        ));
+
+        if ($validated['allow_estudio']) {
+            $perms[] = 'create_courses';
+        }
+
+        $manager->update([
+            'portal_permissions' => array_values(array_unique($perms)),
+            'educator_status' => $validated['allow_estudio'] ? 'approved' : ($manager->educator_status === 'approved' ? 'none' : $manager->educator_status),
+            'educator_approved_at' => $validated['allow_estudio'] ? now() : null,
+            'educator_approved_by' => $validated['allow_estudio'] ? $request->user()->id : null,
+        ]);
+
+        return back()->with('success', $validated['allow_estudio']
+            ? "Granted E-Studio Course Creation access to {$hub->organization_name}."
+            : "Revoked E-Studio access for {$hub->organization_name}."
+        );
     }
 
     /**

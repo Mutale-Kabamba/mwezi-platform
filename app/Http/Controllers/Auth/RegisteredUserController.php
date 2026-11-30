@@ -81,6 +81,9 @@ class RegisteredUserController extends Controller
             'address' => 'nullable|string|max:255',
             'google_maps_url' => 'nullable|string|max:500',
             'clinical_specialty' => 'nullable|string|max:100',
+            'primary_track' => 'nullable|string|in:clinician_midwife,educator,counselor,peer_coach,researcher,activist',
+            'professional_tracks' => 'nullable|array|max:6',
+            'professional_tracks.*' => 'string|in:clinician_midwife,educator,counselor,peer_coach,researcher,activist',
             'hpcz_registration_number' => 'nullable|string|max:50',
             'review_locales' => 'nullable|array',
             'donor_default_anonymous' => 'nullable|boolean',
@@ -139,6 +142,14 @@ class RegisteredUserController extends Controller
             'district' => $request->district ?: null,
             'pin_code_hash' => $request->filled('pin_code') ? Hash::make($request->pin_code) : null,
             'clinical_specialty' => $role === 'health_reviewer' ? ($request->clinical_specialty ?: null) : null,
+            'primary_track' => $role === 'health_reviewer' ? ($request->primary_track ?: 'clinician_midwife') : null,
+            'professional_tracks' => $role === 'health_reviewer'
+                ? array_values(array_unique(array_merge(
+                    [$request->primary_track ?: 'clinician_midwife'],
+                    (array) $request->input('professional_tracks', [])
+                )))
+                : null,
+            'credential_verification_status' => $role === 'health_reviewer' ? 'unsubmitted' : 'unsubmitted',
             'hpcz_registration_number' => $role === 'health_reviewer' ? ($request->hpcz_registration_number ?: null) : null,
             'review_locales' => $role === 'health_reviewer' ? ($request->review_locales ?: ['en']) : null,
             'donor_default_anonymous' => $role === 'donor_sponsor' ? (bool) $request->boolean('donor_default_anonymous') : false,

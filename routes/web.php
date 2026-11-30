@@ -194,9 +194,16 @@ Route::middleware(['auth'])->group(function () {
             Route::delete('/partner/resources/{resource}', [PortalController::class, 'destroyPartnerResource'])->name('partner.resources.destroy');
         });
 
-        // Healthcare Professionals (Clinicians / Midwives)
+        // Private credential document download (owner or admin only)
+        Route::get('/credentials/documents/{document}', [ReviewerPortalController::class, 'downloadCredentialDocument'])
+            ->name('credentials.download');
+
+        // Healthcare Professionals & Specialists (Clinicians, Educators, Counselors, Peer Coaches, Researchers, Activists)
         Route::middleware(['role:health_reviewer,admin'])->group(function () {
             Route::get('/reviewer', [ReviewerPortalController::class, 'overview'])->name('reviewer');
+            Route::post('/reviewer/credentials/documents', [ReviewerPortalController::class, 'storeCredentialDocument'])->name('reviewer.credentials.documents.store');
+            Route::delete('/reviewer/credentials/documents/{document}', [ReviewerPortalController::class, 'destroyCredentialDocument'])->name('reviewer.credentials.documents.destroy');
+            Route::post('/reviewer/credentials/submit', [ReviewerPortalController::class, 'submitCredentials'])->name('reviewer.credentials.submit');
             Route::get('/reviewer/queue', [ReviewerPortalController::class, 'queue'])->name('reviewer.queue');
             Route::get('/reviewer/care', [ReviewerPortalController::class, 'care'])->name('reviewer.care');
             Route::get('/reviewer/estudio', [ReviewerPortalController::class, 'estudio'])->name('reviewer.estudio');
@@ -241,6 +248,8 @@ Route::middleware(['auth'])->group(function () {
             Route::delete('/admin/communications/{communication}', [AdminPortalController::class, 'destroyCommunication'])->name('admin.communications.destroy');
 
             Route::get('/admin/review', [AdminPortalController::class, 'review'])->name('admin.review');
+            Route::post('/admin/specialists/{user}/review', [AdminPortalController::class, 'reviewSpecialistCredentials'])->name('admin.specialists.review');
+            Route::post('/admin/hubs/{hub}/permissions', [AdminPortalController::class, 'updateHubManagerPermissions'])->name('admin.hubs.permissions');
             Route::post('/admin/learning/upload', [AdminPortalController::class, 'uploadLearningContent'])->name('admin.learning.upload');
             Route::post('/admin/e-studio/create', [AdminPortalController::class, 'storeEStudioItem'])->name('admin.estudio.create');
             Route::post('/admin/e-studio/smart-upload', [AdminPortalController::class, 'smartUploadEStudio'])->name('admin.estudio.smart-upload');

@@ -3,6 +3,14 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import MobileAppLayout from '@/Layouts/MobileAppLayout';
 import EStudioPanel from '@/Components/EStudioPanel';
 import {
+    PORTAL_PERMISSIONS,
+    ADMIN_PERMISSION_PRESETS,
+    getTrackLabel,
+    getDocTypeLabel,
+    getPermissionLabel,
+} from '@/constants/specialistAccess';
+import { getPartnerRoleLabel } from '@/constants/partnerRoles';
+import {
     Stethoscope,
     Building2,
     BookOpen,
@@ -10,6 +18,10 @@ import {
     CheckCircle2,
     MapPin,
     ExternalLink,
+    Download,
+    FileText,
+    ShieldCheck,
+    SlidersHorizontal,
 } from 'lucide-react';
 
 export default function AdminReview({
@@ -24,9 +36,59 @@ export default function AdminReview({
 }) {
     const { flash } = usePage().props;
     const [activeTab, setActiveTab] = useState(estudioSummary ? 'estudio' : 'health');
+    const [editingSpecialistId, setEditingSpecialistId] = useState(null);
+    const [draftPerms, setDraftPerms] = useState({});
+    const [draftNotes, setDraftNotes] = useState({});
 
-    const handleHpczVerify = (userId, status) => {
-        router.post(route('portal.admin.users.verify-hpcz', userId), { status }, { preserveScroll: true });
+    const getPermsFor = (rev) => {
+        if (draftPerms[rev.id] !== undefined) return draftPerms[rev.id];
+        if (Array.isArray(rev.portal_permissions) && rev.portal_permissions.length > 0) {
+            return rev.portal_permissions;
+        }
+        // Smart default based on their primary track
+        const presetMap = {
+            clinician_midwife: 'clinician',
+            educator: 'educator',
+            counselor: 'counselor',
+            peer_coach: 'counselor',
+            researcher: 'researcher',
+            activist: 'activist',
+        };
+        const presetId = presetMap[rev.primary_track] || 'clinician';
+        return ADMIN_PERMISSION_PRESETS.find((p) => p.id === presetId)?.permissions || [];
+    };
+
+    const toggleSpecialistPerm = (rev, permId) => {
+        const cur = getPermsFor(rev);
+        const next = cur.includes(permId) ? cur.filter((p) => p !== permId) : [...cur, permId];
+        setDraftPerms((prev) => ({ ...prev, [rev.id]: next }));
+    };
+
+    const applyPreset = (revId, perms) => {
+        setDraftPerms((prev) => ({ ...prev, [revId]: [...perms] }));
+    };
+
+    const handleSpecialistDecision = (rev, decision) => {
+        router.post(
+            route('portal.admin.specialists.review', rev.id),
+            {
+                decision,
+                portal_permissions: decision === 'approved' ? getPermsFor(rev) : [],
+                review_notes: draftNotes[rev.id] ?? rev.credential_review_notes ?? '',
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => setEditingSpecialistId(null),
+            }
+        );
+    };
+
+    const handleToggleHubEStudio = (hub, allow) => {
+        router.post(
+            route('portal.admin.hubs.permissions', hub.id),
+            { allow_estudio: allow },
+            { preserveScroll: true }
+        );
     };
 
     const handleHubStatus = (hubId, verification_status) => {
@@ -60,7 +122,7 @@ export default function AdminReview({
                 {/* 4-Tab Switcher (Health | Hubs | Learn | E-Studio) */}
                 <div className="grid grid-cols-4 gap-1 p-1 bg-white/80 backdrop-blur-xl rounded-2xl border border-white shadow-2xs">
                     {[
-                        { id: 'health', label: 'Health', icon: Stethoscope },
+                        { id: 'health', label: 'Specialists', icon: Stethoscope },
                         { id: 'hubs', label: 'Hubs', icon: Building2 },
                         { id: 'content', label: 'Learn', icon: BookOpen },
                         { id: 'estudio', label: 'E-Studio', icon: Sparkles },
@@ -83,56 +145,212 @@ export default function AdminReview({
                     })}
                 </div>
 
-                {/* TAB 1: HEALTH PERSONNEL */}
+                {/* TAB 1: SPECIALISTS (CV, CREDENTIALS & GRANULAR ACCESS CONTROL) */}
                 {activeTab === 'health' && (
-                    <div className="space-y-2.5">
+                    <div className="space-y-3">
                         {healthPersonnel.length === 0 ? (
                             <div className="bg-white/85 rounded-3xl p-6 text-center text-xs text-[#8A7F99] border border-white">
-                                No health personnel registered yet.
+                                No specialists registered yet.
                             </div>
                         ) : (
-                            healthPersonnel.map((rev) => (
-                                <div key={rev.id} className="bg-white/85 backdrop-blur-xl rounded-[22px] p-4 border border-white shadow-2xs space-y-2.5">
-                                    <div className="flex items-start justify-between gap-2">
-                                        <div className="min-w-0">
-                                            <p className="text-sm font-bold text-[#2D2638] truncate">{rev.name}</p>
-                                            <p className="text-[11px] text-[#7A6F8A] truncate">
-                                                {rev.clinical_specialty || 'Clinician'} · HPCZ: {rev.hpcz_registration_number || 'N/A'}
-                                            </p>
-                                            <p className="text-[10.5px] text-[#8A7F99] truncate">{rev.email || rev.phone}</p>
+                            healthPersonnel.map((rev) => {
+                                const credStatus = rev.credential_verification_status || 'unsubmitted';
+                                const isExpanded = editingSpecialistId === rev.id || credStatus === 'submitted';
+                                const selectedPerms = getPermsFor(rev);
+                                const docs = rev.documents || [];
+                                const tracks = Array.isArray(rev.professional_tracks) && rev.professional_tracks.length > 0
+                                    ? rev.professional_tracks
+                                    : [rev.primary_track || 'clinician_midwife'];
+
+                                return (
+                                    <div key={rev.id} className="bg-white/85 backdrop-blur-xl rounded-[22px] p-4 border border-white shadow-2xs space-y-3">
+                                        <div className="flex items-start justify-between gap-2">
+                                            <div className="min-w-0">
+                                                <p className="text-sm font-bold text-[#2D2638] truncate">{rev.name}</p>
+                                                <p className="text-[11px] text-[#7A6F8A] truncate">
+                                                    {rev.clinical_specialty || getTrackLabel(rev.primary_track || 'clinician_midwife')}
+                                                    {rev.hpcz_registration_number ? ` · HPCZ: ${rev.hpcz_registration_number}` : ''}
+                                                </p>
+                                                <p className="text-[10.5px] text-[#8A7F99] truncate">{rev.email || rev.phone}</p>
+                                            </div>
+                                            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase shrink-0 ${
+                                                credStatus === 'approved'
+                                                    ? 'bg-emerald-50 text-emerald-700'
+                                                    : credStatus === 'rejected' || credStatus === 'changes_requested'
+                                                        ? 'bg-rose-50 text-rose-700'
+                                                        : credStatus === 'submitted'
+                                                            ? 'bg-purple-100 text-[#7C3AED]'
+                                                            : 'bg-amber-50 text-amber-700'
+                                            }`}>
+                                                {credStatus.replace(/_/g, ' ')}
+                                            </span>
                                         </div>
-                                        <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase shrink-0 ${
-                                            rev.hpcz_verification_status === 'verified'
-                                                ? 'bg-emerald-50 text-emerald-700'
-                                                : rev.hpcz_verification_status === 'rejected'
-                                                    ? 'bg-rose-50 text-rose-700'
-                                                    : 'bg-amber-50 text-amber-700'
-                                        }`}>
-                                            {rev.hpcz_verification_status || 'pending'}
-                                        </span>
-                                    </div>
-                                    <div className="flex items-center space-x-2">
-                                        {rev.hpcz_verification_status !== 'verified' && (
-                                            <button
-                                                type="button"
-                                                onClick={() => handleHpczVerify(rev.id, 'verified')}
-                                                className="flex-1 py-2 rounded-xl bg-emerald-600 text-white text-[11px] font-bold"
-                                            >
-                                                Approve Health Personnel
-                                            </button>
+
+                                        {/* Tracks */}
+                                        <div className="flex flex-wrap gap-1.5">
+                                            {tracks.map((tr) => (
+                                                <span key={tr} className="px-2 py-0.5 rounded-full bg-slate-100 text-[#4A4158] text-[10px] font-semibold">
+                                                    {getTrackLabel(tr)}
+                                                </span>
+                                            ))}
+                                        </div>
+
+                                        {rev.bio && (
+                                            <p className="text-[11px] text-[#5E546B] bg-slate-50/80 rounded-xl px-3 py-2">
+                                                {rev.bio}
+                                            </p>
                                         )}
-                                        {rev.hpcz_verification_status !== 'rejected' && (
-                                            <button
-                                                type="button"
-                                                onClick={() => handleHpczVerify(rev.id, 'rejected')}
-                                                className="px-3.5 py-2 rounded-xl bg-rose-50 text-rose-700 text-[11px] font-bold"
-                                            >
-                                                Reject
-                                            </button>
+
+                                        {/* Private CV & Supporting Documents */}
+                                        <div className="space-y-1.5">
+                                            <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#7A6F8A] flex items-center gap-1">
+                                                <FileText className="w-3 h-3" />
+                                                <span>Submitted CV &amp; Documents ({docs.length})</span>
+                                            </p>
+                                            {docs.length === 0 ? (
+                                                <p className="text-[11px] text-[#8A7F99]">No CV or documents uploaded yet.</p>
+                                            ) : (
+                                                <div className="flex flex-wrap gap-1.5">
+                                                    {docs.map((doc) => (
+                                                        <a
+                                                            key={doc.id}
+                                                            href={route('portal.credentials.download', doc.id)}
+                                                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-purple-50 text-[#7C3AED] text-[11px] font-bold hover:bg-purple-100 transition"
+                                                        >
+                                                            <Download className="w-3 h-3 shrink-0" />
+                                                            <span className="truncate max-w-[180px]">
+                                                                {getDocTypeLabel(doc.document_type).split(' (')[0]}: {doc.title}
+                                                            </span>
+                                                        </a>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        {/* Currently Granted Permissions Summary (when collapsed) */}
+                                        {!isExpanded && (
+                                            <div className="flex items-center justify-between gap-2 pt-1">
+                                                <div className="flex flex-wrap gap-1 min-w-0">
+                                                    {(rev.portal_permissions || []).length === 0 ? (
+                                                        <span className="text-[10.5px] text-[#8A7F99]">No tool permissions granted</span>
+                                                    ) : (
+                                                        (rev.portal_permissions || []).map((p) => (
+                                                            <span key={p} className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">
+                                                                {getPermissionLabel(p)}
+                                                            </span>
+                                                        ))
+                                                    )}
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setEditingSpecialistId(rev.id)}
+                                                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-purple-50 text-[#7C3AED] text-[11px] font-bold shrink-0"
+                                                >
+                                                    <SlidersHorizontal className="w-3 h-3" />
+                                                    <span>Manage Access</span>
+                                                </button>
+                                            </div>
+                                        )}
+
+                                        {/* Expandable Access Control & Review Panel */}
+                                        {isExpanded && (
+                                            <div className="pt-2.5 border-t border-slate-100 space-y-3">
+                                                {/* 1-Click Presets */}
+                                                <div className="space-y-1.5">
+                                                    <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#7C3AED]">
+                                                        1-Click Role Presets
+                                                    </p>
+                                                    <div className="flex flex-wrap gap-1.5">
+                                                        {ADMIN_PERMISSION_PRESETS.map((preset) => (
+                                                            <button
+                                                                key={preset.id}
+                                                                type="button"
+                                                                onClick={() => applyPreset(rev.id, preset.permissions)}
+                                                                className="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-purple-50 hover:text-[#7C3AED] text-[10.5px] font-bold text-[#4A4158] transition"
+                                                            >
+                                                                {preset.label}
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                </div>
+
+                                                {/* Granular Permission Checkboxes */}
+                                                <div className="space-y-1.5">
+                                                    <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#7A6F8A]">
+                                                        Granted Management Tools ({selectedPerms.length})
+                                                    </p>
+                                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                                        {PORTAL_PERMISSIONS.map((perm) => {
+                                                            const checked = selectedPerms.includes(perm.id);
+                                                            return (
+                                                                <button
+                                                                    key={perm.id}
+                                                                    type="button"
+                                                                    onClick={() => toggleSpecialistPerm(rev, perm.id)}
+                                                                    className={`text-left p-2.5 rounded-xl border transition ${
+                                                                        checked
+                                                                            ? 'bg-purple-50/90 border-[#7C3AED]'
+                                                                            : 'bg-white border-slate-200'
+                                                                    }`}
+                                                                >
+                                                                    <p className={`text-[11px] font-bold ${checked ? 'text-[#7C3AED]' : 'text-[#2D2638]'}`}>
+                                                                        {checked ? '✓ ' : ''}{perm.label}
+                                                                    </p>
+                                                                    <p className="text-[10px] text-[#7A6F8A] mt-0.5 leading-snug">
+                                                                        {perm.shortDesc}
+                                                                    </p>
+                                                                </button>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                </div>
+
+                                                <input
+                                                    type="text"
+                                                    value={draftNotes[rev.id] ?? rev.credential_review_notes ?? ''}
+                                                    onChange={(e) => setDraftNotes((prev) => ({ ...prev, [rev.id]: e.target.value }))}
+                                                    placeholder="Admin feedback note (optional, or explain missing docs)..."
+                                                    className="w-full min-w-0 px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
+                                                />
+
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleSpecialistDecision(rev, 'approved')}
+                                                        className="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 text-white text-[11px] font-bold inline-flex items-center justify-center gap-1"
+                                                    >
+                                                        <ShieldCheck className="w-3.5 h-3.5" />
+                                                        <span>{credStatus === 'approved' ? 'Save Permissions' : 'Approve & Grant Access'}</span>
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleSpecialistDecision(rev, 'changes_requested')}
+                                                        className="px-3 py-2.5 rounded-xl bg-amber-50 text-amber-800 text-[11px] font-bold"
+                                                    >
+                                                        Request Docs
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleSpecialistDecision(rev, 'rejected')}
+                                                        className="px-3 py-2.5 rounded-xl bg-rose-50 text-rose-700 text-[11px] font-bold"
+                                                    >
+                                                        Decline
+                                                    </button>
+                                                    {credStatus !== 'submitted' && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setEditingSpecialistId(null)}
+                                                            className="px-2.5 py-2.5 rounded-xl text-[11px] font-bold text-[#7A6F8A]"
+                                                        >
+                                                            Close
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </div>
                                         )}
                                     </div>
-                                </div>
-                            ))
+                                );
+                            })
                         )}
                     </div>
                 )}
@@ -179,7 +397,21 @@ export default function AdminReview({
                                             <ExternalLink className="w-3 h-3" />
                                         </a>
                                     )}
-                                    <div className="flex items-center space-x-2">
+                                    {(hub.primary_role || (Array.isArray(hub.core_services) && hub.core_services.length > 0)) && (
+                                        <div className="flex flex-wrap gap-1.5">
+                                            {hub.primary_role && (
+                                                <span className="px-2 py-0.5 rounded-full bg-purple-50 text-[#7C3AED] text-[10px] font-bold">
+                                                    {getPartnerRoleLabel(hub.primary_role) || hub.primary_role}
+                                                </span>
+                                            )}
+                                            {(hub.core_services || []).slice(0, 3).map((srv) => (
+                                                <span key={srv} className="px-2 py-0.5 rounded-full bg-slate-100 text-[#4A4158] text-[10px] font-semibold">
+                                                    {srv}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    )}
+                                    <div className="flex flex-wrap items-center gap-2">
                                         {hub.verification_status !== 'verified' && (
                                             <button
                                                 type="button"
@@ -187,6 +419,26 @@ export default function AdminReview({
                                                 className="flex-1 py-2 rounded-xl bg-emerald-600 text-white text-[11px] font-bold"
                                             >
                                                 Approve Organization
+                                            </button>
+                                        )}
+                                        {hub.verification_status === 'verified' && hub.manager && (
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    handleToggleHubEStudio(
+                                                        hub,
+                                                        !(hub.manager.portal_permissions || []).includes('create_courses')
+                                                    )
+                                                }
+                                                className={`flex-1 py-2 px-3 rounded-xl text-[11px] font-bold ${
+                                                    (hub.manager.portal_permissions || []).includes('create_courses')
+                                                        ? 'bg-purple-100 text-[#7C3AED]'
+                                                        : 'bg-slate-100 text-[#4A4158]'
+                                                }`}
+                                            >
+                                                {(hub.manager.portal_permissions || []).includes('create_courses')
+                                                    ? '✓ E-Studio Enabled (Revoke)'
+                                                    : 'Grant E-Studio Access'}
                                             </button>
                                         )}
                                         {hub.verification_status !== 'suspended' && (
