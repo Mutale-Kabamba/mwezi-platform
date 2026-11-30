@@ -1,13 +1,11 @@
 import React, { useState } from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { useTranslation } from '@/i18n/LanguageContext';
-import { LunaFloralBackdrop } from '@/Components/LunaSideDrawer';
+import { LunaFloralBackdrop, MweziMoonIcon } from '@/Components/LunaSideDrawer';
 import {
-    ChevronLeft,
     Eye,
     EyeOff,
     Globe,
-    Moon,
     ArrowRight,
     CheckCircle2,
 } from 'lucide-react';
@@ -31,7 +29,7 @@ export default function Login({ status, canResetPassword }) {
     };
 
     return (
-        <div className="relative min-h-app-screen w-full overflow-hidden bg-[#F8EAE6] flex items-center justify-center p-0 xl:p-6 font-sans selection:bg-purple-200/60 selection:text-[#2D2638]">
+        <div className="fixed inset-0 xl:relative min-h-app-screen h-app-screen w-full overflow-hidden bg-[#F8EAE6] flex items-center justify-center p-0 xl:p-6 font-sans selection:bg-purple-200/60 selection:text-[#2D2638]">
             <Head title="Sign In - Mwezi" />
 
             {/* Ambient Soft Pastel Mesh Background */}
@@ -42,89 +40,77 @@ export default function Login({ status, canResetPassword }) {
                 <div className="absolute bottom-10 right-10 h-[300px] w-[300px] rounded-full bg-[#E5D4FC] opacity-70 blur-3xl" />
             </div>
 
-            {/* Minimal Frosted Glass Shell (Full-view on all phones & tablets, centered frame on desktop) */}
-            <div className="relative z-10 w-full xl:max-w-[440px] min-h-app-screen xl:min-h-[720px] xl:max-h-[92dvh] rounded-none xl:rounded-[36px] bg-white/45 backdrop-blur-2xl border-0 xl:border xl:border-white/80 shadow-none xl:shadow-[0_24px_60px_-15px_rgba(92,71,112,0.16)] px-6 sm:px-8 safe-top safe-bottom xl:py-7 flex flex-col justify-between overflow-hidden">
+            {/* Full-Screen Frosted Glass Shell matching Splash Page Layout */}
+            <div className="relative z-10 w-full h-full xl:h-auto xl:max-w-[440px] xl:min-h-[720px] xl:max-h-[92dvh] rounded-none xl:rounded-[36px] bg-white/50 backdrop-blur-2xl border-0 xl:border xl:border-white/80 shadow-none xl:shadow-[0_24px_60px_-15px_rgba(92,71,112,0.16)] px-6 sm:px-8 safe-top safe-bottom xl:py-7 flex flex-col justify-between overflow-y-auto">
                 <LunaFloralBackdrop />
 
-                {/* Top Utility Bar */}
-                <div className="flex items-center justify-between text-xs">
+                {/* Top Bar: Logo (Top Left) + Language Selector Only (Top Right) */}
+                <div className="relative z-20 flex items-center justify-between">
                     <Link
                         href="/"
-                        className="p-2 -ml-2 rounded-full text-[#5E546B] hover:text-[#2D2638] hover:bg-white/60 transition active:scale-95"
-                        aria-label="Back"
+                        className="inline-flex items-center space-x-2 text-[#2D2638]"
                     >
-                        <ChevronLeft className="w-5 h-5" />
+                        <div className="w-8 h-8 rounded-full bg-white/85 border border-white flex items-center justify-center shadow-2xs">
+                            <MweziMoonIcon className="w-5 h-5" />
+                        </div>
+                        <span className="text-base font-bold tracking-tight">
+                            {t('app_title', 'Mwezi')}
+                        </span>
                     </Link>
 
-                    <div className="flex items-center space-x-2">
-                        {/* Language Switcher */}
-                        <div className="relative">
-                            <button
-                                type="button"
-                                onClick={() => setShowLangMenu(!showLangMenu)}
-                                className="inline-flex items-center space-x-1.5 rounded-full bg-white/55 hover:bg-white/80 border border-white/80 px-2.5 py-1 text-[11px] font-semibold text-[#3C334B] transition"
-                                title="Choose Language"
-                            >
-                                <Globe className="w-3 h-3 text-[#6E637C]" />
-                                <span className="uppercase">{locale}</span>
-                            </button>
+                    <div className="relative">
+                        <button
+                            type="button"
+                            onClick={() => setShowLangMenu((prev) => !prev)}
+                            className="inline-flex items-center space-x-1.5 rounded-full bg-white/65 hover:bg-white/90 border border-white px-3 py-1.5 text-[11px] font-semibold text-[#3C334B] transition"
+                            title="Choose Language"
+                        >
+                            <Globe className="w-3.5 h-3.5 text-[#6E637C]" />
+                            <span className="uppercase">{locale}</span>
+                        </button>
 
-                            {showLangMenu && (
-                                <>
-                                    <div className="fixed inset-0 z-40 bg-transparent" onClick={() => setShowLangMenu(false)} />
-                                    <div className="absolute right-0 top-full mt-2 w-44 rounded-2xl bg-white/95 backdrop-blur-xl shadow-xl border border-white py-1.5 z-50 text-[#2D2638]">
-                                        {languages.map((lang) => (
-                                            <button
-                                                key={lang.code}
-                                                type="button"
-                                                onClick={() => {
-                                                    setLocale(lang.code);
-                                                    setShowLangMenu(false);
-                                                }}
-                                                className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between transition ${locale === lang.code
+                        {showLangMenu && (
+                            <>
+                                <div
+                                    className="fixed inset-0 z-40 bg-transparent"
+                                    onClick={() => setShowLangMenu(false)}
+                                />
+                                <div className="absolute right-0 top-full mt-2 w-44 rounded-2xl bg-white/95 backdrop-blur-xl shadow-xl border border-white py-1.5 z-50 text-[#2D2638]">
+                                    <div className="px-3 py-1 text-[10px] font-bold uppercase text-[#8A7F99] tracking-wider border-b border-slate-100">
+                                        {t('select_language', 'Select Language')}
+                                    </div>
+                                    {languages.map((lang) => (
+                                        <button
+                                            key={lang.code}
+                                            type="button"
+                                            onClick={() => {
+                                                setLocale(lang.code);
+                                                setShowLangMenu(false);
+                                            }}
+                                            className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between transition ${
+                                                locale === lang.code
                                                     ? 'bg-purple-50 text-[#2D2638] font-bold'
                                                     : 'text-[#5E546B] hover:bg-slate-50/80'
-                                                    }`}
-                                            >
-                                                <div className="flex items-center space-x-2">
-                                                    <span>{lang.flag}</span>
-                                                    <span>{lang.localName}</span>
-                                                </div>
-                                                {locale === lang.code && (
-                                                    <CheckCircle2 className="w-3.5 h-3.5 text-purple-600" />
-                                                )}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </>
-                            )}
-                        </div>
-
-                        <Link
-                            href="/register"
-                            className="rounded-full bg-white/60 hover:bg-white/85 border border-white/85 px-3 py-1 text-[11px] font-semibold text-[#2D2638] transition active:scale-95"
-                        >
-                            {t('auth_sign_up', 'Sign up')}
-                        </Link>
+                                            }`}
+                                        >
+                                            <div className="flex items-center space-x-2">
+                                                <span>{lang.flag}</span>
+                                                <span>{lang.localName}</span>
+                                            </div>
+                                            {locale === lang.code && (
+                                                <CheckCircle2 className="w-3.5 h-3.5 text-[#7C3AED]" />
+                                            )}
+                                        </button>
+                                    ))}
+                                </div>
+                            </>
+                        )}
                     </div>
-                </div>
-
-                {/* Centered Minimal Brand Header */}
-                <div className="text-center pt-2">
-                    <div className="inline-flex items-center space-x-2 text-[#2D2638]">
-                        <div className="w-7 h-7 rounded-full bg-white/75 border border-white flex items-center justify-center shadow-xs">
-                            <Moon className="w-4 h-4 text-[#3D334D]" strokeWidth={2.2} />
-                        </div>
-                        <span className="text-lg font-bold tracking-tight">Mwezi</span>
-                    </div>
-                    <p className="text-[11px] font-medium text-[#6E637C] mt-1">
-                        {t('app_subtitle', 'Menstrual Health & Dignity')}
-                    </p>
                 </div>
 
                 {/* Main Login Form */}
-                <div className="my-auto py-4 space-y-5">
-                    <div className="text-center space-y-1">
+                <div className="relative z-10 my-auto py-6 space-y-5">
+                    <div className="text-center space-y-1.5">
                         <h1 className="text-[28px] font-bold tracking-tight text-[#2D2638] leading-tight">
                             {t('auth_login_title', 'Welcome Back')}
                         </h1>
@@ -134,19 +120,27 @@ export default function Login({ status, canResetPassword }) {
                     </div>
 
                     {status && (
-                        <div className="text-xs font-semibold text-emerald-800 bg-emerald-50/85 p-3 rounded-2xl border border-emerald-200/80 text-center">
+                        <div className="text-xs font-semibold text-emerald-800 bg-emerald-50/90 p-3 rounded-2xl border border-emerald-200 text-center">
                             {status}
                         </div>
                     )}
 
-                    <form onSubmit={submit} className="space-y-3.5">
+                    <form onSubmit={submit} className="space-y-4">
                         <div>
+                            <label
+                                htmlFor="login-identifier"
+                                className="block text-xs font-bold text-[#3C334B] mb-1.5 pl-1"
+                            >
+                                {t('auth_identifier_label', 'Email or Phone Number')}
+                            </label>
                             <input
+                                id="login-identifier"
                                 type="text"
+                                autoComplete="username"
                                 value={data.email}
                                 onChange={(e) => setData('email', e.target.value)}
                                 placeholder={t('auth_identifier_placeholder', 'Email address or Phone')}
-                                className="w-full px-4 py-3.5 rounded-2xl bg-white/70 border border-white/90 text-sm text-[#2D2638] placeholder:text-[#8A7F99] placeholder:text-xs focus:outline-none focus:bg-white focus:border-[#9B7BB8] focus:ring-2 focus:ring-purple-200/60 transition shadow-2xs"
+                                className="w-full px-4 py-3.5 rounded-2xl bg-white/95 border border-[#D4C6E6] text-sm text-[#2D2638] placeholder:text-[#8A7F99] placeholder:text-xs focus:outline-none focus:bg-white focus:border-[#7C3AED] focus:ring-2 focus:ring-purple-200/70 transition shadow-xs"
                                 required
                             />
                             {errors.email && (
@@ -155,13 +149,31 @@ export default function Login({ status, canResetPassword }) {
                         </div>
 
                         <div>
+                            <div className="flex items-center justify-between mb-1.5 px-1">
+                                <label
+                                    htmlFor="login-password"
+                                    className="block text-xs font-bold text-[#3C334B]"
+                                >
+                                    {t('auth_password', 'Password')}
+                                </label>
+                                {canResetPassword && (
+                                    <Link
+                                        href={route('password.request')}
+                                        className="text-[11px] text-[#7C3AED] hover:underline transition font-semibold"
+                                    >
+                                        {t('auth_forgot_password', 'Forgot password?')}
+                                    </Link>
+                                )}
+                            </div>
                             <div className="relative flex items-center">
                                 <input
+                                    id="login-password"
                                     type={showPassword ? 'text' : 'password'}
+                                    autoComplete="current-password"
                                     value={data.password}
                                     onChange={(e) => setData('password', e.target.value)}
-                                    placeholder={t('auth_password', 'Password')}
-                                    className="w-full px-4 py-3.5 pr-11 rounded-2xl bg-white/70 border border-white/90 text-sm text-[#2D2638] placeholder:text-[#8A7F99] placeholder:text-xs focus:outline-none focus:bg-white focus:border-[#9B7BB8] focus:ring-2 focus:ring-purple-200/60 transition shadow-2xs"
+                                    placeholder={t('auth_password_placeholder', 'Enter your password')}
+                                    className="w-full px-4 py-3.5 pr-11 rounded-2xl bg-white/95 border border-[#D4C6E6] text-sm text-[#2D2638] placeholder:text-[#8A7F99] placeholder:text-xs focus:outline-none focus:bg-white focus:border-[#7C3AED] focus:ring-2 focus:ring-purple-200/70 transition shadow-xs"
                                     required
                                 />
                                 <button
@@ -177,27 +189,16 @@ export default function Login({ status, canResetPassword }) {
                             {errors.password && (
                                 <p className="text-[11px] text-rose-600 mt-1.5 pl-1 font-medium">{errors.password}</p>
                             )}
-
-                            {canResetPassword && (
-                                <div className="text-right mt-2">
-                                    <Link
-                                        href={route('password.request')}
-                                        className="text-[11px] text-[#6E637C] hover:text-[#2D2638] transition font-medium"
-                                    >
-                                        {t('auth_forgot_password', 'Forgot password?')}
-                                    </Link>
-                                </div>
-                            )}
                         </div>
 
                         <div className="pt-1">
                             <button
                                 type="submit"
                                 disabled={processing}
-                                className="w-full rounded-full bg-white/80 hover:bg-white border border-white/95 shadow-[0_10px_28px_-8px_rgba(92,71,112,0.18)] px-6 py-3.5 flex items-center justify-between text-[#2D2638] font-semibold text-sm transition active:scale-[0.99] disabled:opacity-60"
+                                className="w-full rounded-full bg-[#2D2638] hover:bg-[#3B314A] text-white shadow-[0_12px_28px_-8px_rgba(45,38,56,0.35)] px-6 py-3.5 flex items-center justify-between font-semibold text-sm transition active:scale-[0.99] disabled:opacity-60"
                             >
                                 <span>{processing ? t('loading', 'Logging in...') : t('auth_log_in', 'Log in')}</span>
-                                <ArrowRight className="w-4 h-4 text-[#2D2638]" />
+                                <ArrowRight className="w-4 h-4 text-white" />
                             </button>
                         </div>
 
@@ -214,7 +215,7 @@ export default function Login({ status, canResetPassword }) {
                 </div>
 
                 {/* Bottom Safe Spacer */}
-                <div className="pt-2 text-center">
+                <div className="relative z-10 pt-2 text-center">
                     <div className="flex items-center justify-center flex-wrap gap-x-2 text-[10.5px] font-medium text-[#7A6F8A]">
                         <Link href="/terms" className="hover:text-[#2D2638] transition">T&amp;Cs</Link>
                         <span className="opacity-50">·</span>
