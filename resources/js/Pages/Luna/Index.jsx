@@ -166,18 +166,18 @@ export default function LunaIndex({
                         )}
                     </button>
 
-                    <div className="px-3.5 py-1.5 rounded-full bg-white/85 border border-white text-sm font-semibold text-[#2D2638] flex items-center space-x-1.5 shadow-2xs">
+                    <div className="px-4 py-1.5 rounded-full bg-white/85 border border-white text-sm font-semibold text-[#2D2638] flex items-center shadow-2xs">
                         <span>Luna AI</span>
-                        <span className="text-xs font-medium text-[#7A6F8A]">Mwezi</span>
                     </div>
 
                     <button
                         type="button"
-                        onClick={() => handleStartNewChat('')}
+                        onClick={() => router.visit('/dashboard')}
                         className="w-10 h-10 rounded-full bg-white/95 hover:bg-white border border-white shadow-xs flex items-center justify-center text-[#3C334B] transition active:scale-95"
-                        title="New chat"
+                        title="Close Luna AI"
+                        aria-label="Close Luna AI and return home"
                     >
-                        <SquarePen className="w-5 h-5" />
+                        <X className="w-5 h-5" />
                     </button>
                 </div>
 
