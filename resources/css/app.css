@@ -128,8 +128,8 @@
 }
 
 /* Global translucent glass finish + subtle rose-purple gradient outline on cards (Light Mode) */
-html:not(.dark) main .bg-white,
-html:not(.dark) main [class*="bg-white/"]:not(input):not(select):not(textarea) {
+html:not(.dark) main .bg-white[class*="rounded-"],
+html:not(.dark) main [class*="bg-white/"][class*="rounded-"]:not(input):not(select):not(textarea) {
     background:
         linear-gradient(145deg, rgba(255, 255, 255, 0.80), rgba(255, 255, 255, 0.62)) padding-box,
         linear-gradient(135deg, rgba(244, 114, 182, 0.34), rgba(124, 58, 237, 0.28), rgba(255, 255, 255, 0.82)) border-box !important;
@@ -312,15 +312,31 @@ html.dark [class*="bg-gradient-to-br"][class*="from-[#FDF5F3]"] {
     background: linear-gradient(180deg, #14101D 0%, #1A1426 55%, #161120 100%) !important;
 }
 
-/* White & translucent frosted cards / modals / nav bars -> elevated glass dark plum with subtle gradient outline */
-html.dark .bg-white,
-html.dark [class*="bg-white/"],
+/* Smooth seamless top header & outer app shell in Dark Mode (no outer borderline) */
+html.dark header,
+html.dark .luna-solid-canvas {
+    background: #14101D !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+/* Rounded cards, modals & floating nav -> elevated smooth glass dark plum (no harsh outer app frame) */
+html.dark .bg-white[class*="rounded-"],
+html.dark [class*="bg-white/"][class*="rounded-"],
 html.dark .mwezi-glass {
     background:
-        linear-gradient(145deg, rgba(34, 27, 50, 0.82), rgba(24, 19, 36, 0.74)) padding-box,
-        linear-gradient(135deg, rgba(196, 181, 253, 0.34), rgba(244, 114, 182, 0.26), rgba(255, 255, 255, 0.09)) border-box !important;
+        linear-gradient(145deg, rgba(34, 27, 50, 0.84), rgba(24, 19, 36, 0.76)) padding-box,
+        linear-gradient(135deg, rgba(196, 181, 253, 0.22), rgba(244, 114, 182, 0.16), rgba(255, 255, 255, 0.06)) border-box !important;
     border: 1px solid transparent !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 10px 28px -10px rgba(0, 0, 0, 0.45);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 28px -10px rgba(0, 0, 0, 0.45);
+}
+
+/* Full-bleed non-rounded white wrappers in Dark Mode -> seamless solid background, zero border */
+html.dark .bg-white:not([class*="rounded-"]),
+html.dark [class*="bg-white/"]:not([class*="rounded-"]) {
+    background-color: #14101D !important;
+    border: none !important;
+    box-shadow: none !important;
 }
 
 html.dark[data-perf-tier="lite"] .mwezi-glass,

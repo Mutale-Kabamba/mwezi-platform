@@ -119,9 +119,7 @@ export default function LunaIndex({
         >
             <Head title="Luna AI - Mwezi" />
 
-            <div className="relative flex flex-col h-full w-full overflow-hidden bg-white/80 backdrop-blur-xl">
-                {/* Soft bottom pastel ambient wash */}
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-64 bg-gradient-to-t from-[#E6DAFF]/75 via-[#F8DCEF]/45 to-transparent" />
+            <div className="luna-solid-canvas relative flex flex-col h-full w-full overflow-hidden bg-[#FAF7FC]">
                 <LunaFloralBackdrop />
 
                 {/* Hidden Media & Capture Inputs */}
@@ -286,8 +284,8 @@ export default function LunaIndex({
                     </div>
                 )}
 
-                {/* 4. BIGGER FLOATING PILL COMPOSER */}
-                <div className="relative z-10 px-3.5 pb-4 pt-1 shrink-0">
+                {/* 4. BIGGER FLOATING PILL COMPOSER (Solid same-color bottom area) */}
+                <div className="luna-solid-canvas relative z-10 px-3.5 pb-4 pt-2 shrink-0 bg-[#FAF7FC]">
                     <form
                         onSubmit={(e) => {
                             e.preventDefault();
