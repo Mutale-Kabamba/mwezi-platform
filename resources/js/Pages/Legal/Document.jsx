@@ -83,7 +83,7 @@ export default function LegalDocument({ type = 'terms' }) {
     const Icon = doc.icon;
 
     return (
-        <div className="relative min-h-screen w-full overflow-hidden bg-[#F8EAE6] flex items-center justify-center p-4 sm:p-6 font-sans selection:bg-purple-200/60 selection:text-[#2D2638]">
+        <div className="relative min-h-app-screen w-full overflow-hidden bg-[#F8EAE6] flex items-center justify-center p-0 xl:p-6 font-sans selection:bg-purple-200/60 selection:text-[#2D2638]">
             <Head title={`${doc.title} - Mwezi`} />
 
             {/* Ambient Soft Pastel Mesh Background */}
@@ -94,11 +94,11 @@ export default function LegalDocument({ type = 'terms' }) {
                 <div className="absolute bottom-10 right-10 h-[300px] w-[300px] rounded-full bg-[#E5D4FC] opacity-70 blur-3xl" />
             </div>
 
-            <div className="relative z-10 w-full max-w-[440px] max-h-[90vh] rounded-[36px] bg-white/60 backdrop-blur-2xl border border-white/85 shadow-[0_24px_60px_-15px_rgba(92,71,112,0.16)] flex flex-col overflow-hidden">
+            <div className="relative z-10 w-full xl:max-w-[440px] h-app-screen xl:h-auto xl:max-h-[90dvh] rounded-none xl:rounded-[36px] bg-white/60 backdrop-blur-2xl border-0 xl:border xl:border-white/85 shadow-none xl:shadow-[0_24px_60px_-15px_rgba(92,71,112,0.16)] flex flex-col overflow-hidden">
                 <LunaFloralBackdrop />
 
                 {/* Top Header */}
-                <div className="relative z-10 flex items-center justify-between px-5 pt-5 pb-3 border-b border-white/80 shrink-0">
+                <div className="relative z-10 flex items-center justify-between px-5 safe-top pb-3 border-b border-white/80 shrink-0">
                     <Link
                         href="/"
                         className="w-9 h-9 rounded-full bg-white/85 hover:bg-white border border-white flex items-center justify-center text-[#5E546B] hover:text-[#2D2638] transition active:scale-95"

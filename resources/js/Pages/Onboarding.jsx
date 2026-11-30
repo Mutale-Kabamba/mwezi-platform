@@ -226,7 +226,7 @@ export default function Onboarding() {
     const slide = slides[currentSlide];
 
     return (
-        <div className="relative min-h-app-screen w-full overflow-hidden bg-[#F8EAE6] flex items-center justify-center p-0 md:p-6 font-sans selection:bg-purple-200/60 selection:text-[#2D2638]">
+        <div className="relative min-h-app-screen w-full overflow-hidden bg-[#F8EAE6] flex items-center justify-center p-0 xl:p-6 font-sans selection:bg-purple-200/60 selection:text-[#2D2638]">
             <Head title="Welcome to Mwezi - Stigma-Free Health & Dignity" />
 
             {/* Ambient Soft Pastel Mesh Background */}
@@ -237,7 +237,7 @@ export default function Onboarding() {
                 <div className="absolute bottom-10 right-10 h-[300px] w-[300px] rounded-full bg-[#E5D4FC] opacity-70 blur-3xl" />
             </div>
 
-            {/* Minimal Frosted Glass Card (Edge-to-edge on phones, floating card on tablet/desktop) */}
+            {/* Minimal Frosted Glass Shell (Full-view on all phones & tablets, centered frame on desktop) */}
             <div
                 onMouseEnter={() => setIsPaused(true)}
                 onMouseLeave={() => setIsPaused(false)}

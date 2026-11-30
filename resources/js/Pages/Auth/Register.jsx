@@ -318,7 +318,7 @@ export default function Register({ initialInviteCode = '' }) {
     };
 
     return (
-        <div className="relative min-h-app-screen w-full overflow-hidden bg-[#F8EAE6] flex items-center justify-center p-0 md:p-6 font-sans selection:bg-purple-200/60 selection:text-[#2D2638]">
+        <div className="relative min-h-app-screen w-full overflow-hidden bg-[#F8EAE6] flex items-center justify-center p-0 xl:p-6 font-sans selection:bg-purple-200/60 selection:text-[#2D2638]">
             <Head title="Sign Up - Mwezi" />
 
             {/* Ambient Soft Pastel Mesh Background */}
@@ -329,8 +329,8 @@ export default function Register({ initialInviteCode = '' }) {
                 <div className="absolute bottom-10 right-10 h-[300px] w-[300px] rounded-full bg-[#E5D4FC] opacity-70 blur-3xl" />
             </div>
 
-            {/* Minimal Frosted Glass Card (Edge-to-edge on phones, floating card on tablet/desktop) */}
-            <div className="relative z-10 w-full md:max-w-[430px] h-app-screen md:h-auto md:max-h-[92dvh] md:rounded-[36px] bg-white/45 backdrop-blur-2xl md:border md:border-white/80 shadow-[0_24px_60px_-15px_rgba(92,71,112,0.16)] px-6 sm:px-7 safe-top safe-bottom md:py-6 flex flex-col justify-between overflow-hidden">
+            {/* Minimal Frosted Glass Shell (Full-view on all phones & tablets, centered frame on desktop) */}
+            <div className="relative z-10 w-full xl:max-w-[440px] h-app-screen xl:h-auto xl:max-h-[92dvh] rounded-none xl:rounded-[36px] bg-white/45 backdrop-blur-2xl border-0 xl:border xl:border-white/80 shadow-none xl:shadow-[0_24px_60px_-15px_rgba(92,71,112,0.16)] px-6 sm:px-8 safe-top safe-bottom xl:py-6 flex flex-col justify-between overflow-hidden">
                 <LunaFloralBackdrop />
 
                 {/* 1. TOP MINIMAL UTILITY BAR (No language selector, no logo) */}
@@ -1208,47 +1208,14 @@ export default function Register({ initialInviteCode = '' }) {
                         </div>
                     )}
 
-                    {/* 3. BOTTOM SECTION: Divider & Social/Quick Sign-In Icons */}
-                    <div className="pt-4 space-y-3">
-                        {/* Divider */}
-                        <div className="relative flex items-center justify-center">
-                            <div className="w-full border-t border-white/70" />
-                            <span className="px-3 text-[11px] text-[#7A6F8A] font-medium shrink-0">
-                                Or continue with
-                            </span>
-                            <div className="w-full border-t border-white/70" />
-                        </div>
-
-                        {/* Social / Quick Sign In Icon Buttons: Google & Demo Roles */}
-                        <div className="flex items-center justify-center space-x-10 pt-1">
-                            {/* Google Button */}
-                            <div className="flex flex-col items-center space-y-1">
-                                <Link
-                                    href="/login"
-                                    className="w-11 h-11 rounded-full bg-white/65 hover:bg-white border border-white/90 flex items-center justify-center transition active:scale-95 shadow-xs"
-                                    title="Sign up with Google"
-                                >
-                                    <svg className="w-5 h-5" viewBox="0 0 24 24">
-                                        <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.8-2.4 3.66v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.15z" />
-                                        <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.27v3.15C3.25 21.37 7.31 24 12 24z" />
-                                        <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.27C.46 8.2.01 10.04.01 12c0 1.96.45 3.8 1.26 5.42l4.01-3.15z" />
-                                        <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.25 2.63 1.27 6.58l4.01 3.15c.95-2.83 3.6-4.98 6.72-4.98z" />
-                                    </svg>
-                                </Link>
-                                <span className="text-[11px] text-[#5E546B] font-medium">Google</span>
-                            </div>
-
-                            {/* Demo Roles Shortcut Button */}
-                            <div className="flex flex-col items-center space-y-1">
-                                <Link
-                                    href="/login"
-                                    className="w-11 h-11 rounded-full bg-white/65 hover:bg-white border border-white/90 flex items-center justify-center text-[#3D334D] transition active:scale-95 shadow-xs"
-                                    title="Explore Demo Accounts"
-                                >
-                                    <UserCheck className="w-5 h-5" />
-                                </Link>
-                                <span className="text-[11px] text-[#5E546B] font-medium">Demo Roles</span>
-                            </div>
+                    {/* 3. BOTTOM SECTION: Subtle Legal Links */}
+                    <div className="pt-4 pb-1 text-center">
+                        <div className="flex items-center justify-center flex-wrap gap-x-2 text-[10.5px] font-medium text-[#7A6F8A]">
+                            <Link href="/terms" className="hover:text-[#2D2638] transition">T&amp;Cs</Link>
+                            <span className="opacity-50">·</span>
+                            <Link href="/privacy" className="hover:text-[#2D2638] transition">Privacy Policy</Link>
+                            <span className="opacity-50">·</span>
+                            <Link href="/data-protection" className="hover:text-[#2D2638] transition">Data Protection</Link>
                         </div>
                     </div>
                 </div>
