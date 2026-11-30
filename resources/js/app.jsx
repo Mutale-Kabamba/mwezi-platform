@@ -6,6 +6,7 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
 import { LanguageProvider } from './i18n/LanguageContext';
 import PwaManager from './Components/PwaManager';
+import { applyAppearance } from './utils/theme';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Mwezi';
 
@@ -19,7 +20,18 @@ createInertiaApp({
     setup({ el, App, props }) {
         const root = createRoot(el);
 
-        const initialLocale = props?.initialPage?.props?.auth?.user?.preferred_language || 'en';
+        const user = props?.initialPage?.props?.auth?.user;
+        if (user && typeof localStorage !== 'undefined') {
+            try {
+                localStorage.setItem('mwezi_has_used', '1');
+            } catch {}
+        }
+        const initialLocale = user?.preferred_language || 'en';
+        const prefs = user?.appearance_preferences || {};
+        applyAppearance({
+            theme: prefs.theme || (typeof localStorage !== 'undefined' ? localStorage.getItem('mwezi_theme') : 'light') || 'light',
+            font_size: prefs.font_size || (typeof localStorage !== 'undefined' ? localStorage.getItem('mwezi_font_size') : 'medium') || 'medium',
+        });
 
         root.render(
             <LanguageProvider initialLocale={initialLocale}>

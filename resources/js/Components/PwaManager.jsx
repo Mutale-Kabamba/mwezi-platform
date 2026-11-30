@@ -21,6 +21,12 @@ export default function PwaManager() {
             window.matchMedia('(display-mode: standalone)').matches ||
             window.navigator.standalone === true;
 
+        if (isStandalone) {
+            try {
+                window.localStorage.setItem('mwezi_has_used', '1');
+            } catch {}
+        }
+
         const dismissedAt = Number(window.localStorage.getItem(DISMISS_KEY) || 0);
         const withinCooldown = dismissedAt && Date.now() - dismissedAt < DISMISS_COOLDOWN_MS;
 
@@ -47,6 +53,9 @@ export default function PwaManager() {
         const handleAppInstalled = () => {
             setShowInstallBanner(false);
             setDeferredPrompt(null);
+            try {
+                window.localStorage.setItem('mwezi_has_used', '1');
+            } catch {}
         };
 
         window.addEventListener('beforeinstallprompt', handleBeforeInstall);
