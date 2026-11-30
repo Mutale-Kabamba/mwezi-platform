@@ -19,6 +19,8 @@ class PasswordResetLinkController extends Controller
     {
         return Inertia::render('Auth/ForgotPassword', [
             'status' => session('status'),
+            'phoneOtpSent' => (bool) session('phone_otp_sent', false),
+            'phoneOtpTarget' => session('phone_otp_target', ''),
         ]);
     }
 
