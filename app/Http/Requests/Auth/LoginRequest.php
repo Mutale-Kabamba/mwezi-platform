@@ -51,7 +51,9 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        $lowerIdentifier = Str::lower($identifier);
         $user = \App\Models\User::where('email', $identifier)
+            ->orWhere('email', $lowerIdentifier)
             ->orWhere('phone', $identifier)
             ->orWhere('username', $identifier)
             ->first();
