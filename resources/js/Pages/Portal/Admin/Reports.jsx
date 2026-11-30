@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Head, useForm, router, usePage } from '@inertiajs/react';
 import MobileAppLayout from '@/Layouts/MobileAppLayout';
+import AppModal from '@/Components/AppModal';
 import {
     FileBarChart2,
     Scale,
@@ -268,109 +269,97 @@ export default function AdminReports({ summary = {}, houseRules = [], documents 
             </div>
 
             {/* MODAL: ADD HOUSE RULE */}
-            {showRuleModal && (
-                <div className="fixed inset-0 z-50 bg-[#2D2638]/40 backdrop-blur-xs flex items-end xl:items-center justify-center p-3">
-                    <div className="w-full max-w-md bg-white rounded-[28px] p-5 shadow-2xl space-y-3.5">
-                        <div className="flex items-center justify-between">
-                            <h3 className="text-sm font-bold text-[#2D2638]">Add House Rule</h3>
-                            <button type="button" onClick={() => setShowRuleModal(false)} className="p-1 text-slate-400">
-                                <X className="w-5 h-5" />
-                            </button>
-                        </div>
-                        <form onSubmit={handleStoreRule} className="space-y-3">
-                            <select
-                                value={ruleForm.data.category}
-                                onChange={(e) => ruleForm.setData('category', e.target.value)}
-                                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white"
-                            >
-                                <option value="app">App Rules</option>
-                                <option value="community">Community Rules</option>
-                                <option value="distribution">Distribution Rules</option>
-                                <option value="report_desk">Report Desk / Safeguarding</option>
-                            </select>
-                            <input
-                                type="text"
-                                required
-                                value={ruleForm.data.title}
-                                onChange={(e) => ruleForm.setData('title', e.target.value)}
-                                placeholder="Rule title"
-                                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs"
-                            />
-                            <textarea
-                                required
-                                rows={4}
-                                value={ruleForm.data.body}
-                                onChange={(e) => ruleForm.setData('body', e.target.value)}
-                                placeholder="Detailed policy / guideline..."
-                                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs"
-                            />
-                            <button
-                                type="submit"
-                                disabled={ruleForm.processing}
-                                className="w-full py-3 rounded-full bg-[#7C3AED] text-white text-xs font-bold"
-                            >
-                                {ruleForm.processing ? 'Saving...' : 'Save House Rule'}
-                            </button>
-                        </form>
-                    </div>
-                </div>
-            )}
+            <AppModal
+                open={showRuleModal}
+                onClose={() => setShowRuleModal(false)}
+                title="Add House Rule"
+            >
+                <form onSubmit={handleStoreRule} className="space-y-3">
+                    <select
+                        value={ruleForm.data.category}
+                        onChange={(e) => ruleForm.setData('category', e.target.value)}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white"
+                    >
+                        <option value="app">App Rules</option>
+                        <option value="community">Community Rules</option>
+                        <option value="distribution">Distribution Rules</option>
+                        <option value="report_desk">Report Desk / Safeguarding</option>
+                    </select>
+                    <input
+                        type="text"
+                        required
+                        value={ruleForm.data.title}
+                        onChange={(e) => ruleForm.setData('title', e.target.value)}
+                        placeholder="Rule title"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs"
+                    />
+                    <textarea
+                        required
+                        rows={4}
+                        value={ruleForm.data.body}
+                        onChange={(e) => ruleForm.setData('body', e.target.value)}
+                        placeholder="Detailed policy / guideline..."
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs"
+                    />
+                    <button
+                        type="submit"
+                        disabled={ruleForm.processing}
+                        className="w-full py-3 rounded-full bg-[#7C3AED] text-white text-xs font-bold"
+                    >
+                        {ruleForm.processing ? 'Saving...' : 'Save House Rule'}
+                    </button>
+                </form>
+            </AppModal>
 
             {/* MODAL: UPLOAD DOCUMENT */}
-            {showDocModal && (
-                <div className="fixed inset-0 z-50 bg-[#2D2638]/40 backdrop-blur-xs flex items-end xl:items-center justify-center p-3">
-                    <div className="w-full max-w-md bg-white rounded-[28px] p-5 shadow-2xl space-y-3.5">
-                        <div className="flex items-center justify-between">
-                            <h3 className="text-sm font-bold text-[#2D2638]">Upload Documentation</h3>
-                            <button type="button" onClick={() => setShowDocModal(false)} className="p-1 text-slate-400">
-                                <X className="w-5 h-5" />
-                            </button>
-                        </div>
-                        <form onSubmit={handleStoreDoc} className="space-y-3">
-                            <input
-                                type="text"
-                                required
-                                value={docForm.data.title}
-                                onChange={(e) => docForm.setData('title', e.target.value)}
-                                placeholder="Document title (e.g. Safeguarding SOP 2026)"
-                                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs"
-                            />
-                            <select
-                                value={docForm.data.category}
-                                onChange={(e) => docForm.setData('category', e.target.value)}
-                                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white"
-                            >
-                                <option value="sop">SOP / Operations</option>
-                                <option value="safeguarding">Safeguarding Policy</option>
-                                <option value="partnership">Partnership Guidelines</option>
-                                <option value="legal">Legal / Compliance</option>
-                                <option value="other">Other</option>
-                            </select>
-                            <textarea
-                                rows={2}
-                                value={docForm.data.description}
-                                onChange={(e) => docForm.setData('description', e.target.value)}
-                                placeholder="Short description..."
-                                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs"
-                            />
-                            <input
-                                type="file"
-                                required
-                                accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.png,.jpg,.jpeg"
-                                onChange={(e) => docForm.setData('file', e.target.files?.[0] || null)}
-                                className="w-full text-xs"
-                            />
-                            <button
-                                type="submit"
-                                disabled={docForm.processing}
-                                className="w-full py-3 rounded-full bg-[#7C3AED] text-white text-xs font-bold"
-                            >
-                                {docForm.processing ? 'Uploading...' : 'Upload Document'}
-                            </button>
-                        </form>
-                    </div>
-                </div>
-            )}
+            <AppModal
+                open={showDocModal}
+                onClose={() => setShowDocModal(false)}
+                title="Upload Documentation"
+            >
+                <form onSubmit={handleStoreDoc} className="space-y-3">
+                    <input
+                        type="text"
+                        required
+                        value={docForm.data.title}
+                        onChange={(e) => docForm.setData('title', e.target.value)}
+                        placeholder="Document title (e.g. Safeguarding SOP 2026)"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs"
+                    />
+                    <select
+                        value={docForm.data.category}
+                        onChange={(e) => docForm.setData('category', e.target.value)}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white"
+                    >
+                        <option value="sop">SOP / Operations</option>
+                        <option value="safeguarding">Safeguarding Policy</option>
+                        <option value="partnership">Partnership Guidelines</option>
+                        <option value="legal">Legal / Compliance</option>
+                        <option value="other">Other</option>
+                    </select>
+                    <textarea
+                        rows={2}
+                        value={docForm.data.description}
+                        onChange={(e) => docForm.setData('description', e.target.value)}
+                        placeholder="Short description..."
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs"
+                    />
+                    <input
+                        type="file"
+                        required
+                        accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.png,.jpg,.jpeg"
+                        onChange={(e) => docForm.setData('file', e.target.files?.[0] || null)}
+                        className="w-full text-xs"
+                    />
+                    <button
+                        type="submit"
+                        disabled={docForm.processing}
+                        className="w-full py-3 rounded-full bg-[#7C3AED] text-white text-xs font-bold"
+                    >
+                        {docForm.processing ? 'Uploading...' : 'Upload Document'}
+                    </button>
+                </form>
+            </AppModal>
         </MobileAppLayout>
     );
 }
