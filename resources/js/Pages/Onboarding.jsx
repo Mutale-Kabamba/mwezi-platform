@@ -16,6 +16,7 @@ function SlideIllustration({ type }) {
         return (
             <svg viewBox="0 0 140 140" fill="none" className="w-36 h-36" aria-hidden="true">
                 <circle cx="70" cy="70" r="54" fill="#F5EDFF" />
+                {/* Soft Lotus Petals */}
                 <path
                     d="M70 42C60 56 60 76 70 92C80 76 80 56 70 42Z"
                     fill="#FBCFE8"
@@ -40,6 +41,7 @@ function SlideIllustration({ type }) {
                     strokeLinecap="round"
                     strokeLinejoin="round"
                 />
+                {/* Crescent Moon above */}
                 <path
                     d="M96 34A11 11 0 0 1 83 22A11 11 0 1 0 96 34Z"
                     fill="#C4B5FD"
@@ -58,6 +60,7 @@ function SlideIllustration({ type }) {
         return (
             <svg viewBox="0 0 140 140" fill="none" className="w-36 h-36" aria-hidden="true">
                 <circle cx="70" cy="70" r="54" fill="#FCE7F3" />
+                {/* Minimal Cycle Ring */}
                 <circle cx="70" cy="70" r="34" stroke="#E9D5FF" strokeWidth="8" />
                 <path
                     d="M70 36A34 34 0 0 1 104 70"
@@ -72,6 +75,7 @@ function SlideIllustration({ type }) {
                     strokeLinecap="round"
                 />
                 <circle cx="70" cy="70" r="22" fill="#FFFFFF" stroke="#2D2638" strokeWidth="2.2" />
+                {/* Privacy Lock inside Ring */}
                 <rect x="62" y="69" width="16" height="12" rx="3.5" fill="#DDD6FE" stroke="#2D2638" strokeWidth="2" />
                 <path d="M65.5 69V65.5A4.5 4.5 0 0 1 74.5 65.5V69" stroke="#2D2638" strokeWidth="2" strokeLinecap="round" />
                 <circle cx="104" cy="70" r="5" fill="#FFFFFF" stroke="#7C3AED" strokeWidth="2.5" />
@@ -83,6 +87,7 @@ function SlideIllustration({ type }) {
         return (
             <svg viewBox="0 0 140 140" fill="none" className="w-36 h-36" aria-hidden="true">
                 <circle cx="70" cy="70" r="54" fill="#EDE9FE" />
+                {/* Open Minimal Book */}
                 <path
                     d="M36 52C36 49 38 47 41 47H58C64 47 68 50 70 55C72 50 76 47 82 47H99C102 47 104 49 104 52V92C104 94 102 96 99 96H80C75 96 71 98 70 101C69 98 65 96 60 96H41C38 96 36 94 36 92V52Z"
                     fill="#FFFFFF"
@@ -91,8 +96,10 @@ function SlideIllustration({ type }) {
                     strokeLinejoin="round"
                 />
                 <path d="M70 55V100" stroke="#2D2638" strokeWidth="2" strokeLinecap="round" />
+                {/* Subtle Text Lines */}
                 <path d="M46 62H61M46 71H59M46 80H56" stroke="#A78BFA" strokeWidth="2.2" strokeLinecap="round" />
                 <path d="M79 62H94M79 71H92" stroke="#F472B6" strokeWidth="2.2" strokeLinecap="round" />
+                {/* Verified Badge */}
                 <circle cx="94" cy="44" r="11" fill="#A7F3D0" stroke="#2D2638" strokeWidth="2" />
                 <path d="M89.5 44L92.5 47L98.5 41" stroke="#2D2638" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
@@ -103,8 +110,10 @@ function SlideIllustration({ type }) {
         return (
             <svg viewBox="0 0 140 140" fill="none" className="w-36 h-36" aria-hidden="true">
                 <circle cx="70" cy="70" r="54" fill="#F3E8FF" />
+                {/* Soft Chat Bubble */}
                 <rect x="34" y="42" width="72" height="52" rx="22" fill="#FFFFFF" stroke="#2D2638" strokeWidth="2.2" />
                 <path d="M52 94L42 104V92" fill="#FFFFFF" stroke="#2D2638" strokeWidth="2.2" strokeLinejoin="round" />
+                {/* Crescent Moon inside Bubble */}
                 <path
                     d="M78 75A13 13 0 0 1 63 60A13 13 0 1 0 78 75Z"
                     fill="#C084FC"
@@ -112,15 +121,18 @@ function SlideIllustration({ type }) {
                     strokeWidth="2"
                     strokeLinejoin="round"
                 />
+                {/* Floating Sparkles */}
                 <path d="M96 34L98 39L103 41L98 43L96 48L94 43L89 41L94 39L96 34Z" fill="#F472B6" />
                 <circle cx="79" cy="60" r="2.8" fill="#EC4899" />
             </svg>
         );
     }
 
+    // hubs / supplies
     return (
         <svg viewBox="0 0 140 140" fill="none" className="w-36 h-36" aria-hidden="true">
             <circle cx="70" cy="70" r="54" fill="#ECFDF5" />
+            {/* Map Pin */}
             <path
                 d="M70 104C70 104 96 82 96 62A26 26 0 1 0 44 62C44 82 70 104 70 104Z"
                 fill="#FFFFFF"
@@ -128,6 +140,7 @@ function SlideIllustration({ type }) {
                 strokeWidth="2.2"
                 strokeLinejoin="round"
             />
+            {/* Heart inside Pin */}
             <path
                 d="M70 74C70 74 58 66.5 58 58.5C58 54.8 60.8 52 64.2 52C66.5 52 68.6 53.3 70 55.2C71.4 53.3 73.5 52 75.8 52C79.2 52 82 54.8 82 58.5C82 66.5 70 74 70 74Z"
                 fill="#FBCFE8"
@@ -188,6 +201,7 @@ export default function Onboarding() {
         setCurrentSlide((prev) => (prev > 0 ? prev - 1 : 0));
     }, []);
 
+    // Auto-advance until the last slide
     useEffect(() => {
         if (isPaused || isLastSlide) return;
         const interval = setInterval(() => {
@@ -196,6 +210,7 @@ export default function Onboarding() {
         return () => clearInterval(interval);
     }, [currentSlide, isPaused, isLastSlide, slides.length]);
 
+    // Keyboard arrow key slider support
     useEffect(() => {
         const handleKeyDown = (e) => {
             if (e.key === 'ArrowRight') {
@@ -226,7 +241,7 @@ export default function Onboarding() {
             <div
                 onMouseEnter={() => setIsPaused(true)}
                 onMouseLeave={() => setIsPaused(false)}
-                className="relative z-10 w-full md:max-w-[420px] min-h-app-screen md:min-h-[720px] md:max-h-[92dvh] md:rounded-[36px] bg-white/50 backdrop-blur-2xl md:border md:border-white/80 shadow-[0_24px_60px_-15px_rgba(92,71,112,0.16)] px-6 sm:px-7 safe-top safe-bottom md:py-7 flex flex-col justify-between overflow-hidden"
+                className="relative z-10 w-full max-w-[400px] min-h-[680px] sm:min-h-[740px] rounded-[36px] bg-white/50 backdrop-blur-2xl border border-white/80 shadow-[0_24px_60px_-15px_rgba(92,71,112,0.16)] px-7 py-7 flex flex-col justify-between overflow-hidden"
             >
                 <LunaFloralBackdrop />
 
@@ -358,7 +373,7 @@ export default function Onboarding() {
                         <ArrowRight className="w-4 h-4 text-[#7C3AED]" />
                     </Link>
 
-                    <div className="text-center space-y-2.5">
+                    <div className="text-center">
                         <Link
                             href="/sponsor"
                             className="inline-flex items-center space-x-1.5 text-[11.5px] font-semibold text-[#6E637C] hover:text-[#2D2638] transition"
