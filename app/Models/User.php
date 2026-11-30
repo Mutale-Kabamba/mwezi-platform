@@ -41,6 +41,9 @@ class User extends Authenticatable
         'onboarding_completed_at',
         'avatar',
         'bio',
+        'notification_preferences',
+        'appearance_preferences',
+        'two_factor_enabled',
         'discreet_mode_enabled',
         'pin_code_hash',
         'oauth_provider',
@@ -70,7 +73,10 @@ class User extends Authenticatable
             'educator_approved_at' => 'datetime',
             'password' => 'hashed',
             'discreet_mode_enabled' => 'boolean',
-        'has_personal_cycle' => 'boolean',
+            'two_factor_enabled' => 'boolean',
+            'notification_preferences' => 'array',
+            'appearance_preferences' => 'array',
+            'has_personal_cycle' => 'boolean',
             'review_locales' => 'array',
             'donor_default_anonymous' => 'boolean',
             'onboarding_completed_at' => 'datetime',
@@ -142,6 +148,11 @@ class User extends Authenticatable
     public function supportTickets(): HasMany
     {
         return $this->hasMany(SupportTicket::class);
+    }
+
+    public function documents(): HasMany
+    {
+        return $this->hasMany(UserDocument::class);
     }
 
     /**
