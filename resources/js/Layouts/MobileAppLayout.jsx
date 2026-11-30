@@ -534,7 +534,7 @@ export default function MobileAppLayout({
                         {/* 4. MINIMAL FLOATING FROSTED TAB BAR (Curved-edge safe + 48x48px touch targets) */}
                         {showNav && (
                             <div className="absolute safe-bottom-nav inset-x-4 z-40 pointer-events-none">
-                                <nav className="pointer-events-auto max-w-lg mx-auto bg-white/80 backdrop-blur-2xl border border-white/90 shadow-[0_12px_32px_-8px_rgba(92,71,112,0.18)] rounded-full px-1.5 py-1 flex items-center justify-around">
+                                <nav className="mwezi-bottom-nav pointer-events-auto max-w-lg mx-auto bg-white/80 backdrop-blur-2xl rounded-full px-1.5 py-1 flex items-center justify-around">
                                     {navItems.map((item) => {
                                         const Icon = item.icon;
                                         const isActive = item.exact
