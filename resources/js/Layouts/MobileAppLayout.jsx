@@ -29,12 +29,14 @@ import {
     ShieldCheck
 } from 'lucide-react';
 import { useTranslation } from '@/i18n/LanguageContext';
+import { LunaFloralBackdrop } from '@/Components/LunaSideDrawer';
 
 export default function MobileAppLayout({
     children,
     title = 'Mwezi',
     subtitle = '',
     showNav = true,
+    hideHeader = false,
     actionButton = null,
     fullHeight = false,
     backUrl = null,
@@ -158,63 +160,184 @@ export default function MobileAppLayout({
         }
     };
 
-    const navItems = [
-        { name: t('nav_home', 'Home'), href: '/dashboard', icon: Home, match: '/dashboard' },
-        ...(canUsePersonalTracker
-            ? [{ name: t('nav_track', 'Track'), href: '/cycle', icon: Calendar, match: '/cycle' }]
-            : canViewSharedTracker
-                ? [{ name: sharedTrackerLabel, href: '/trusted-circle/companion', icon: Calendar, match: '/trusted-circle/companion' }]
-                : []),
-        { name: t('nav_learn', 'Learn'), href: '/learn', icon: BookOpen, match: '/learn' },
-        { name: t('nav_luna', 'Luna AI'), href: '/luna', icon: Sparkles, match: '/luna' },
-        { name: t('nav_support', 'Support'), href: '/support', icon: MapPin, match: '/support' },
-    ];
+    const role = user?.role || 'primary_user';
+    const isPartner = role === 'community_partner';
+    const isReviewer = role === 'health_reviewer';
+    const isSponsor = role === 'donor_sponsor';
+    const isAdmin = role === 'admin';
+    const isTrustedContact = role === 'trusted_contact';
+    const canCreateLearningContent = Boolean(auth?.tierPolicy?.can_create_learning_content);
+    const educatorDrawerItem = !isTier1 || canCreateLearningContent
+        ? {
+            name: canCreateLearningContent ? 'Educator Studio' : 'Become an Educator',
+            href: '/educator',
+            icon: BookOpen,
+        }
+        : null;
 
-    const drawerNavItems = [
-        { name: t('drawer_home', 'Home Dashboard'), href: '/dashboard', icon: Home },
-        ...(canUsePersonalTracker
-            ? [{ name: t('drawer_cycle', 'Cycle Tracker & Logs'), href: '/cycle', icon: Calendar }]
-            : canViewSharedTracker
-                ? [{ name: sharedTrackerLabel, href: '/trusted-circle/companion', icon: Calendar }]
-                : []),
-        { name: t('drawer_learn', 'Learn Hub & Guides'), href: '/learn', icon: BookOpen },
-        { name: t('drawer_myths', 'Busting Myths vs Facts'), href: '/learn/myths-facts', icon: CheckCircle2 },
-        { name: t('drawer_luna', 'Ask Luna AI Assistant'), href: '/luna', icon: Sparkles },
-        ...(!isTier1 ? [{ name: t('drawer_community', 'Community Discussions'), href: '/community', icon: Users }] : []),
-        { name: t('drawer_emergency', 'Emergency Supplies'), href: '/support/request', icon: Heart },
-        { name: t('drawer_map', 'Find Pad Hubs & Clinics'), href: '/support/map', icon: MapPin },
-        ...(canViewSponsor ? [{ name: t('drawer_sponsor', 'Sponsor a Girl'), href: '/support/sponsor', icon: Heart }] : []),
-        { name: t('drawer_circle', 'Trusted Family Circle'), href: '/trusted-circle', icon: Users },
-        { name: t('drawer_profile', 'Profile & Privacy Settings'), href: '/profile', icon: Settings },
-    ];
+    const trackerNavItem = canUsePersonalTracker
+        ? { name: t('nav_track', 'Track'), href: '/cycle', icon: Calendar, match: '/cycle' }
+        : canViewSharedTracker
+            ? {
+                name: sharedTrackerLabel.includes('Child')
+                    ? "Child's"
+                    : sharedTrackerLabel.includes('Partner')
+                        ? "Partner's"
+                        : 'Tracker',
+                href: '/trusted-circle/companion',
+                icon: Calendar,
+                match: '/trusted-circle/companion',
+            }
+            : null;
+
+    const trackerDrawerItem = canUsePersonalTracker
+        ? { name: t('drawer_cycle', 'Cycle Tracker & Logs'), href: '/cycle', icon: Calendar }
+        : canViewSharedTracker
+            ? { name: sharedTrackerLabel, href: '/trusted-circle/companion', icon: Calendar }
+            : null;
+
+    const getNavItems = () => {
+        if (isPartner) {
+            return [
+                { name: t('nav_home', 'Home'), href: '/dashboard', icon: Home, match: '/dashboard' },
+                { name: 'Hub Ops', href: '/portal/partner', icon: Building, match: '/portal/partner' },
+                { name: 'Hub Map', href: '/support/map', icon: MapPin, match: '/support/map' },
+                { name: 'Profile', href: '/profile', icon: Settings, match: '/profile' },
+            ];
+        }
+
+        if (isReviewer) {
+            return [
+                { name: t('nav_home', 'Home'), href: '/dashboard', icon: Home, match: '/dashboard' },
+                { name: 'Review', href: '/portal/reviewer', icon: Stethoscope, match: '/portal/reviewer' },
+                ...(trackerNavItem ? [trackerNavItem] : []),
+                { name: t('nav_learn', 'Learn'), href: '/learn', icon: BookOpen, match: '/learn' },
+                { name: 'Profile', href: '/profile', icon: Settings, match: '/profile' },
+            ];
+        }
+
+        if (isSponsor) {
+            return [
+                { name: t('nav_home', 'Home'), href: '/dashboard', icon: Home, match: '/dashboard' },
+                { name: 'Sponsor', href: '/support/sponsor', icon: Heart, match: '/support/sponsor' },
+                { name: 'Hub Map', href: '/support/map', icon: MapPin, match: '/support/map' },
+                ...(trackerNavItem ? [trackerNavItem] : []),
+                { name: 'Profile', href: '/profile', icon: Settings, match: '/profile' },
+            ];
+        }
+
+        if (isAdmin) {
+            return [
+                { name: t('nav_home', 'Home'), href: '/dashboard', icon: Home, match: '/dashboard' },
+                { name: 'Admin', href: '/portal/admin', icon: ShieldCheck, match: '/portal/admin' },
+                { name: 'Partners', href: '/portal/partner', icon: Building, match: '/portal/partner' },
+                { name: 'Review', href: '/portal/reviewer', icon: Stethoscope, match: '/portal/reviewer' },
+                { name: 'Profile', href: '/profile', icon: Settings, match: '/profile' },
+            ];
+        }
+
+        return [
+            { name: t('nav_home', 'Home'), href: '/dashboard', icon: Home, match: '/dashboard' },
+            ...(trackerNavItem
+                ? [trackerNavItem]
+                : isTrustedContact
+                    ? [{ name: 'Circle', href: '/trusted-circle', icon: Users, match: '/trusted-circle' }]
+                    : []),
+            { name: t('nav_learn', 'Learn'), href: '/learn', icon: BookOpen, match: '/learn' },
+            { name: t('nav_luna', 'Luna AI'), href: '/luna', icon: Sparkles, match: '/luna' },
+            { name: t('nav_support', 'Support'), href: '/support', icon: MapPin, match: '/support' },
+        ];
+    };
+
+    const getDrawerNavItems = () => {
+        if (isPartner) {
+            return [
+                { name: t('drawer_home', 'Home Dashboard'), href: '/dashboard', icon: Home },
+                { name: 'Hub & Inventory Management', href: '/portal/partner', icon: Building },
+                { name: t('drawer_map', 'Find Pad Hubs & Clinics'), href: '/support/map', icon: MapPin },
+                { name: t('nav_support', 'Support Hub'), href: '/support', icon: Heart },
+                { name: t('drawer_profile', 'Profile & Privacy Settings'), href: '/profile', icon: Settings },
+            ];
+        }
+
+        if (isReviewer) {
+            return [
+                { name: t('drawer_home', 'Home Dashboard'), href: '/dashboard', icon: Home },
+                { name: 'Medical Review Workspace', href: '/portal/reviewer', icon: Stethoscope },
+                ...(educatorDrawerItem ? [educatorDrawerItem] : []),
+                ...(trackerDrawerItem ? [trackerDrawerItem] : []),
+                { name: t('drawer_learn', 'Learn Hub & Guides'), href: '/learn', icon: BookOpen },
+                { name: t('drawer_myths', 'Busting Myths vs Facts'), href: '/learn/myths-facts', icon: CheckCircle2 },
+                { name: t('drawer_map', 'Find Pad Hubs & Clinics'), href: '/support/map', icon: MapPin },
+                { name: t('drawer_profile', 'Profile & Privacy Settings'), href: '/profile', icon: Settings },
+            ];
+        }
+
+        if (isSponsor) {
+            return [
+                { name: t('drawer_home', 'Home Dashboard'), href: '/dashboard', icon: Home },
+                { name: t('drawer_sponsor', 'Sponsor a Girl'), href: '/support/sponsor', icon: Heart },
+                { name: t('nav_support', 'Support Hub'), href: '/support', icon: HeartHandshake },
+                { name: t('drawer_map', 'Find Pad Hubs & Clinics'), href: '/support/map', icon: MapPin },
+                ...(trackerDrawerItem ? [trackerDrawerItem] : []),
+                { name: t('drawer_profile', 'Profile & Privacy Settings'), href: '/profile', icon: Settings },
+            ];
+        }
+
+        if (isAdmin) {
+            return [
+                { name: t('drawer_home', 'Home Dashboard'), href: '/dashboard', icon: Home },
+                { name: 'Admin & M&E Dashboard', href: '/portal/admin', icon: ShieldCheck },
+                { name: 'Hub & Inventory Management', href: '/portal/partner', icon: Building },
+                { name: 'Medical Review Workspace', href: '/portal/reviewer', icon: Stethoscope },
+                ...(educatorDrawerItem ? [educatorDrawerItem] : []),
+                { name: 'Companion Care Hub', href: '/trusted-circle/companion', icon: HeartHandshake },
+                { name: t('drawer_learn', 'Learn Hub & Guides'), href: '/learn', icon: BookOpen },
+                { name: t('drawer_community', 'Community Discussions'), href: '/community', icon: Users },
+                { name: t('drawer_map', 'Find Pad Hubs & Clinics'), href: '/support/map', icon: MapPin },
+                { name: t('drawer_profile', 'Profile & Privacy Settings'), href: '/profile', icon: Settings },
+            ];
+        }
+
+        return [
+            { name: t('drawer_home', 'Home Dashboard'), href: '/dashboard', icon: Home },
+            ...(trackerDrawerItem ? [trackerDrawerItem] : []),
+            { name: t('drawer_learn', 'Learn Hub & Guides'), href: '/learn', icon: BookOpen },
+            ...(educatorDrawerItem ? [educatorDrawerItem] : []),
+            { name: t('drawer_myths', 'Busting Myths vs Facts'), href: '/learn/myths-facts', icon: CheckCircle2 },
+            { name: t('drawer_luna', 'Ask Luna AI Assistant'), href: '/luna', icon: Sparkles },
+            ...(!isTier1 ? [{ name: t('drawer_community', 'Community Discussions'), href: '/community', icon: Users }] : []),
+            { name: t('drawer_emergency', 'Emergency Supplies'), href: '/support/request', icon: Heart },
+            { name: t('drawer_map', 'Find Pad Hubs & Clinics'), href: '/support/map', icon: MapPin },
+            ...(canViewSponsor ? [{ name: t('drawer_sponsor', 'Sponsor a Girl'), href: '/support/sponsor', icon: Heart }] : []),
+            { name: t('drawer_circle', 'Trusted Family Circle'), href: '/trusted-circle', icon: Users },
+            { name: t('drawer_profile', 'Profile & Privacy Settings'), href: '/profile', icon: Settings },
+        ];
+    };
+
+    const navItems = getNavItems();
+    const drawerNavItems = getDrawerNavItems();
 
     return (
-        <div className="min-h-screen bg-gradient-to-tr from-[#FBECEF] via-[#F4F1F4] to-[#EBF3F5] flex items-center justify-center p-0 sm:py-6 sm:px-4 font-sans selection:bg-rose-100 selection:text-rose-900">
+        <div className="relative min-h-app-screen w-full overflow-hidden bg-[#F8EAE6] flex items-center justify-center p-0 md:py-6 md:px-4 font-sans selection:bg-purple-200/60 selection:text-[#2D2638]">
 
-            {/* NATIVE APP SHELL (Mobile Frame on Desktop, Edge-to-Edge on Handheld) */}
-            <div className="w-full max-w-[440px] h-screen sm:h-[860px] sm:max-h-[92vh] bg-[#FAF6F7] sm:rounded-[48px] shadow-[0_20px_60px_-15px_rgba(112,38,56,0.18)] sm:border-[8px] sm:border-slate-900/90 sm:ring-1 sm:ring-black/10 relative flex flex-col overflow-hidden [transform:translateZ(0)]">
+            {/* Ambient Soft Pastel Mesh Background */}
+            <div className="pointer-events-none fixed inset-0 overflow-hidden">
+                <div className="absolute -top-28 -left-24 h-[420px] w-[420px] rounded-full bg-[#FADCD3] opacity-90 blur-3xl" />
+                <div className="absolute top-1/4 -right-28 h-[460px] w-[460px] rounded-full bg-[#D8C2FA] opacity-75 blur-3xl" />
+                <div className="absolute -bottom-32 left-1/4 h-[440px] w-[440px] rounded-full bg-[#F3D2E5] opacity-85 blur-3xl" />
+                <div className="absolute bottom-10 right-10 h-[300px] w-[300px] rounded-full bg-[#E5D4FC] opacity-70 blur-3xl" />
+            </div>
 
-                {/* 1. NATIVE SYSTEM STATUS BAR (Clock, Dynamic Notch, Battery) */}
-                <div className="w-full bg-white/90 backdrop-blur-md px-6 pt-3 pb-1 flex items-center justify-between text-slate-800 text-xs font-semibold z-50 select-none border-b border-rose-100/40 shrink-0">
-                    <span className="font-bold tracking-tight text-[11px]">{currentTime}</span>
-
-                    {/* Native Pill Dynamic Island / Speaker */}
-                    <div className="w-20 h-4 bg-slate-900 rounded-full flex items-center justify-center shadow-inner">
-                        <div className="w-2 h-2 rounded-full bg-slate-800 mr-2" />
-                        <div className="w-2.5 h-1 rounded-full bg-slate-700" />
-                    </div>
-
-                    <div className="flex items-center space-x-1.5 text-slate-700">
-                        <Wifi className="w-3.5 h-3.5" />
-                        <BatteryMedium className="w-4 h-4 text-emerald-600" />
-                    </div>
-                </div>
+            {/* FROSTED GLASS APP SHELL (Edge-to-edge on all phones, centered frame on tablet/desktop) */}
+            <div className="relative z-10 w-full md:max-w-[440px] h-app-screen md:h-[860px] md:max-h-[92dvh] bg-white/50 backdrop-blur-2xl md:rounded-[36px] shadow-[0_24px_60px_-15px_rgba(92,71,112,0.16)] md:border md:border-white/80 flex flex-col overflow-hidden [transform:translateZ(0)]">
+                {!discreetMode && <LunaFloralBackdrop />}
 
                 {discreetMode ? (
                     /* DISCREET STUDY MODE SCREEN (Fully fits inside phone mockup, authentic school revision) */
                     <div className="flex-1 flex flex-col min-h-0 bg-slate-50 text-slate-800 overflow-hidden font-sans">
                         {/* Study App Top Bar */}
-                        <div className="bg-emerald-800 text-white px-4 py-2.5 flex items-center justify-between shadow-xs shrink-0">
+                        <div className="bg-emerald-800 text-white px-4 pb-2.5 safe-top flex items-center justify-between shadow-xs shrink-0">
                             <div className="flex items-center space-x-2">
                                 <div className="w-7 h-7 rounded-lg bg-emerald-700 flex items-center justify-center text-white">
                                     <BookOpen className="w-4 h-4" />
@@ -341,29 +464,30 @@ export default function MobileAppLayout({
                     </div>
                 ) : (
                     <>
-                        {/* 2. NATIVE APP TOP BAR */}
-                        <header className="bg-white/95 backdrop-blur-xl px-3.5 py-2 border-b border-rose-100/70 flex items-center justify-between sticky top-0 z-40 shadow-[0_2px_12px_rgba(112,38,56,0.03)] shrink-0 gap-2">
+                        {/* 2. MINIMAL FROSTED TOP BAR */}
+                        {!hideHeader && (
+                        <header className="bg-white/60 backdrop-blur-xl px-4 pb-3 safe-top border-b border-white/75 flex items-center justify-between sticky top-0 z-40 shrink-0 gap-2">
                             {/* Left: Back Button OR Brand Icon + Title */}
-                            <div className="flex items-center space-x-2 min-w-0 flex-1">
+                            <div className="flex items-center space-x-2.5 min-w-0 flex-1">
                                 {backUrl ? (
                                     <Link
                                         href={backUrl}
-                                        className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-600 flex items-center justify-center shrink-0 transition active:scale-90"
+                                        className="w-8 h-8 rounded-full bg-white/75 hover:bg-white border border-white text-[#5E546B] hover:text-[#2D2638] flex items-center justify-center shrink-0 transition active:scale-90"
                                         aria-label="Back"
                                     >
                                         <ChevronLeft className="w-5 h-5" />
                                     </Link>
                                 ) : (
-                                    <Link href="/dashboard" className="w-8 h-8 rounded-2xl bg-gradient-to-tr from-rose-500 to-pink-400 flex items-center justify-center text-white shrink-0 shadow-xs active:scale-95 transition">
+                                    <Link href="/dashboard" className="w-8 h-8 rounded-full bg-gradient-to-tr from-rose-400 via-pink-400 to-purple-400 flex items-center justify-center text-white shrink-0 shadow-xs active:scale-95 transition">
                                         <Moon className="w-4 h-4 text-white fill-white/20" />
                                     </Link>
                                 )}
                                 <div className="min-w-0 flex-1">
-                                    <span className="font-extrabold text-sm text-slate-900 tracking-tight leading-tight block truncate">
+                                    <span className="font-bold text-sm text-[#2D2638] tracking-tight leading-tight block truncate">
                                         {title}
                                     </span>
                                     {subtitle ? (
-                                        <span className="text-[10px] text-slate-400 font-medium block truncate leading-tight">
+                                        <span className="text-[10px] text-[#6E637C] font-medium block truncate leading-tight">
                                             {subtitle}
                                         </span>
                                     ) : null}
@@ -378,36 +502,39 @@ export default function MobileAppLayout({
                                 <button
                                     onClick={() => setDiscreetMode(true)}
                                     title="Discreet Mode / Quick Disguise (ESC)"
-                                    className="w-8 h-8 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/50 flex items-center justify-center shadow-xs transition active:scale-90"
+                                    className="w-8 h-8 rounded-full bg-white/75 hover:bg-white text-rose-500 border border-white flex items-center justify-center shadow-2xs transition active:scale-90"
                                     aria-label="Quick Exit"
                                 >
-                                    <Shield className="w-4 h-4 text-rose-600" />
+                                    <Shield className="w-4 h-4" />
                                 </button>
 
                                 {/* Native Drawer Menu Trigger */}
                                 <button
                                     onClick={() => setDrawerOpen(true)}
                                     aria-label="Open App Menu"
-                                    className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700 transition active:scale-90"
+                                    className="w-8 h-8 rounded-full bg-white/75 hover:bg-white border border-white flex items-center justify-center text-[#3C334B] shadow-2xs transition active:scale-90"
                                 >
                                     <Menu className="w-4 h-4" />
                                 </button>
                             </div>
                         </header>
+                        )}
 
                         {/* 3. NATIVE SCROLLABLE APP BODY */}
                         <main className={`flex-1 min-h-0 w-full min-w-0 overflow-x-hidden ${
                             fullHeight
-                                ? `flex flex-col overflow-hidden px-3 pt-2 ${showNav ? 'pb-20' : 'pb-2'}`
-                                : `overflow-y-auto px-4 pt-4 hide-scrollbar ${showNav ? 'pb-24' : 'pb-4'}`
+                                ? hideHeader
+                                    ? `flex flex-col overflow-hidden safe-top-tight ${showNav ? 'pb-safe-nav' : 'safe-bottom'}`
+                                    : `flex flex-col overflow-hidden px-3 pt-2 ${showNav ? 'pb-safe-nav' : 'safe-bottom'}`
+                                : `overflow-y-auto px-4 pt-4 hide-scrollbar ${showNav ? 'pb-safe-nav' : 'safe-bottom'}`
                         }`}>
                             {children}
                         </main>
 
-                        {/* 4. NATIVE FLOATING SEMI-GLASS TAB BAR */}
+                        {/* 4. MINIMAL FLOATING FROSTED TAB BAR */}
                         {showNav && (
-                            <div className="absolute bottom-2.5 inset-x-3 z-40 pointer-events-none">
-                                <nav className="pointer-events-auto bg-white/75 backdrop-blur-2xl border border-white/80 ring-1 ring-rose-200/50 shadow-[0_12px_36px_-6px_rgba(112,38,56,0.18),0_4px_16px_rgba(0,0,0,0.04)] rounded-full px-1.5 py-1.5 flex items-center justify-around">
+                            <div className="absolute safe-bottom-nav inset-x-3 z-40 pointer-events-none">
+                                <nav className="pointer-events-auto bg-white/75 backdrop-blur-2xl border border-white/90 shadow-[0_12px_32px_-8px_rgba(92,71,112,0.18)] rounded-full px-1.5 py-1.5 flex items-center justify-around">
                                     {navItems.map((item) => {
                                         const Icon = item.icon;
                                         const isActive = currentUrl === item.match || currentUrl.startsWith(item.match + '/');
@@ -417,13 +544,13 @@ export default function MobileAppLayout({
                                                 key={item.name}
                                                 href={item.href}
                                                 className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-full transition-all duration-200 active:scale-90 ${isActive
-                                                    ? 'text-rose-600 font-bold'
-                                                    : 'text-slate-400 hover:text-slate-600 font-medium'
+                                                    ? 'text-[#2D2638] font-bold'
+                                                    : 'text-[#7C718B] hover:text-[#2D2638] font-medium'
                                                     }`}
                                             >
-                                                <div className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${isActive ? 'bg-rose-50/90 text-rose-600 shadow-2xs scale-105' : ''
+                                                <div className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${isActive ? 'bg-gradient-to-tr from-rose-100 to-purple-100 text-rose-600 shadow-2xs scale-105' : ''
                                                     }`}>
-                                                    <Icon className={`w-4 h-4 ${isActive ? 'stroke-[2.5]' : 'stroke-[1.8]'}`} />
+                                                    <Icon className={`w-4 h-4 ${isActive ? 'stroke-[2.4]' : 'stroke-[1.8]'}`} />
                                                 </div>
                                                 <span className="text-[10px] tracking-tight mt-0.5 leading-none">
                                                     {item.name}
@@ -437,20 +564,16 @@ export default function MobileAppLayout({
                     </>
                 )}
 
-            {/* 5. NATIVE HOME INDICATOR BAR (iPhone Home Indicator) */}
-            <div className="absolute bottom-0.5 inset-x-0 h-1 flex justify-center pointer-events-none z-50">
-                <div className="w-32 h-1 bg-slate-300 rounded-full opacity-60" />
-            </div>
-
-            {/* NATIVE SLIDE-IN APP DRAWER (Contained within mobile mockup) */}
+            {/* SLIDE-IN FROSTED APP DRAWER */}
             {drawerOpen && (
-                <div className="absolute inset-0 z-50 flex items-center justify-center p-0 bg-slate-900/60 backdrop-blur-xs animate-fadeIn rounded-b-[40px] overflow-hidden">
+                <div className="absolute inset-0 z-50 flex items-center justify-center p-0 bg-[#2D2638]/35 backdrop-blur-sm animate-fadeIn overflow-hidden">
                     <div
                         className="absolute inset-0 bg-transparent"
                         onClick={() => setDrawerOpen(false)}
                     />
-                    <div className="relative w-full h-full bg-white p-5 flex flex-col justify-between z-10 overflow-y-auto border-r border-rose-100 hide-scrollbar">
-                    <div>
+                    <div className="relative w-full h-full bg-white/90 backdrop-blur-2xl px-5 safe-top safe-bottom flex flex-col justify-between z-10 overflow-y-auto hide-scrollbar">
+                    <LunaFloralBackdrop />
+                    <div className="relative z-10">
                         {/* Drawer User Header */}
                         <div className="flex items-center justify-between pb-4 border-b border-rose-100 mb-4">
                             <div className="flex items-center space-x-3">
@@ -534,50 +657,18 @@ export default function MobileAppLayout({
                             </div>
                         </div>
 
-                        {/* Special Operational Functions & Management */}
-                        {(user?.role === 'admin' || user?.role === 'community_partner' || user?.role === 'health_reviewer' || user?.role === 'trusted_contact') && (
+                        {/* Companion Care Shortcut for Trusted Contacts */}
+                        {isTrustedContact && (
                             <div className="mt-4 pt-3 border-t border-rose-100">
-                                <span className="text-[10px] font-bold text-rose-600 uppercase tracking-wider px-2">Operational Functions & Management</span>
-                                {user?.role === 'community_partner' && (
-                                    <Link
-                                        href="/portal/partner"
-                                        className="flex items-center space-x-2.5 px-3 py-2.5 rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-950 font-semibold text-xs mt-1.5 transition active:scale-95"
-                                        onClick={() => setDrawerOpen(false)}
-                                    >
-                                        <Building className="w-4 h-4 text-amber-700" />
-                                        <span>Hub & Inventory Management</span>
-                                    </Link>
-                                )}
-                                {user?.role === 'health_reviewer' && (
-                                    <Link
-                                        href="/portal/reviewer"
-                                        className="flex items-center space-x-2.5 px-3 py-2.5 rounded-2xl bg-teal-50 hover:bg-teal-100 text-teal-950 font-semibold text-xs mt-1.5 transition active:scale-95"
-                                        onClick={() => setDrawerOpen(false)}
-                                    >
-                                        <Stethoscope className="w-4 h-4 text-teal-700" />
-                                        <span>Medical Review Workspace</span>
-                                    </Link>
-                                )}
-                                {(user?.role === 'trusted_contact' || user?.role === 'admin') && (
-                                    <Link
-                                        href="/trusted-circle/companion"
-                                        className="flex items-center space-x-2.5 px-3 py-2.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-950 font-semibold text-xs mt-1.5 transition active:scale-95"
-                                        onClick={() => setDrawerOpen(false)}
-                                    >
-                                        <HeartHandshake className="w-4 h-4 text-rose-600" />
-                                        <span>Companion Care Hub</span>
-                                    </Link>
-                                )}
-                                {user?.role === 'admin' && (
-                                    <Link
-                                        href="/portal/admin"
-                                        className="flex items-center space-x-2.5 px-3 py-2.5 rounded-2xl bg-purple-50 hover:bg-purple-100 text-purple-950 font-semibold text-xs mt-1.5 transition active:scale-95"
-                                        onClick={() => setDrawerOpen(false)}
-                                    >
-                                        <ShieldCheck className="w-4 h-4 text-purple-700" />
-                                        <span>Admin & M&E Dashboard</span>
-                                    </Link>
-                                )}
+                                <span className="text-[10px] font-bold text-rose-600 uppercase tracking-wider px-2">Companion Care</span>
+                                <Link
+                                    href="/trusted-circle/companion"
+                                    className="flex items-center space-x-2.5 px-3 py-2.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-950 font-semibold text-xs mt-1.5 transition active:scale-95"
+                                    onClick={() => setDrawerOpen(false)}
+                                >
+                                    <HeartHandshake className="w-4 h-4 text-rose-600" />
+                                    <span>Companion Care Hub</span>
+                                </Link>
                             </div>
                         )}
                     </div>

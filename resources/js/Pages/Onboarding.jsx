@@ -226,7 +226,7 @@ export default function Onboarding() {
     const slide = slides[currentSlide];
 
     return (
-        <div className="relative min-h-screen w-full overflow-hidden bg-[#F8EAE6] flex items-center justify-center p-4 sm:p-6 font-sans selection:bg-purple-200/60 selection:text-[#2D2638]">
+        <div className="relative min-h-app-screen w-full overflow-hidden bg-[#F8EAE6] flex items-center justify-center p-0 md:p-6 font-sans selection:bg-purple-200/60 selection:text-[#2D2638]">
             <Head title="Welcome to Mwezi - Stigma-Free Health & Dignity" />
 
             {/* Ambient Soft Pastel Mesh Background */}
@@ -237,7 +237,7 @@ export default function Onboarding() {
                 <div className="absolute bottom-10 right-10 h-[300px] w-[300px] rounded-full bg-[#E5D4FC] opacity-70 blur-3xl" />
             </div>
 
-            {/* Minimal Frosted Glass Card */}
+            {/* Minimal Frosted Glass Card (Edge-to-edge on phones, floating card on tablet/desktop) */}
             <div
                 onMouseEnter={() => setIsPaused(true)}
                 onMouseLeave={() => setIsPaused(false)}
@@ -381,6 +381,20 @@ export default function Onboarding() {
                             <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-400/20" />
                             <span>{t('onboarding_sponsor_pack', "Sponsor a Girl's Dignity Pack")}</span>
                         </Link>
+
+                        <div className="flex items-center justify-center space-x-2 text-[10.5px] text-[#8A7F99] font-medium">
+                            <Link href="/terms" className="hover:text-[#2D2638] transition">
+                                T&amp;Cs
+                            </Link>
+                            <span>·</span>
+                            <Link href="/privacy" className="hover:text-[#2D2638] transition">
+                                Privacy Policy
+                            </Link>
+                            <span>·</span>
+                            <Link href="/data-protection" className="hover:text-[#2D2638] transition">
+                                Data Protection
+                            </Link>
+                        </div>
                     </div>
                 </div>
             </div>
