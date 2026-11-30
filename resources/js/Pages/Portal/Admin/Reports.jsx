@@ -19,6 +19,13 @@ export default function AdminReports({ summary = {}, houseRules = [], documents 
     const [ruleCategoryFilter, setRuleCategoryFilter] = useState('all');
     const [showRuleModal, setShowRuleModal] = useState(false);
     const [showDocModal, setShowDocModal] = useState(false);
+    const [exportFormats, setExportFormats] = useState({
+        users: 'pdf',
+        donations: 'pdf',
+        hubs: 'pdf',
+        learning: 'pdf',
+        tickets: 'pdf',
+    });
 
     const ruleForm = useForm({
         category: 'app',
@@ -118,27 +125,44 @@ export default function AdminReports({ summary = {}, houseRules = [], documents 
                 {activeTab === 'reports' && (
                     <div className="space-y-3">
                         <div className="bg-white/85 backdrop-blur-xl rounded-[24px] p-4 border border-white shadow-2xs">
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#7C3AED]">Generate CSV Reports</span>
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#7C3AED]">Generate Reports (PDF, Excel &amp; CSV)</span>
                             <p className="text-[11px] text-[#6E637C] mt-0.5">
-                                Anonymized M&amp;E and operational exports ready for donors, MoH, and partners.
+                                Choose PDF, Excel (.xlsx), or CSV for any M&amp;E and operational export ready for donors, MoH, and partners.
                             </p>
                         </div>
 
-                        {reportExports.map((rep) => (
-                            <div key={rep.type} className="bg-white/85 backdrop-blur-xl rounded-[22px] p-4 border border-white shadow-2xs flex items-center justify-between gap-3">
-                                <div className="min-w-0">
-                                    <p className="text-xs font-bold text-[#2D2638] truncate">{rep.title}</p>
-                                    <p className="text-[10.5px] text-[#7A6F8A] mt-0.5">{rep.desc}</p>
+                        {reportExports.map((rep) => {
+                            const selectedFormat = exportFormats[rep.type] || 'pdf';
+                            return (
+                                <div key={rep.type} className="bg-white/85 backdrop-blur-xl rounded-[22px] p-4 border border-white shadow-2xs space-y-2.5">
+                                    <div className="min-w-0">
+                                        <p className="text-xs font-bold text-[#2D2638] truncate">{rep.title}</p>
+                                        <p className="text-[10.5px] text-[#7A6F8A] mt-0.5">{rep.desc}</p>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <select
+                                            value={selectedFormat}
+                                            onChange={(e) =>
+                                                setExportFormats((prev) => ({ ...prev, [rep.type]: e.target.value }))
+                                            }
+                                            aria-label={`${rep.title} export format`}
+                                            className="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-[#2D2638] focus:ring-2 focus:ring-purple-200"
+                                        >
+                                            <option value="pdf">PDF Document (.pdf)</option>
+                                            <option value="xlsx">Excel Workbook (.xlsx)</option>
+                                            <option value="csv">CSV Spreadsheet (.csv)</option>
+                                        </select>
+                                        <a
+                                            href={`${route('portal.admin.reports.export', rep.type)}?format=${selectedFormat}`}
+                                            className="inline-flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-bold shrink-0 shadow-xs transition active:scale-95"
+                                        >
+                                            <Download className="w-3.5 h-3.5" />
+                                            <span>Export</span>
+                                        </a>
+                                    </div>
                                 </div>
-                                <a
-                                    href={route('portal.admin.reports.export', rep.type)}
-                                    className="inline-flex items-center space-x-1 px-3 py-2 rounded-full bg-purple-50 hover:bg-[#7C3AED] text-[#7C3AED] hover:text-white text-[11px] font-bold shrink-0 transition"
-                                >
-                                    <Download className="w-3.5 h-3.5" />
-                                    <span>CSV</span>
-                                </a>
-                            </div>
-                        ))}
+                            );
+                        })}
                     </div>
                 )}
 
