@@ -60,12 +60,21 @@ class PortalController extends Controller
             ->latest()
             ->get();
 
+        $incomingDonations = Donation::where('target_hub_id', $hub?->id)
+            ->whereIn('resource_category', ['materials', 'other_resources'])
+            ->with('campaign:id,title')
+            ->orderByRaw("CASE WHEN dropoff_status = 'awaiting_dropoff' THEN 0 ELSE 1 END")
+            ->latest()
+            ->get();
+
         $categories = EducationalCategory::all();
 
         $stats = [
             'total_requests' => $incomingRequests->count(),
             'pending_requests' => $incomingRequests->whereIn('status', ['submitted', 'acknowledged'])->count(),
             'fulfilled_requests' => $incomingRequests->where('status', 'fulfilled')->count(),
+            'pending_dropoffs' => $incomingDonations->where('dropoff_status', 'awaiting_dropoff')->count(),
+            'confirmed_dropoffs' => $incomingDonations->where('dropoff_status', 'confirmed')->count(),
             'free_pad_stock' => $hub?->free_pad_stock_level ?? 'in_stock',
             'emergency_kit_stock' => $hub?->emergency_kit_stock_level ?? 'in_stock',
             'free_pads_qty' => $hub?->free_pads_qty ?? 0,
@@ -76,11 +85,69 @@ class PortalController extends Controller
         return Inertia::render('Portal/PartnerDashboard', [
             'hub' => $hub,
             'requests' => $incomingRequests,
+            'incomingDonations' => $incomingDonations,
             'catalogProducts' => $catalogProducts,
             'myDrafts' => $myDrafts,
             'categories' => $categories,
             'stats' => $stats,
         ]);
+    }
+
+    public function confirmDonationDropoff(Request $request, Donation $donation)
+    {
+        $user = $request->user();
+
+        if ($user->role !== 'admin') {
+            $hub = CommunityServiceHub::where('manager_user_id', $user->id)->first();
+            if (!$hub || $donation->target_hub_id !== $hub->id) {
+                abort(403, 'You are not authorized to confirm drop-offs for this hub.');
+            }
+        } else {
+            $hub = CommunityServiceHub::find($donation->target_hub_id);
+        }
+
+        if ($donation->dropoff_status === 'confirmed' && $donation->payment_status === 'completed') {
+            return back()->with('info', 'This material drop-off has already been confirmed.');
+        }
+
+        $donation->update([
+            'dropoff_status' => 'confirmed',
+            'payment_status' => 'completed',
+            'confirmed_by_user_id' => $user->id,
+            'confirmed_at' => now(),
+        ]);
+
+        // Sync confirmed physical materials directly into hub stock inventory
+        if ($hub && $donation->resource_category === 'materials' && $donation->quantity > 0) {
+            $desc = strtolower((string) $donation->item_description);
+            if (str_contains($desc, 'reusable')) {
+                $hub->current_reusable_pads_stock = ($hub->current_reusable_pads_stock ?? 0) + (int) $donation->quantity;
+            } elseif (str_contains($desc, 'emergency') || str_contains($desc, 'dignity kit')) {
+                $hub->emergency_kits_qty = ($hub->emergency_kits_qty ?? 0) + (int) $donation->quantity;
+            } elseif (str_contains($desc, 'pad')) {
+                $hub->free_pads_qty = ($hub->free_pads_qty ?? 0) + (int) $donation->quantity;
+            }
+            $hub->recalculateStockLevels();
+            $hub->save();
+        }
+
+        MeImpactEvent::create([
+            'event_type' => 'material_donation_confirmed',
+            'province' => $hub?->province ?? 'Lusaka',
+            'district' => $hub?->district ?? 'Lusaka',
+            'anonymized_cohort' => 'Partner-Dropoff',
+            'metadata' => [
+                'donation_id' => $donation->id,
+                'resource_category' => $donation->resource_category,
+                'item_description' => $donation->item_description,
+                'quantity' => $donation->quantity,
+                'unit' => $donation->unit,
+                'campaign_id' => $donation->campaign_id,
+            ],
+            'created_at' => now(),
+        ]);
+
+        return back()->with('success', "Drop-off {$donation->dropoff_code} confirmed and synced to the database!");
     }
 
     public function storeHub(Request $request)

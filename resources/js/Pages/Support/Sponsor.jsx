@@ -1,56 +1,185 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { Head, useForm, usePage } from '@inertiajs/react';
 import MobileAppLayout from '@/Layouts/MobileAppLayout';
-import { useTranslation } from '@/i18n/LanguageContext';
-import { 
-    ArrowLeft, 
-    Heart, 
-    Sparkles, 
-    ShieldCheck, 
-    Users, 
-    CheckCircle2, 
+import AppModal from '@/Components/AppModal';
+import {
+    Heart,
+    CheckCircle2,
     ArrowRight,
     Smartphone,
     CreditCard,
-    DollarSign,
     Lock,
     Building2,
-    Info,
-    Check,
     Loader2,
     AlertCircle,
-    X,
-    RefreshCw
+    ChevronLeft,
+    ChevronRight,
+    Package,
+    Gift,
+    Coins,
+    MapPin,
+    Navigation,
+    ExternalLink,
+    Phone,
+    Clock,
+    Megaphone,
 } from 'lucide-react';
 
-export default function SponsorPortal({ campaign, recentDonations = [], hubs = [], paymentResult: initialPaymentResult, lencoPublicKey }) {
-    const { t } = useTranslation();
-    const { auth, flash } = usePage().props;
+const MATERIAL_OPTIONS = [
+    { label: 'Reusable Washable Pad Packs', defaultUnit: 'packs' },
+    { label: 'Disposable Sanitary Pads (Packs)', defaultUnit: 'packs' },
+    { label: 'Emergency Dignity Kits', defaultUnit: 'kits' },
+    { label: 'Underwear / Panties (New Packs)', defaultUnit: 'packs' },
+    { label: 'Antibacterial Soap & Hygiene Bars', defaultUnit: 'bars' },
+    { label: 'Pain Relief / Hot Water Bottles', defaultUnit: 'pieces' },
+    { label: 'School Uniforms / Spare Skirts', defaultUnit: 'pieces' },
+    { label: 'Other Physical Material', defaultUnit: 'items' },
+];
+
+const OTHER_RESOURCE_OPTIONS = [
+    { label: 'Printed Menstrual Health Booklets / IEC Materials', defaultUnit: 'copies' },
+    { label: 'Health & Hygiene Education Workshop (Volunteer)', defaultUnit: 'sessions' },
+    { label: 'Transport / Logistics Support for Pad Delivery', defaultUnit: 'trips' },
+    { label: 'Storage Containers / School Safe-Space Lockers', defaultUnit: 'sets' },
+    { label: 'Washing Basins & Drying Lines for Schools', defaultUnit: 'sets' },
+    { label: 'Other Resource', defaultUnit: 'items' },
+];
+
+function haversineKm(lat1, lon1, lat2, lon2) {
+    const toRad = (deg) => (deg * Math.PI) / 180;
+    const R = 6371;
+    const dLat = toRad(lat2 - lat1);
+    const dLon = toRad(lon2 - lon1);
+    const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
+
+function getHubMapsUrl(hub) {
+    if (!hub) return null;
+    if (hub.google_maps_url) return hub.google_maps_url;
+    if (hub.latitude && hub.longitude) {
+        return `https://www.google.com/maps/dir/?api=1&destination=${hub.latitude},${hub.longitude}`;
+    }
+    const query = encodeURIComponent([hub.organization_name, hub.address, hub.district, hub.province, 'Zambia'].filter(Boolean).join(', '));
+    return `https://www.google.com/maps/search/?api=1&query=${query}`;
+}
+
+export default function SponsorPortal({
+    campaigns: propCampaigns = [],
+    campaign: legacyCampaign = null,
+    recentDonations = [],
+    hubs = [],
+    paymentResult: initialPaymentResult,
+    dropoffPledge: initialDropoffPledge,
+}) {
+    const { auth } = usePage().props;
     const user = auth?.user;
 
+    const campaigns = useMemo(() => {
+        if (Array.isArray(propCampaigns) && propCampaigns.length > 0) return propCampaigns;
+        return legacyCampaign ? [legacyCampaign] : [];
+    }, [propCampaigns, legacyCampaign]);
+
+    // Campaign carousel state
+    const [activeSlide, setActiveSlide] = useState(0);
+    const touchStartX = useRef(null);
+
+    // Donation amount & item state
     const [isCustomAmount, setIsCustomAmount] = useState(false);
     const [customAmountInput, setCustomAmountInput] = useState('100');
+    const [selectedMaterialPreset, setSelectedMaterialPreset] = useState(MATERIAL_OPTIONS[0].label);
+    const [customMaterialText, setCustomMaterialText] = useState('');
+    const [selectedOtherPreset, setSelectedOtherPreset] = useState(OTHER_RESOURCE_OPTIONS[0].label);
+    const [customOtherText, setCustomOtherText] = useState('');
 
-    // Live Checkout Modal State
+    // Nearest Hub geolocation & province filter state
+    const [userCoords, setUserCoords] = useState(null);
+    const [locating, setLocating] = useState(false);
+    const [locationError, setLocationError] = useState('');
+    const [provinceFilter, setProvinceFilter] = useState(user?.province || '');
+
+    // Modals state
     const [activePayment, setActivePayment] = useState(initialPaymentResult || null);
     const [verificationStatus, setVerificationStatus] = useState(initialPaymentResult?.status || null);
     const [verificationMessage, setVerificationMessage] = useState(initialPaymentResult?.instruction || '');
     const [verificationDetails, setVerificationDetails] = useState(null);
     const [pollSeconds, setPollSeconds] = useState(0);
+    const [activeDropoffPledge, setActiveDropoffPledge] = useState(initialDropoffPledge || null);
 
     const pollingIntervalRef = useRef(null);
 
     const { data, setData, post, processing, errors } = useForm({
-        donation_type: 'sponsor_a_girl_annual',
+        resource_category: 'money',
+        campaign_id: campaigns[0]?.id ? String(campaigns[0].id) : '',
+        donation_type: 'reusable_pad_pack',
         amount_zmw: 150,
+        item_description: MATERIAL_OPTIONS[0].label,
+        quantity: 10,
+        unit: MATERIAL_OPTIONS[0].defaultUnit,
         donor_name: user?.name || '',
         donor_email: user?.email || '',
-        donor_phone: '',
-        payment_method: 'broadpay_momo', // broadpay_momo, broadpay_card
-        target_hub_id: hubs[0]?.id || '',
+        donor_phone: user?.phone || '',
+        payment_method: 'broadpay_momo',
+        target_hub_id: hubs[0]?.id ? String(hubs[0].id) : '',
     });
 
-    // Detect if flash or new prop brought paymentResult
+    // Compute hubs sorted by nearest GPS distance or matching province/district
+    const rankedHubs = useMemo(() => {
+        const list = hubs.map((hub) => {
+            let distanceKm = null;
+            if (userCoords && hub.latitude && hub.longitude) {
+                distanceKm = haversineKm(userCoords.lat, userCoords.lng, Number(hub.latitude), Number(hub.longitude));
+            }
+            const provinceMatch = provinceFilter && hub.province?.toLowerCase() === provinceFilter.toLowerCase();
+            const districtMatch = user?.district && hub.district?.toLowerCase() === user.district.toLowerCase();
+            return {
+                ...hub,
+                distanceKm,
+                provinceMatch,
+                districtMatch,
+            };
+        });
+
+        return list.sort((a, b) => {
+            if (a.distanceKm !== null && b.distanceKm !== null) {
+                return a.distanceKm - b.distanceKm;
+            }
+            if (a.distanceKm !== null) return -1;
+            if (b.distanceKm !== null) return 1;
+            if (a.districtMatch !== b.districtMatch) return a.districtMatch ? -1 : 1;
+            if (a.provinceMatch !== b.provinceMatch) return a.provinceMatch ? -1 : 1;
+            return (a.organization_name || '').localeCompare(b.organization_name || '');
+        });
+    }, [hubs, userCoords, provinceFilter, user?.district]);
+
+    const filteredHubs = useMemo(() => {
+        if (!provinceFilter) return rankedHubs;
+        const matches = rankedHubs.filter((h) => h.province?.toLowerCase() === provinceFilter.toLowerCase());
+        return matches.length > 0 ? matches : rankedHubs;
+    }, [rankedHubs, provinceFilter]);
+
+    const availableProvinces = useMemo(() => {
+        return [...new Set(hubs.map((h) => h.province).filter(Boolean))].sort();
+    }, [hubs]);
+
+    const nearestHub = filteredHubs[0] || rankedHubs[0] || null;
+    const selectedHub = useMemo(
+        () => rankedHubs.find((h) => String(h.id) === String(data.target_hub_id)) || nearestHub,
+        [rankedHubs, data.target_hub_id, nearestHub]
+    );
+
+    // Keep target_hub_id synced to nearest hub when GPS or province filter changes
+    useEffect(() => {
+        if (data.resource_category !== 'money' && nearestHub) {
+            if (!data.target_hub_id || userCoords || provinceFilter) {
+                setData('target_hub_id', String(nearestHub.id));
+            }
+        }
+    }, [nearestHub?.id, userCoords, provinceFilter, data.resource_category]);
+
+    // Sync flash props
     useEffect(() => {
         if (initialPaymentResult) {
             setActivePayment(initialPaymentResult);
@@ -59,13 +188,19 @@ export default function SponsorPortal({ campaign, recentDonations = [], hubs = [
         }
     }, [initialPaymentResult]);
 
-    // Polling logic when payment status is pending
+    useEffect(() => {
+        if (initialDropoffPledge) {
+            setActiveDropoffPledge(initialDropoffPledge);
+        }
+    }, [initialDropoffPledge]);
+
+    // Polling logic when Lenco payment status is pending
     useEffect(() => {
         if (activePayment?.reference && (verificationStatus === 'pending' || verificationStatus === 'pay-offline')) {
             const checkStatus = async () => {
                 try {
                     const response = await fetch(`/sponsor/verify/${encodeURIComponent(activePayment.reference)}`, {
-                        headers: { 'Accept': 'application/json' }
+                        headers: { Accept: 'application/json' },
                     });
                     const res = await response.json();
 
@@ -91,18 +226,89 @@ export default function SponsorPortal({ campaign, recentDonations = [], hubs = [
         }
     }, [activePayment, verificationStatus]);
 
-    // Track polling timer tick
     useEffect(() => {
         let timer;
         if (verificationStatus === 'pending') {
-            timer = setInterval(() => {
-                setPollSeconds(s => s + 1);
-            }, 1000);
+            timer = setInterval(() => setPollSeconds((s) => s + 1), 1000);
         } else {
             setPollSeconds(0);
         }
         return () => clearInterval(timer);
     }, [verificationStatus]);
+
+    const handleSlideChange = (nextIndex) => {
+        if (campaigns.length === 0) return;
+        const wrapped = (nextIndex + campaigns.length) % campaigns.length;
+        setActiveSlide(wrapped);
+        if (campaigns[wrapped]?.id) {
+            setData('campaign_id', String(campaigns[wrapped].id));
+        }
+    };
+
+    const handleTouchStart = (e) => {
+        touchStartX.current = e.touches[0].clientX;
+    };
+
+    const handleTouchEnd = (e) => {
+        if (touchStartX.current === null || campaigns.length <= 1) return;
+        const delta = e.changedTouches[0].clientX - touchStartX.current;
+        if (Math.abs(delta) > 40) {
+            handleSlideChange(delta < 0 ? activeSlide + 1 : activeSlide - 1);
+        }
+        touchStartX.current = null;
+    };
+
+    const handleCategorySwitch = (category) => {
+        if (category === 'money') {
+            setData((prev) => ({
+                ...prev,
+                resource_category: 'money',
+            }));
+        } else if (category === 'materials') {
+            const option = MATERIAL_OPTIONS.find((m) => m.label === selectedMaterialPreset) || MATERIAL_OPTIONS[0];
+            const desc = option.label === 'Other Physical Material' ? customMaterialText : option.label;
+            setData((prev) => ({
+                ...prev,
+                resource_category: 'materials',
+                item_description: desc,
+                unit: option.defaultUnit,
+                quantity: prev.quantity || 10,
+                target_hub_id: prev.target_hub_id || (nearestHub ? String(nearestHub.id) : ''),
+            }));
+        } else {
+            const option = OTHER_RESOURCE_OPTIONS.find((o) => o.label === selectedOtherPreset) || OTHER_RESOURCE_OPTIONS[0];
+            const desc = option.label === 'Other Resource' ? customOtherText : option.label;
+            setData((prev) => ({
+                ...prev,
+                resource_category: 'other_resources',
+                item_description: desc,
+                unit: option.defaultUnit,
+                quantity: prev.quantity || 1,
+                target_hub_id: prev.target_hub_id || (nearestHub ? String(nearestHub.id) : ''),
+            }));
+        }
+    };
+
+    const handleLocateNearestHub = () => {
+        if (typeof navigator === 'undefined' || !navigator.geolocation) {
+            setLocationError('Location is not supported by this browser. Select your province below instead.');
+            return;
+        }
+        setLocating(true);
+        setLocationError('');
+        navigator.geolocation.getCurrentPosition(
+            (pos) => {
+                setUserCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+                setProvinceFilter('');
+                setLocating(false);
+            },
+            () => {
+                setLocationError('Could not access GPS location. You can pick your province below to find the nearest hub.');
+                setLocating(false);
+            },
+            { enableHighAccuracy: false, timeout: 8000 }
+        );
+    };
 
     const presetTiers = [
         {
@@ -116,21 +322,21 @@ export default function SponsorPortal({ campaign, recentDonations = [], hubs = [
             type: 'emergency_kit_bundle',
             amount: 450,
             title: 'School Dignity Kit Bundle',
-            desc: 'Stocks 15 emergency menstrual kits in a local primary/secondary school safe space.',
+            desc: 'Stocks 15 emergency menstrual kits in a local school safe space.',
             girls: 3,
         },
         {
             type: 'sponsor_a_girl_annual',
             amount: 1800,
             title: 'Sponsor 12 Girls Annually',
-            desc: 'Full year of dignity packs, continuous attendance monitoring, and hygiene guidance.',
+            desc: 'Full year of dignity packs, attendance monitoring, and hygiene guidance.',
             girls: 12,
         },
     ];
 
     const handleSelectTier = (tier) => {
         setIsCustomAmount(false);
-        setData(prev => ({
+        setData((prev) => ({
             ...prev,
             amount_zmw: tier.amount,
             donation_type: tier.type,
@@ -140,7 +346,7 @@ export default function SponsorPortal({ campaign, recentDonations = [], hubs = [
     const handleSelectCustom = () => {
         setIsCustomAmount(true);
         const parsed = Math.max(10, parseFloat(customAmountInput) || 50);
-        setData(prev => ({
+        setData((prev) => ({
             ...prev,
             amount_zmw: parsed,
             donation_type: 'custom_amount',
@@ -151,7 +357,7 @@ export default function SponsorPortal({ campaign, recentDonations = [], hubs = [
         const val = e.target.value;
         setCustomAmountInput(val);
         const parsed = parseFloat(val) || 0;
-        setData(prev => ({
+        setData((prev) => ({
             ...prev,
             amount_zmw: parsed,
             donation_type: 'custom_amount',
@@ -161,7 +367,7 @@ export default function SponsorPortal({ campaign, recentDonations = [], hubs = [
     const handleQuickAmountChip = (amt) => {
         setIsCustomAmount(true);
         setCustomAmountInput(String(amt));
-        setData(prev => ({
+        setData((prev) => ({
             ...prev,
             amount_zmw: amt,
             donation_type: 'custom_amount',
@@ -178,31 +384,32 @@ export default function SponsorPortal({ campaign, recentDonations = [], hubs = [
                     setVerificationStatus(page.props.paymentResult.status);
                     setVerificationMessage(page.props.paymentResult.instruction);
                 }
-            }
+                if (page.props.dropoffPledge) {
+                    setActiveDropoffPledge(page.props.dropoffPledge);
+                }
+            },
         });
     };
 
-    // Calculate girls supported estimate based on ZMW amount (approx ZMW 150 per girl)
-    const girlsSupported = Math.max(1, Math.floor(data.amount_zmw / 150));
+    const girlsSupported = Math.max(1, Math.floor((Number(data.amount_zmw) || 0) / 150));
 
-    // Detect Zambian Network helper
     const detectNetwork = (phone) => {
         if (!phone) return null;
         const cleaned = phone.replace(/[^0-9]/g, '');
         const normalized = cleaned.startsWith('260') ? '0' + cleaned.substring(3) : cleaned;
-        if (normalized.startsWith('097') || normalized.startsWith('077')) return { name: 'Airtel Money', color: 'bg-red-500 text-white', badge: 'AIRTEL' };
-        if (normalized.startsWith('096') || normalized.startsWith('076')) return { name: 'MTN MoMo', color: 'bg-yellow-400 text-slate-900 font-bold', badge: 'MTN' };
-        if (normalized.startsWith('095') || normalized.startsWith('075')) return { name: 'Zamtel Kwacha', color: 'bg-emerald-600 text-white', badge: 'ZAMTEL' };
+        if (normalized.startsWith('097') || normalized.startsWith('077')) return { name: 'Airtel Money', color: 'bg-red-500 text-white' };
+        if (normalized.startsWith('096') || normalized.startsWith('076')) return { name: 'MTN MoMo', color: 'bg-yellow-400 text-slate-900 font-bold' };
+        if (normalized.startsWith('095') || normalized.startsWith('075')) return { name: 'Zamtel Kwacha', color: 'bg-emerald-600 text-white' };
         return null;
     };
 
     const networkBadge = detectNetwork(data.donor_phone);
-
-    const percentRaised = campaign?.target_amount_zmw > 0 
-        ? Math.min(100, Math.round((campaign.raised_amount_zmw / campaign.target_amount_zmw) * 100))
-        : 60;
-
     const isPublicSponsor = !user || (typeof window !== 'undefined' && window.location.pathname === '/sponsor');
+
+    const isPhysicalDonation = data.resource_category !== 'money';
+    const canSubmit = isPhysicalDonation
+        ? Boolean(data.item_description?.trim()) && Number(data.quantity) >= 1 && (data.resource_category !== 'materials' || hubs.length === 0 || Boolean(data.target_hub_id))
+        : Number(data.amount_zmw) >= 10;
 
     return (
         <MobileAppLayout
@@ -213,10 +420,8 @@ export default function SponsorPortal({ campaign, recentDonations = [], hubs = [
             <Head title="Sponsor a Girl - Mwezi Platform" />
 
             <div className="space-y-4 pb-8">
-                
                 {/* User Status Bar */}
                 <div className="flex items-center justify-end">
-
                     {user ? (
                         <span className="text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200/60 px-2.5 py-1 rounded-full">
                             Logged In: {user.name}
@@ -228,247 +433,689 @@ export default function SponsorPortal({ campaign, recentDonations = [], hubs = [
                     )}
                 </div>
 
-                {/* CAMPAIGN PROGRESS HERO CONTAINER */}
-                <div className="bg-gradient-to-br from-rose-600 via-rose-500 to-pink-500 text-white rounded-3xl p-5 shadow-lg shadow-rose-200/60 space-y-3 relative overflow-hidden">
-                    <div className="absolute -top-10 -right-10 w-36 h-36 bg-white/10 rounded-full blur-xl pointer-events-none" />
-
-                    <div className="relative z-10 space-y-2">
-                        <div className="flex items-center space-x-1.5">
-                            <Heart className="w-4 h-4 text-white fill-white" />
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-rose-100">
-                                Active Community Campaign
-                            </span>
+                {/* AVAILABLE CAMPAIGNS SLIDER (Only real active campaigns from DB) */}
+                {campaigns.length === 0 ? (
+                    <div className="bg-white/85 backdrop-blur-xl rounded-3xl p-5 border border-purple-100 text-center space-y-2 shadow-xs">
+                        <div className="w-11 h-11 rounded-2xl bg-purple-100 text-[#7C3AED] flex items-center justify-center mx-auto">
+                            <Megaphone className="w-5 h-5" />
                         </div>
-
-                        <h1 className="font-extrabold text-base sm:text-lg leading-tight text-white">
-                            {campaign?.title || 'Keep 1,000 Zambian Schoolgirls in Class with Dignity'}
-                        </h1>
-
-                        <p className="text-xs text-rose-50 leading-relaxed font-medium">
-                            Every reusable pad kit keeps a schoolgirl attending class without missing 4 to 5 days every month due to period poverty.
+                        <h2 className="font-bold text-sm text-[#2D2638]">No Active Campaigns Available Yet</h2>
+                        <p className="text-xs text-[#6E637C] leading-relaxed">
+                            There are currently no active campaigns listed. You can still contribute money, physical materials, or resources to the general Mwezi Dignity Fund below.
                         </p>
-
-                        {/* Progress Bar */}
-                        <div className="pt-2">
-                            <div className="flex justify-between items-center text-xs mb-1 font-bold">
-                                <span className="text-white">
-                                    ZMW {Number(campaign?.raised_amount_zmw || 84500).toLocaleString()}
-                                </span>
-                                <span className="text-rose-100 text-[11px]">
-                                    Goal: ZMW {Number(campaign?.target_amount_zmw || 150000).toLocaleString()}
-                                </span>
-                            </div>
-                            <div className="w-full h-2.5 bg-black/20 rounded-full overflow-hidden p-0.5">
-                                <div 
-                                    className="h-full bg-white rounded-full transition-all duration-500"
-                                    style={{ width: `${percentRaised}%` }}
-                                />
-                            </div>
-                            <div className="flex justify-between text-[10px] text-rose-100 mt-1 font-medium">
-                                <span>{percentRaised}% Funded</span>
-                                <span>{campaign?.target_girls_count || 1000} Girls Target</span>
-                            </div>
-                        </div>
                     </div>
-                </div>
+                ) : (
+                    <div className="space-y-2.5">
+                        <div className="relative overflow-hidden rounded-3xl shadow-lg shadow-rose-200/60" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
+                            <div
+                                className="flex transition-transform duration-300 ease-out"
+                                style={{ transform: `translateX(-${activeSlide * 100}%)` }}
+                            >
+                                {campaigns.map((camp) => {
+                                    const raised = Number(camp.raised_amount_zmw || 0);
+                                    const target = Number(camp.target_amount_zmw || 0);
+                                    const pct = target > 0 ? Math.min(100, Math.round((raised / target) * 100)) : 0;
+                                    const isChosen = String(data.campaign_id) === String(camp.id);
 
-                {/* SPONSORSHIP FORM */}
-                <form onSubmit={handleSubmit} className="space-y-4">
-                    
-                    {/* 1. AMOUNT SELECTION */}
-                    <div className="bg-white rounded-3xl p-4 shadow-xs border border-slate-200/80 space-y-3">
-                        <div className="flex justify-between items-center pb-2 border-b border-slate-100">
-                            <h3 className="font-bold text-xs text-slate-900 flex items-center space-x-1.5">
-                                <span>1. Select Sponsorship Amount</span>
-                            </h3>
-                            <span className="text-[10px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full">
-                                ~{girlsSupported} {girlsSupported === 1 ? 'Girl' : 'Girls'} Supported
-                            </span>
-                        </div>
+                                    return (
+                                        <div
+                                            key={camp.id}
+                                            className="w-full shrink-0 bg-gradient-to-br from-rose-600 via-rose-500 to-pink-500 text-white p-5 space-y-3 relative overflow-hidden"
+                                        >
+                                            <div className="absolute -top-10 -right-10 w-36 h-36 bg-white/10 rounded-full blur-xl pointer-events-none" />
 
-                        {/* Preset Tier Radio Cards */}
-                        <div className="space-y-2">
-                            {presetTiers.map((tier) => {
-                                const isSelected = !isCustomAmount && data.amount_zmw === tier.amount;
-                                return (
-                                    <div
-                                        key={tier.type}
-                                        onClick={() => handleSelectTier(tier)}
-                                        className={`p-3 rounded-2xl border transition cursor-pointer flex items-start justify-between ${
-                                            isSelected 
-                                                ? 'bg-rose-50/70 border-rose-500 ring-2 ring-rose-500/20' 
-                                                : 'bg-slate-50/60 border-slate-200/80 hover:bg-slate-50'
-                                        }`}
-                                    >
-                                        <div className="space-y-0.5 pr-2">
-                                            <div className="flex items-center space-x-2">
-                                                <span className="font-bold text-xs text-slate-900">{tier.title}</span>
-                                                <span className="text-[10px] font-semibold text-rose-700 bg-rose-100/80 px-2 py-0.2 rounded-full">
-                                                    {tier.girls} {tier.girls === 1 ? 'girl' : 'girls'}
-                                                </span>
+                                            <div className="relative z-10 space-y-2">
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <div className="flex items-center space-x-1.5">
+                                                        <Heart className="w-4 h-4 text-white fill-white" />
+                                                        <span className="text-[10px] font-bold uppercase tracking-wider text-rose-100">
+                                                            Active Campaign
+                                                        </span>
+                                                    </div>
+                                                    {campaigns.length > 1 && (
+                                                        <span className="text-[10px] font-bold bg-black/20 px-2 py-0.5 rounded-full">
+                                                            {activeSlide + 1} / {campaigns.length}
+                                                        </span>
+                                                    )}
+                                                </div>
+
+                                                <h1 className="font-extrabold text-base sm:text-lg leading-tight text-white pr-6">
+                                                    {camp.title}
+                                                </h1>
+
+                                                {camp.description && (
+                                                    <p className="text-xs text-rose-50 leading-relaxed font-medium line-clamp-3">
+                                                        {camp.description}
+                                                    </p>
+                                                )}
+
+                                                {/* Progress Bar */}
+                                                <div className="pt-1.5">
+                                                    <div className="flex justify-between items-center text-xs mb-1 font-bold">
+                                                        <span className="text-white">ZMW {raised.toLocaleString()}</span>
+                                                        <span className="text-rose-100 text-[11px]">
+                                                            Goal: ZMW {target.toLocaleString()}
+                                                        </span>
+                                                    </div>
+                                                    <div className="w-full h-2.5 bg-black/20 rounded-full overflow-hidden p-0.5">
+                                                        <div
+                                                            className="h-full bg-white rounded-full transition-all duration-500"
+                                                            style={{ width: `${pct}%` }}
+                                                        />
+                                                    </div>
+                                                    <div className="flex justify-between items-center text-[10px] text-rose-100 mt-1.5 font-medium">
+                                                        <span>{pct}% Funded</span>
+                                                        <span>{camp.target_girls_count || 0} Girls Target</span>
+                                                    </div>
+                                                </div>
+
+                                                {campaigns.length > 1 && (
+                                                    <div className="pt-1">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setData('campaign_id', String(camp.id))}
+                                                            className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition ${
+                                                                isChosen
+                                                                    ? 'bg-white text-rose-600 shadow-xs'
+                                                                    : 'bg-white/20 text-white hover:bg-white/30'
+                                                            }`}
+                                                        >
+                                                            {isChosen ? 'Selected for Donation ✓' : 'Contribute to This Campaign'}
+                                                        </button>
+                                                    </div>
+                                                )}
                                             </div>
-                                            <p className="text-[11px] text-slate-500 leading-tight">{tier.desc}</p>
                                         </div>
-
-                                        <div className="text-right shrink-0">
-                                            <span className="text-xs font-black text-slate-900 block">
-                                                K{tier.amount}
-                                            </span>
-                                            <span className="text-[9px] text-slate-400 font-medium">ZMW</span>
-                                        </div>
-                                    </div>
-                                );
-                            })}
-                        </div>
-
-                        {/* Custom Amount Option */}
-                        <div 
-                            onClick={handleSelectCustom}
-                            className={`p-3 rounded-2xl border transition cursor-pointer space-y-2 ${
-                                isCustomAmount 
-                                    ? 'bg-rose-50/70 border-rose-500 ring-2 ring-rose-500/20' 
-                                    : 'bg-slate-50/60 border-slate-200/80 hover:bg-slate-50'
-                            }`}
-                        >
-                            <div className="flex items-center justify-between">
-                                <div className="flex items-center space-x-2">
-                                    <span className="font-bold text-xs text-slate-900">Enter Your Own Amount</span>
-                                    <span className="text-[9px] font-bold uppercase tracking-wider text-purple-700 bg-purple-100 px-2 py-0.5 rounded-full">
-                                        Custom
-                                    </span>
-                                </div>
-                                <span className="text-[10px] font-bold text-slate-500">Min K10</span>
+                                    );
+                                })}
                             </div>
 
-                            {/* Input Field */}
-                            <div className="relative">
-                                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 font-bold text-xs">
-                                    ZMW
-                                </div>
-                                <input
-                                    type="number"
-                                    min="10"
-                                    step="1"
-                                    value={customAmountInput}
-                                    onFocus={handleSelectCustom}
-                                    onChange={handleCustomAmountChange}
-                                    placeholder="Enter amount in Kwacha"
-                                    className="w-full pl-12 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
-                                />
-                            </div>
-
-                            {/* Quick Increment Chips */}
-                            <div className="flex items-center gap-1.5 flex-wrap pt-1">
-                                <span className="text-[10px] text-slate-500 font-semibold mr-1">Quick Add:</span>
-                                {[50, 100, 250, 500, 1000].map((amt) => (
+                            {/* Left / Right Arrow Sliders (only when > 1 campaign) */}
+                            {campaigns.length > 1 && (
+                                <>
                                     <button
                                         type="button"
-                                        key={amt}
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            handleQuickAmountChip(amt);
-                                        }}
-                                        className="text-[10px] font-bold px-2 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 transition active:scale-95 shadow-2xs"
+                                        onClick={() => handleSlideChange(activeSlide - 1)}
+                                        aria-label="Previous campaign"
+                                        className="absolute left-2 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-black/25 hover:bg-black/40 text-white flex items-center justify-center backdrop-blur-xs transition active:scale-90"
                                     >
-                                        +K{amt}
+                                        <ChevronLeft className="w-4 h-4" />
                                     </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleSlideChange(activeSlide + 1)}
+                                        aria-label="Next campaign"
+                                        className="absolute right-2 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-black/25 hover:bg-black/40 text-white flex items-center justify-center backdrop-blur-xs transition active:scale-90"
+                                    >
+                                        <ChevronRight className="w-4 h-4" />
+                                    </button>
+                                </>
+                            )}
+                        </div>
+
+                        {/* Slide indicator dots */}
+                        {campaigns.length > 1 && (
+                            <div className="flex items-center justify-center gap-1.5">
+                                {campaigns.map((camp, idx) => (
+                                    <button
+                                        key={camp.id}
+                                        type="button"
+                                        onClick={() => handleSlideChange(idx)}
+                                        aria-label={`View campaign ${idx + 1}`}
+                                        className={`h-2 rounded-full transition-all ${
+                                            idx === activeSlide ? 'w-6 bg-rose-600' : 'w-2 bg-rose-200 hover:bg-rose-300'
+                                        }`}
+                                    />
                                 ))}
                             </div>
+                        )}
+                    </div>
+                )}
+
+                {/* DONATION FORM */}
+                <form onSubmit={handleSubmit} className="space-y-4">
+                    {/* 1. CONTRIBUTION TYPE + CAMPAIGN SELECTION */}
+                    <div className="bg-white rounded-3xl p-4 shadow-xs border border-slate-200/80 space-y-3">
+                        <div className="pb-2 border-b border-slate-100">
+                            <h3 className="font-bold text-xs text-slate-900">1. Choose How You Want to Contribute</h3>
                         </div>
+
+                        {/* 3-way Category Tabs */}
+                        <div className="grid grid-cols-3 gap-1.5">
+                            <button
+                                type="button"
+                                onClick={() => handleCategorySwitch('money')}
+                                className={`p-2.5 rounded-2xl border text-center transition flex flex-col items-center gap-1 ${
+                                    data.resource_category === 'money'
+                                        ? 'bg-rose-50 border-rose-500 ring-2 ring-rose-500/20 text-rose-700'
+                                        : 'bg-slate-50 border-slate-200 text-slate-600'
+                                }`}
+                            >
+                                <Coins className="w-4 h-4" />
+                                <span className="text-[11px] font-bold">Money</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => handleCategorySwitch('materials')}
+                                className={`p-2.5 rounded-2xl border text-center transition flex flex-col items-center gap-1 ${
+                                    data.resource_category === 'materials'
+                                        ? 'bg-purple-50 border-[#7C3AED] ring-2 ring-purple-500/20 text-[#7C3AED]'
+                                        : 'bg-slate-50 border-slate-200 text-slate-600'
+                                }`}
+                            >
+                                <Package className="w-4 h-4" />
+                                <span className="text-[11px] font-bold">Materials</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => handleCategorySwitch('other_resources')}
+                                className={`p-2.5 rounded-2xl border text-center transition flex flex-col items-center gap-1 ${
+                                    data.resource_category === 'other_resources'
+                                        ? 'bg-emerald-50 border-emerald-600 ring-2 ring-emerald-500/20 text-emerald-700'
+                                        : 'bg-slate-50 border-slate-200 text-slate-600'
+                                }`}
+                            >
+                                <Gift className="w-4 h-4" />
+                                <span className="text-[11px] font-bold">Other</span>
+                            </button>
+                        </div>
+
+                        {/* Campaign Selector Dropdown */}
+                        {campaigns.length > 0 && (
+                            <div>
+                                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                                    Select Campaign to Contribute To
+                                </label>
+                                <select
+                                    value={data.campaign_id}
+                                    onChange={(e) => {
+                                        const val = e.target.value;
+                                        setData('campaign_id', val);
+                                        const idx = campaigns.findIndex((c) => String(c.id) === val);
+                                        if (idx >= 0) setActiveSlide(idx);
+                                    }}
+                                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-rose-500"
+                                >
+                                    {campaigns.map((camp) => (
+                                        <option key={camp.id} value={camp.id}>
+                                            {camp.title} (Goal: ZMW {Number(camp.target_amount_zmw || 0).toLocaleString()})
+                                        </option>
+                                    ))}
+                                    <option value="">General Mwezi Dignity Fund</option>
+                                </select>
+                                {errors.campaign_id && (
+                                    <p className="text-[11px] text-rose-600 mt-1">{errors.campaign_id}</p>
+                                )}
+                            </div>
+                        )}
                     </div>
 
-                    {/* 2. PAYMENT METHOD & TELECOM DETECTION */}
-                    <div className="bg-white rounded-3xl p-4 shadow-xs border border-slate-200/80 space-y-3">
-                        <div className="flex justify-between items-center pb-2 border-b border-slate-100">
-                            <h3 className="font-bold text-xs text-slate-900">
-                                2. Lenco Online Payment Method
-                            </h3>
-                            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full flex items-center space-x-1">
-                                <Lock className="w-2.5 h-2.5" />
-                                <span>BroadPay Verified</span>
-                            </span>
-                        </div>
-
-                        {/* Methods Toggle */}
-                        <div className="grid grid-cols-2 gap-2">
-                            <button
-                                type="button"
-                                onClick={() => setData('payment_method', 'broadpay_momo')}
-                                className={`p-2.5 rounded-2xl border text-left flex items-center space-x-2 transition ${
-                                    data.payment_method === 'broadpay_momo'
-                                        ? 'bg-rose-50/70 border-rose-500 ring-2 ring-rose-500/20 text-rose-900'
-                                        : 'bg-slate-50 border-slate-200 text-slate-600'
-                                }`}
-                            >
-                                <Smartphone className="w-4 h-4 text-rose-600 shrink-0" />
-                                <div>
-                                    <span className="block text-xs font-bold leading-tight">Mobile Money</span>
-                                    <span className="text-[9px] text-slate-500">Airtel • MTN • Zamtel</span>
-                                </div>
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={() => setData('payment_method', 'broadpay_card')}
-                                className={`p-2.5 rounded-2xl border text-left flex items-center space-x-2 transition ${
-                                    data.payment_method === 'broadpay_card'
-                                        ? 'bg-rose-50/70 border-rose-500 ring-2 ring-rose-500/20 text-rose-900'
-                                        : 'bg-slate-50 border-slate-200 text-slate-600'
-                                }`}
-                            >
-                                <CreditCard className="w-4 h-4 text-slate-700 shrink-0" />
-                                <div>
-                                    <span className="block text-xs font-bold leading-tight">Debit / Card</span>
-                                    <span className="text-[9px] text-slate-500">Visa • Mastercard 3DS</span>
-                                </div>
-                            </button>
-                        </div>
-
-                        {/* Phone Number Input (With Live Network Detection) */}
-                        <div>
-                            <div className="flex justify-between items-center mb-1">
-                                <label className="text-[11px] font-bold text-slate-700">
-                                    {data.payment_method === 'broadpay_momo' ? 'Zambian Mobile Money Number' : 'Contact Phone Number'}
-                                </label>
-                                {networkBadge && (
-                                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold shadow-2xs ${networkBadge.color}`}>
-                                        {networkBadge.name}
+                    {/* 2A. MONEY DONATION FLOW */}
+                    {data.resource_category === 'money' && (
+                        <>
+                            <div className="bg-white rounded-3xl p-4 shadow-xs border border-slate-200/80 space-y-3">
+                                <div className="flex justify-between items-center pb-2 border-b border-slate-100">
+                                    <h3 className="font-bold text-xs text-slate-900">2. Select Sponsorship Amount</h3>
+                                    <span className="text-[10px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full">
+                                        ~{girlsSupported} {girlsSupported === 1 ? 'Girl' : 'Girls'} Supported
                                     </span>
+                                </div>
+
+                                <div className="space-y-2">
+                                    {presetTiers.map((tier) => {
+                                        const isSelected = !isCustomAmount && Number(data.amount_zmw) === tier.amount;
+                                        return (
+                                            <div
+                                                key={tier.type}
+                                                onClick={() => handleSelectTier(tier)}
+                                                className={`p-3 rounded-2xl border transition cursor-pointer flex items-start justify-between ${
+                                                    isSelected
+                                                        ? 'bg-rose-50/70 border-rose-500 ring-2 ring-rose-500/20'
+                                                        : 'bg-slate-50/60 border-slate-200/80 hover:bg-slate-50'
+                                                }`}
+                                            >
+                                                <div className="space-y-0.5 pr-2">
+                                                    <div className="flex items-center space-x-2">
+                                                        <span className="font-bold text-xs text-slate-900">{tier.title}</span>
+                                                        <span className="text-[10px] font-semibold text-rose-700 bg-rose-100/80 px-2 py-0.5 rounded-full">
+                                                            {tier.girls} {tier.girls === 1 ? 'girl' : 'girls'}
+                                                        </span>
+                                                    </div>
+                                                    <p className="text-[11px] text-slate-500 leading-tight">{tier.desc}</p>
+                                                </div>
+                                                <div className="text-right shrink-0">
+                                                    <span className="text-xs font-black text-slate-900 block">K{tier.amount}</span>
+                                                    <span className="text-[9px] text-slate-400 font-medium">ZMW</span>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+
+                                {/* Custom Amount */}
+                                <div
+                                    onClick={handleSelectCustom}
+                                    className={`p-3 rounded-2xl border transition cursor-pointer space-y-2 ${
+                                        isCustomAmount
+                                            ? 'bg-rose-50/70 border-rose-500 ring-2 ring-rose-500/20'
+                                            : 'bg-slate-50/60 border-slate-200/80 hover:bg-slate-50'
+                                    }`}
+                                >
+                                    <div className="flex items-center justify-between">
+                                        <div className="flex items-center space-x-2">
+                                            <span className="font-bold text-xs text-slate-900">Enter Your Own Amount</span>
+                                            <span className="text-[9px] font-bold uppercase tracking-wider text-purple-700 bg-purple-100 px-2 py-0.5 rounded-full">
+                                                Custom
+                                            </span>
+                                        </div>
+                                        <span className="text-[10px] font-bold text-slate-500">Min K10</span>
+                                    </div>
+
+                                    <div className="relative">
+                                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 font-bold text-xs">
+                                            ZMW
+                                        </div>
+                                        <input
+                                            type="number"
+                                            min="10"
+                                            step="1"
+                                            value={customAmountInput}
+                                            onFocus={handleSelectCustom}
+                                            onChange={handleCustomAmountChange}
+                                            placeholder="Enter amount in Kwacha"
+                                            className="w-full pl-12 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
+                                        />
+                                    </div>
+
+                                    <div className="flex items-center gap-1.5 flex-wrap pt-1">
+                                        <span className="text-[10px] text-slate-500 font-semibold mr-1">Quick Add:</span>
+                                        {[50, 100, 250, 500, 1000].map((amt) => (
+                                            <button
+                                                type="button"
+                                                key={amt}
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    handleQuickAmountChip(amt);
+                                                }}
+                                                className="text-[10px] font-bold px-2 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 transition active:scale-95 shadow-2xs"
+                                            >
+                                                +K{amt}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Lenco Payment Method */}
+                            <div className="bg-white rounded-3xl p-4 shadow-xs border border-slate-200/80 space-y-3">
+                                <div className="flex justify-between items-center pb-2 border-b border-slate-100">
+                                    <h3 className="font-bold text-xs text-slate-900">3. Lenco Online Payment Method</h3>
+                                    <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full flex items-center space-x-1">
+                                        <Lock className="w-2.5 h-2.5" />
+                                        <span>BroadPay Verified</span>
+                                    </span>
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => setData('payment_method', 'broadpay_momo')}
+                                        className={`p-2.5 rounded-2xl border text-left flex items-center space-x-2 transition ${
+                                            data.payment_method === 'broadpay_momo'
+                                                ? 'bg-rose-50/70 border-rose-500 ring-2 ring-rose-500/20 text-rose-900'
+                                                : 'bg-slate-50 border-slate-200 text-slate-600'
+                                        }`}
+                                    >
+                                        <Smartphone className="w-4 h-4 text-rose-600 shrink-0" />
+                                        <div>
+                                            <span className="block text-xs font-bold leading-tight">Mobile Money</span>
+                                            <span className="text-[9px] text-slate-500">Airtel • MTN • Zamtel</span>
+                                        </div>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => setData('payment_method', 'broadpay_card')}
+                                        className={`p-2.5 rounded-2xl border text-left flex items-center space-x-2 transition ${
+                                            data.payment_method === 'broadpay_card'
+                                                ? 'bg-rose-50/70 border-rose-500 ring-2 ring-rose-500/20 text-rose-900'
+                                                : 'bg-slate-50 border-slate-200 text-slate-600'
+                                        }`}
+                                    >
+                                        <CreditCard className="w-4 h-4 text-slate-700 shrink-0" />
+                                        <div>
+                                            <span className="block text-xs font-bold leading-tight">Debit / Card</span>
+                                            <span className="text-[9px] text-slate-500">Visa • Mastercard 3DS</span>
+                                        </div>
+                                    </button>
+                                </div>
+
+                                <div>
+                                    <div className="flex justify-between items-center mb-1">
+                                        <label className="text-[11px] font-bold text-slate-700">
+                                            {data.payment_method === 'broadpay_momo' ? 'Zambian Mobile Money Number' : 'Contact Phone Number'}
+                                        </label>
+                                        {networkBadge && (
+                                            <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold shadow-2xs ${networkBadge.color}`}>
+                                                {networkBadge.name}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <input
+                                        type="tel"
+                                        value={data.donor_phone}
+                                        onChange={(e) => setData('donor_phone', e.target.value)}
+                                        placeholder="e.g. 0971234567 or 0961234567"
+                                        required={data.payment_method === 'broadpay_momo'}
+                                        className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-medium focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
+                                    />
+                                    <p className="text-[10px] text-slate-400 mt-1">
+                                        {data.payment_method === 'broadpay_momo'
+                                            ? 'A prompt will appear instantly on this phone to enter your PIN.'
+                                            : 'For receipt SMS updates and transaction security.'}
+                                    </p>
+                                </div>
+                            </div>
+                        </>
+                    )}
+
+                    {/* 2B. PHYSICAL MATERIALS OR OTHER RESOURCES FLOW */}
+                    {isPhysicalDonation && (
+                        <>
+                            <div className="bg-white rounded-3xl p-4 shadow-xs border border-slate-200/80 space-y-3">
+                                <div className="flex justify-between items-center pb-2 border-b border-slate-100">
+                                    <h3 className="font-bold text-xs text-slate-900">
+                                        {data.resource_category === 'materials'
+                                            ? '2. Select Physical Materials to Donate'
+                                            : '2. Select Resource to Contribute'}
+                                    </h3>
+                                    <span className="text-[10px] font-bold text-[#7C3AED] bg-purple-50 px-2 py-0.5 rounded-full">
+                                        Hub Verified
+                                    </span>
+                                </div>
+
+                                {data.resource_category === 'materials' ? (
+                                    <div className="space-y-2.5">
+                                        <div>
+                                            <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                                                Material Type
+                                            </label>
+                                            <select
+                                                value={selectedMaterialPreset}
+                                                onChange={(e) => {
+                                                    const val = e.target.value;
+                                                    setSelectedMaterialPreset(val);
+                                                    const opt = MATERIAL_OPTIONS.find((m) => m.label === val);
+                                                    setData((prev) => ({
+                                                        ...prev,
+                                                        item_description: val === 'Other Physical Material' ? customMaterialText : val,
+                                                        unit: opt?.defaultUnit || prev.unit,
+                                                    }));
+                                                }}
+                                                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-purple-500"
+                                            >
+                                                {MATERIAL_OPTIONS.map((opt) => (
+                                                    <option key={opt.label} value={opt.label}>
+                                                        {opt.label}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+
+                                        {selectedMaterialPreset === 'Other Physical Material' && (
+                                            <div>
+                                                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                                                    Specify Material
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    required
+                                                    value={customMaterialText}
+                                                    onChange={(e) => {
+                                                        setCustomMaterialText(e.target.value);
+                                                        setData('item_description', e.target.value);
+                                                    }}
+                                                    placeholder="e.g. Cotton menstrual cloth kits"
+                                                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-2xl text-xs"
+                                                />
+                                            </div>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <div className="space-y-2.5">
+                                        <div>
+                                            <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                                                Resource Type
+                                            </label>
+                                            <select
+                                                value={selectedOtherPreset}
+                                                onChange={(e) => {
+                                                    const val = e.target.value;
+                                                    setSelectedOtherPreset(val);
+                                                    const opt = OTHER_RESOURCE_OPTIONS.find((o) => o.label === val);
+                                                    setData((prev) => ({
+                                                        ...prev,
+                                                        item_description: val === 'Other Resource' ? customOtherText : val,
+                                                        unit: opt?.defaultUnit || prev.unit,
+                                                    }));
+                                                }}
+                                                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-emerald-500"
+                                            >
+                                                {OTHER_RESOURCE_OPTIONS.map((opt) => (
+                                                    <option key={opt.label} value={opt.label}>
+                                                        {opt.label}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+
+                                        {selectedOtherPreset === 'Other Resource' && (
+                                            <div>
+                                                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                                                    Describe Resource
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    required
+                                                    value={customOtherText}
+                                                    onChange={(e) => {
+                                                        setCustomOtherText(e.target.value);
+                                                        setData('item_description', e.target.value);
+                                                    }}
+                                                    placeholder="e.g. Solar lamps for school washrooms"
+                                                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-2xl text-xs"
+                                                />
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+
+                                <div className="grid grid-cols-2 gap-2.5">
+                                    <div>
+                                        <label className="block text-[11px] font-bold text-slate-700 mb-1">Quantity</label>
+                                        <input
+                                            type="number"
+                                            min="1"
+                                            required
+                                            value={data.quantity}
+                                            onChange={(e) => setData('quantity', e.target.value)}
+                                            className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-bold text-slate-900"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-[11px] font-bold text-slate-700 mb-1">Unit</label>
+                                        <select
+                                            value={data.unit}
+                                            onChange={(e) => setData('unit', e.target.value)}
+                                            className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-semibold text-slate-800"
+                                        >
+                                            <option value="packs">Packs</option>
+                                            <option value="kits">Kits</option>
+                                            <option value="boxes">Boxes</option>
+                                            <option value="pieces">Pieces</option>
+                                            <option value="bars">Bars</option>
+                                            <option value="copies">Copies</option>
+                                            <option value="sets">Sets</option>
+                                            <option value="sessions">Sessions</option>
+                                            <option value="trips">Trips</option>
+                                            <option value="items">Items</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                {errors.item_description && (
+                                    <p className="text-[11px] text-rose-600">{errors.item_description}</p>
                                 )}
                             </div>
 
-                            <div className="relative">
-                                <input
-                                    type="tel"
-                                    value={data.donor_phone}
-                                    onChange={(e) => setData('donor_phone', e.target.value)}
-                                    placeholder="e.g. 0971234567 or 0961234567"
-                                    required={data.payment_method === 'broadpay_momo'}
-                                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-medium focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
-                                />
-                            </div>
-                            <p className="text-[10px] text-slate-400 mt-1">
-                                {data.payment_method === 'broadpay_momo' 
-                                    ? 'A prompt will appear instantly on this phone to enter your PIN.' 
-                                    : 'For receipt SMS updates and transaction security.'}
-                            </p>
-                        </div>
-                    </div>
+                            {/* 3. NEAREST HUB / SCHOOL / NGO DROP-OFF SUGGESTION */}
+                            <div className="bg-white rounded-3xl p-4 shadow-xs border border-purple-200/80 space-y-3">
+                                <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+                                    <div>
+                                        <h3 className="font-bold text-xs text-slate-900 flex items-center gap-1.5">
+                                            <MapPin className="w-3.5 h-3.5 text-[#7C3AED]" />
+                                            <span>3. Drop-Off Hub / School / NGO</span>
+                                        </h3>
+                                        <p className="text-[10px] text-slate-500 mt-0.5">
+                                            We suggest the nearest verified drop-off point. Once dropped off, they confirm receipt to sync to the database.
+                                        </p>
+                                    </div>
+                                </div>
 
-                    {/* 3. DONOR DETAILS (GUEST OR REGISTERED) */}
+                                <div className="flex items-center gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={handleLocateNearestHub}
+                                        disabled={locating}
+                                        className="flex-1 py-2 px-3 rounded-2xl bg-purple-50 hover:bg-purple-100 text-[#7C3AED] font-bold text-[11px] flex items-center justify-center gap-1.5 border border-purple-200 transition active:scale-95 disabled:opacity-60"
+                                    >
+                                        {locating ? (
+                                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                        ) : (
+                                            <Navigation className="w-3.5 h-3.5" />
+                                        )}
+                                        <span>{locating ? 'Locating...' : 'Suggest Nearest Hub'}</span>
+                                    </button>
+
+                                    {availableProvinces.length > 0 && (
+                                        <select
+                                            value={provinceFilter}
+                                            onChange={(e) => {
+                                                setProvinceFilter(e.target.value);
+                                                setUserCoords(null);
+                                            }}
+                                            className="flex-1 py-2 px-3 rounded-2xl bg-slate-50 border border-slate-200 text-[11px] font-semibold text-slate-700"
+                                        >
+                                            <option value="">All Provinces</option>
+                                            {availableProvinces.map((prov) => (
+                                                <option key={prov} value={prov}>
+                                                    {prov}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    )}
+                                </div>
+
+                                {locationError && (
+                                    <p className="text-[10.5px] text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-1.5">
+                                        {locationError}
+                                    </p>
+                                )}
+
+                                {rankedHubs.length === 0 ? (
+                                    <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-500">
+                                        No verified hubs are registered yet. Your pledge will be coordinated by the Mwezi team.
+                                    </div>
+                                ) : (
+                                    <>
+                                        {/* Highlighted Suggested / Selected Hub Card */}
+                                        {selectedHub && (
+                                            <div className="rounded-2xl bg-purple-50/70 border border-purple-200 p-3 space-y-1.5">
+                                                <div className="flex items-start justify-between gap-2">
+                                                    <div className="flex items-center gap-1.5">
+                                                        <Building2 className="w-4 h-4 text-[#7C3AED] shrink-0" />
+                                                        <span className="text-xs font-bold text-[#2D2638]">
+                                                            {selectedHub.organization_name}
+                                                        </span>
+                                                    </div>
+                                                    <span className="shrink-0 px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-[#7C3AED] text-white">
+                                                        {selectedHub.distanceKm !== null
+                                                            ? `Nearest • ${selectedHub.distanceKm.toFixed(1)} km`
+                                                            : selectedHub.id === nearestHub?.id
+                                                            ? 'Suggested Drop-Off'
+                                                            : (selectedHub.hub_type || 'Hub').replace(/_/g, ' ')}
+                                                    </span>
+                                                </div>
+
+                                                <p className="text-[11px] text-[#5E546B]">
+                                                    {[selectedHub.address, selectedHub.district, selectedHub.province].filter(Boolean).join(', ')}
+                                                </p>
+
+                                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10.5px] text-[#6E637C] pt-0.5">
+                                                    {selectedHub.operating_hours && (
+                                                        <span className="inline-flex items-center gap-1">
+                                                            <Clock className="w-3 h-3 text-[#7C3AED]" />
+                                                            {selectedHub.operating_hours}
+                                                        </span>
+                                                    )}
+                                                    {selectedHub.contact_phone && (
+                                                        <span className="inline-flex items-center gap-1">
+                                                            <Phone className="w-3 h-3 text-[#7C3AED]" />
+                                                            {selectedHub.contact_phone}
+                                                        </span>
+                                                    )}
+                                                    {getHubMapsUrl(selectedHub) && (
+                                                        <a
+                                                            href={getHubMapsUrl(selectedHub)}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="inline-flex items-center gap-1 font-bold text-[#7C3AED] hover:underline"
+                                                        >
+                                                            <span>Directions</span>
+                                                            <ExternalLink className="w-3 h-3" />
+                                                        </a>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {/* Hub Selector Dropdown */}
+                                        <div>
+                                            <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                                                Drop-Off Hub / School / NGO
+                                            </label>
+                                            <select
+                                                value={data.target_hub_id}
+                                                onChange={(e) => setData('target_hub_id', e.target.value)}
+                                                required={data.resource_category === 'materials'}
+                                                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-purple-500"
+                                            >
+                                                {filteredHubs.map((hub) => (
+                                                    <option key={hub.id} value={hub.id}>
+                                                        {hub.organization_name} — {hub.district || hub.province}
+                                                        {hub.distanceKm !== null ? ` (${hub.distanceKm.toFixed(1)} km)` : ''}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            {errors.target_hub_id && (
+                                                <p className="text-[11px] text-rose-600 mt-1">{errors.target_hub_id}</p>
+                                            )}
+                                        </div>
+                                    </>
+                                )}
+                            </div>
+                        </>
+                    )}
+
+                    {/* 4. DONOR DETAILS */}
                     <div className="bg-white rounded-3xl p-4 shadow-xs border border-slate-200/80 space-y-3">
                         <div className="flex justify-between items-center pb-2 border-b border-slate-100">
-                            <h3 className="font-bold text-xs text-slate-900">
-                                3. Donor Information
-                            </h3>
+                            <h3 className="font-bold text-xs text-slate-900">4. Donor Information</h3>
                             {user ? (
                                 <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
                                     Autofilled from Account
                                 </span>
                             ) : (
-                                <span className="text-[10px] font-semibold text-slate-500">
-                                    Guest Sponsorship
-                                </span>
+                                <span className="text-[10px] font-semibold text-slate-500">Guest Sponsorship</span>
                             )}
                         </div>
 
@@ -493,14 +1140,30 @@ export default function SponsorPortal({ campaign, recentDonations = [], hubs = [
                                 type="email"
                                 value={data.donor_email}
                                 onChange={(e) => setData('donor_email', e.target.value)}
-                                placeholder="Where should we send your official receipt?"
+                                placeholder="Where should we send your confirmation?"
                                 className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-2xl text-xs focus:ring-2 focus:ring-rose-500"
-                                required={!user}
+                                required={!user && !isPhysicalDonation}
                             />
                         </div>
 
-                        {/* Optional Target Hub Allocation */}
-                        {hubs.length > 0 && (
+                        {isPhysicalDonation && (
+                            <div>
+                                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                                    Contact Phone / WhatsApp (for Hub Drop-Off Coordination)
+                                </label>
+                                <input
+                                    type="tel"
+                                    value={data.donor_phone}
+                                    onChange={(e) => setData('donor_phone', e.target.value)}
+                                    placeholder="e.g. 0971234567"
+                                    required
+                                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-2xl text-xs focus:ring-2 focus:ring-purple-500"
+                                />
+                            </div>
+                        )}
+
+                        {/* Optional Target Hub Allocation for Money donations */}
+                        {!isPhysicalDonation && hubs.length > 0 && (
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-700 mb-1">
                                     Allocate Supplies To (Optional)
@@ -521,16 +1184,25 @@ export default function SponsorPortal({ campaign, recentDonations = [], hubs = [
                         )}
                     </div>
 
-                    {/* CONFIRMATION BUTTON */}
+                    {/* SUBMIT BUTTON */}
                     <button
                         type="submit"
-                        disabled={processing || !data.amount_zmw || data.amount_zmw < 10}
-                        className="w-full py-3.5 bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-bold rounded-3xl text-xs sm:text-sm shadow-md shadow-rose-200/70 transition flex items-center justify-center space-x-2 disabled:opacity-50"
+                        disabled={processing || !canSubmit}
+                        className={`w-full py-3.5 text-white font-bold rounded-3xl text-xs sm:text-sm shadow-md transition flex items-center justify-center space-x-2 active:scale-95 disabled:opacity-50 ${
+                            isPhysicalDonation
+                                ? 'bg-[#7C3AED] hover:bg-[#6D28D9] shadow-purple-200/70'
+                                : 'bg-rose-600 hover:bg-rose-700 shadow-rose-200/70'
+                        }`}
                     >
                         {processing ? (
                             <>
                                 <Loader2 className="w-4 h-4 animate-spin" />
-                                <span>Connecting to Lenco Gateway...</span>
+                                <span>{isPhysicalDonation ? 'Registering Drop-Off...' : 'Connecting to Lenco Gateway...'}</span>
+                            </>
+                        ) : isPhysicalDonation ? (
+                            <>
+                                <span>Register Drop-Off at Nearest Hub</span>
+                                <ArrowRight className="w-4 h-4" />
                             </>
                         ) : (
                             <>
@@ -540,79 +1212,161 @@ export default function SponsorPortal({ campaign, recentDonations = [], hubs = [
                         )}
                     </button>
 
-                    {/* Security & BroadPay Gateway Badge */}
-                    <div className="flex items-center justify-center space-x-2 text-[10px] text-slate-400 pt-1">
-                        <Lock className="w-3.5 h-3.5 text-emerald-600" />
-                        <span>Online payments powered by Lenco by BroadPay (ZMW). 256-Bit SSL Encrypted.</span>
+                    <div className="flex items-center justify-center space-x-2 text-[10px] text-slate-400 pt-1 text-center">
+                        <Lock className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                        <span>
+                            {isPhysicalDonation
+                                ? 'Physical drop-offs are verified by the receiving Hub/School/NGO before syncing to the Dignity Roll.'
+                                : 'Online payments powered by Lenco by BroadPay (ZMW). 256-Bit SSL Encrypted.'}
+                        </span>
                     </div>
                 </form>
 
-                {/* RECENT SUPPORTERS HONOR ROLL */}
-                <div className="bg-white rounded-3xl p-4 shadow-xs border border-rose-150/80">
+                {/* RECENT SUPPORTERS HONOR ROLL (Confirmed Money & Hub-Confirmed Materials) */}
+                <div className="bg-white rounded-3xl p-4 shadow-xs border border-slate-200/80">
                     <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-2.5">
                         Recent Dignity Champions
                     </h3>
                     <div className="space-y-2">
                         {recentDonations.length === 0 ? (
-                            <p className="text-xs text-slate-400 py-1 text-center">Be the first to sponsor a girl today!</p>
+                            <p className="text-xs text-slate-400 py-1 text-center">
+                                Be the first to sponsor a girl today!
+                            </p>
                         ) : (
-                            recentDonations.map((d) => (
-                                <div key={d.id} className="flex items-center justify-between p-2.5 rounded-2xl bg-slate-50 text-xs border border-slate-100">
-                                    <div>
-                                        <span className="font-bold text-slate-800">{d.donor_name}</span>
-                                        <p className="text-[10px] text-slate-500 capitalize">
-                                            {d.donation_type ? d.donation_type.replace(/_/g, ' ') : 'Sponsorship'}
-                                        </p>
+                            recentDonations.map((d) => {
+                                const isMoney = !d.resource_category || d.resource_category === 'money';
+                                return (
+                                    <div
+                                        key={d.id}
+                                        className="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-slate-50 text-xs border border-slate-100"
+                                    >
+                                        <div className="min-w-0">
+                                            <span className="font-bold text-slate-800 block truncate">{d.donor_name}</span>
+                                            <p className="text-[10px] text-slate-500 truncate">
+                                                {isMoney
+                                                    ? (d.campaign?.title || (d.donation_type ? d.donation_type.replace(/_/g, ' ') : 'Sponsorship'))
+                                                    : `${d.item_description || 'Material Donation'}${d.target_hub?.organization_name ? ` • Verified by ${d.target_hub.organization_name}` : ''}`}
+                                            </p>
+                                        </div>
+                                        <span className={`font-extrabold shrink-0 ${isMoney ? 'text-rose-600' : 'text-[#7C3AED]'}`}>
+                                            {isMoney
+                                                ? `ZMW ${Number(d.amount_zmw).toLocaleString()}`
+                                                : `${d.quantity || 1} ${d.unit || 'items'}`}
+                                        </span>
                                     </div>
-                                    <span className="font-extrabold text-rose-600">
-                                        ZMW {Number(d.amount_zmw).toLocaleString()}
-                                    </span>
-                                </div>
-                            ))
+                                );
+                            })
                         )}
                     </div>
                 </div>
             </div>
 
-            {/* LIVE LENCO PAYMENT BOTTOM-SHEET / MODAL (Contained within mobile frame) */}
-            {activePayment && (
-                <div className="absolute inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end justify-center p-0 transition-all animate-fadeIn rounded-b-[40px] overflow-hidden">
-                    <div 
-                        className="absolute inset-0 bg-transparent"
-                        onClick={() => setActivePayment(null)}
-                    />
-                    <div className="relative bg-white w-full rounded-t-[32px] max-h-[88%] overflow-y-auto p-5 shadow-2xl space-y-4 border-t border-slate-100 z-10 hide-scrollbar">
-                        
-                        {/* Header */}
-                        <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                            <div className="flex items-center space-x-2">
-                                <div className="w-7 h-7 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center">
-                                    <Lock className="w-3.5 h-3.5" />
-                                </div>
-                                <div>
-                                    <h4 className="font-bold text-xs text-slate-900">Lenco Payment Gateway</h4>
-                                    <span className="text-[10px] text-slate-400">BroadPay Zambia Rails</span>
-                                </div>
-                            </div>
-                            <button
-                                onClick={() => setActivePayment(null)}
-                                className="p-1 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100"
-                            >
-                                <X className="w-4 h-4" />
-                            </button>
+            {/* PHYSICAL DROP-OFF PLEDGE CONFIRMATION MODAL */}
+            <AppModal
+                open={Boolean(activeDropoffPledge)}
+                onClose={() => setActiveDropoffPledge(null)}
+                title="Drop-Off Pledge Registered"
+            >
+                {activeDropoffPledge && (
+                    <div className="space-y-3.5 text-center">
+                        <div className="w-14 h-14 bg-purple-100 text-[#7C3AED] rounded-full flex items-center justify-center mx-auto">
+                            <Package className="w-7 h-7" />
                         </div>
 
-                        {/* Status Icon & State */}
-                        <div className="text-center py-2 space-y-3">
+                        <div>
+                            <p className="text-[11px] font-bold uppercase tracking-wider text-[#7C3AED]">
+                                Drop-Off Verification Code
+                            </p>
+                            <p className="font-mono text-lg font-black text-[#2D2638] bg-purple-50 border border-purple-200 rounded-2xl py-2 px-4 inline-block mt-1">
+                                {activeDropoffPledge.dropoff_code}
+                            </p>
+                        </div>
+
+                        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 text-left space-y-1.5 text-xs">
+                            <div className="flex justify-between gap-2">
+                                <span className="text-slate-500">Contribution:</span>
+                                <span className="font-bold text-slate-900 text-right">
+                                    {activeDropoffPledge.quantity} {activeDropoffPledge.unit} · {activeDropoffPledge.item_description}
+                                </span>
+                            </div>
+                            {activeDropoffPledge.campaign_title && (
+                                <div className="flex justify-between gap-2">
+                                    <span className="text-slate-500">Campaign:</span>
+                                    <span className="font-bold text-slate-900 text-right">{activeDropoffPledge.campaign_title}</span>
+                                </div>
+                            )}
+                            {activeDropoffPledge.hub && (
+                                <>
+                                    <div className="pt-1.5 mt-1.5 border-t border-slate-200">
+                                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#7C3AED] block">
+                                            Drop-Off Location
+                                        </span>
+                                        <p className="font-bold text-slate-900 mt-0.5">
+                                            {activeDropoffPledge.hub.organization_name}
+                                        </p>
+                                        <p className="text-[11px] text-slate-600">
+                                            {[activeDropoffPledge.hub.address, activeDropoffPledge.hub.district, activeDropoffPledge.hub.province]
+                                                .filter(Boolean)
+                                                .join(', ')}
+                                        </p>
+                                        {activeDropoffPledge.hub.operating_hours && (
+                                            <p className="text-[11px] text-slate-500 mt-0.5">
+                                                Hours: {activeDropoffPledge.hub.operating_hours}
+                                            </p>
+                                        )}
+                                        {activeDropoffPledge.hub.contact_phone && (
+                                            <p className="text-[11px] text-slate-500">
+                                                Phone: {activeDropoffPledge.hub.contact_phone}
+                                            </p>
+                                        )}
+                                    </div>
+                                    {getHubMapsUrl(activeDropoffPledge.hub) && (
+                                        <a
+                                            href={getHubMapsUrl(activeDropoffPledge.hub)}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="mt-2 w-full py-2 px-3 rounded-xl bg-white border border-purple-200 text-[#7C3AED] font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-purple-50 transition"
+                                        >
+                                            <MapPin className="w-3.5 h-3.5" />
+                                            <span>Open Directions in Google Maps</span>
+                                            <ExternalLink className="w-3 h-3" />
+                                        </a>
+                                    )}
+                                </>
+                            )}
+                        </div>
+
+                        <p className="text-[11px] text-slate-600 leading-relaxed">
+                            Share code <strong className="font-mono text-slate-900">{activeDropoffPledge.dropoff_code}</strong> when you drop off your items. Once the Hub/School/NGO confirms receipt, your donation will appear on the Dignity Roll and sync to the database.
+                        </p>
+
+                        <button
+                            type="button"
+                            onClick={() => setActiveDropoffPledge(null)}
+                            className="w-full py-3 bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-bold rounded-2xl text-xs transition"
+                        >
+                            Done
+                        </button>
+                    </div>
+                )}
+            </AppModal>
+
+            {/* LIVE LENCO PAYMENT MODAL */}
+            <AppModal
+                open={Boolean(activePayment)}
+                onClose={() => setActivePayment(null)}
+                title="Lenco Payment Gateway"
+            >
+                {activePayment && (
+                    <div className="space-y-4">
+                        <div className="text-center py-1 space-y-3">
                             {verificationStatus === 'completed' ? (
                                 <div className="space-y-2">
-                                    <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto shadow-inner animate-bounce">
+                                    <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto shadow-inner">
                                         <CheckCircle2 className="w-10 h-10" />
                                     </div>
-                                    <h3 className="font-black text-base text-slate-900">Payment Approved! 🎉</h3>
-                                    <p className="text-xs text-slate-600 font-medium max-w-xs mx-auto">
-                                        {verificationMessage}
-                                    </p>
+                                    <h3 className="font-black text-base text-slate-900">Payment Approved!</h3>
+                                    <p className="text-xs text-slate-600 font-medium max-w-xs mx-auto">{verificationMessage}</p>
                                     <div className="bg-emerald-50 border border-emerald-200/80 rounded-2xl p-3 text-left space-y-1 mt-2">
                                         <div className="flex justify-between text-xs font-bold text-emerald-900">
                                             <span>Amount Paid:</span>
@@ -620,11 +1374,15 @@ export default function SponsorPortal({ campaign, recentDonations = [], hubs = [
                                         </div>
                                         <div className="flex justify-between text-[11px] text-emerald-800">
                                             <span>Lenco Reference:</span>
-                                            <span className="font-mono">{activePayment.gateway_transaction_id || verificationDetails?.gateway_transaction_id || activePayment.reference}</span>
+                                            <span className="font-mono">
+                                                {activePayment.gateway_transaction_id || verificationDetails?.gateway_transaction_id || activePayment.reference}
+                                            </span>
                                         </div>
                                         <div className="flex justify-between text-[11px] text-emerald-800">
                                             <span>Impact:</span>
-                                            <span className="font-bold">~{verificationDetails?.girls_supported || Math.max(1, Math.floor(activePayment.amount / 150))} schoolgirls provided with hygiene kits</span>
+                                            <span className="font-bold">
+                                                ~{verificationDetails?.girls_supported || Math.max(1, Math.floor(activePayment.amount / 150))} schoolgirls supported
+                                            </span>
                                         </div>
                                     </div>
                                 </div>
@@ -638,14 +1396,12 @@ export default function SponsorPortal({ campaign, recentDonations = [], hubs = [
                                 </div>
                             ) : (
                                 <div className="space-y-3">
-                                    {/* Pulsing Phone Signal */}
                                     <div className="relative w-16 h-16 mx-auto flex items-center justify-center">
                                         <div className="absolute inset-0 rounded-full bg-rose-400/20 animate-ping" />
                                         <div className="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center relative z-10">
                                             <Smartphone className="w-6 h-6 animate-pulse" />
                                         </div>
                                     </div>
-
                                     <div>
                                         <h3 className="font-bold text-sm text-slate-900">Check Your Phone</h3>
                                         <p className="text-xs text-slate-600 mt-1 max-w-xs mx-auto leading-relaxed">
@@ -653,8 +1409,6 @@ export default function SponsorPortal({ campaign, recentDonations = [], hubs = [
                                             <span className="font-bold text-slate-900">{activePayment.phone}</span>.
                                         </p>
                                     </div>
-
-                                    {/* Prompt Info Box */}
                                     <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-3 text-left space-y-1.5 text-xs">
                                         <div className="flex justify-between">
                                             <span className="text-slate-500">Amount:</span>
@@ -671,7 +1425,6 @@ export default function SponsorPortal({ campaign, recentDonations = [], hubs = [
                                             <span className="font-mono">{activePayment.reference}</span>
                                         </div>
                                     </div>
-
                                     <div className="flex items-center justify-center space-x-1.5 text-[11px] text-rose-600 font-semibold pt-1">
                                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
                                         <span>Waiting for PIN entry ({pollSeconds}s)...</span>
@@ -680,37 +1433,39 @@ export default function SponsorPortal({ campaign, recentDonations = [], hubs = [
                             )}
                         </div>
 
-                        {/* Modal Action Buttons */}
                         <div>
                             {verificationStatus === 'completed' ? (
                                 <button
+                                    type="button"
                                     onClick={() => {
                                         setActivePayment(null);
                                         window.location.reload();
                                     }}
                                     className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-2xl text-xs shadow-md transition"
                                 >
-                                    Done & View Dignity Roll
+                                    Done &amp; View Dignity Roll
                                 </button>
                             ) : verificationStatus === 'failed' ? (
                                 <button
+                                    type="button"
                                     onClick={() => setActivePayment(null)}
                                     className="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-2xl text-xs transition"
                                 >
-                                    Close & Try Again
+                                    Close &amp; Try Again
                                 </button>
                             ) : (
                                 <button
+                                    type="button"
                                     onClick={() => setActivePayment(null)}
                                     className="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 font-medium rounded-2xl text-xs transition"
                                 >
-                                    Cancel & Close
+                                    Cancel &amp; Close
                                 </button>
                             )}
                         </div>
                     </div>
-                </div>
-            )}
+                )}
+            </AppModal>
         </MobileAppLayout>
     );
 }

@@ -174,6 +174,7 @@ Route::middleware(['auth'])->group(function () {
             Route::delete('/partner/hub/{hub}', [PortalController::class, 'destroyHub'])->name('partner.hub.destroy');
             Route::post('/partner/inventory/{hub}', [PortalController::class, 'updateInventory'])->name('partner.inventory');
             Route::post('/partner/fulfill/{productRequest}', [PortalController::class, 'fulfillRequest'])->name('partner.fulfill');
+            Route::post('/partner/donations/{donation}/confirm', [PortalController::class, 'confirmDonationDropoff'])->name('partner.donations.confirm');
 
             Route::post('/partner/products', [PortalController::class, 'storeProduct'])->name('partner.products.store');
             Route::patch('/partner/products/{product}', [PortalController::class, 'updateProduct'])->name('partner.products.update');

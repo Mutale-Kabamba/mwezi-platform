@@ -27,6 +27,10 @@ class Donation extends Model
         'payment_reference',
         'payment_method',
         'payment_status',
+        'dropoff_status',
+        'dropoff_code',
+        'confirmed_by_user_id',
+        'confirmed_at',
         'gateway_transaction_id',
         'allocated_count',
     ];
@@ -35,8 +39,10 @@ class Donation extends Model
     {
         return [
             'amount_zmw' => 'decimal:2',
+            'quantity' => 'integer',
             'girls_supported_count' => 'integer',
             'allocated_count' => 'integer',
+            'confirmed_at' => 'datetime',
         ];
     }
 
@@ -53,5 +59,10 @@ class Donation extends Model
     public function targetHub(): BelongsTo
     {
         return $this->belongsTo(CommunityServiceHub::class, 'target_hub_id');
+    }
+
+    public function confirmedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'confirmed_by_user_id');
     }
 }

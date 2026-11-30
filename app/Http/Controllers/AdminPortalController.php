@@ -58,8 +58,8 @@ class AdminPortalController extends Controller
             'money_raised_zmw' => (float) Donation::where('payment_status', 'completed')
                 ->where(fn ($q) => $q->whereNull('resource_category')->orWhere('resource_category', 'money'))
                 ->sum('amount_zmw'),
-            'materials_count' => (int) Donation::where('resource_category', 'materials')->sum('quantity'),
-            'other_resources_count' => Donation::where('resource_category', 'other_resources')->count(),
+            'materials_count' => (int) Donation::where('payment_status', 'completed')->where('resource_category', 'materials')->sum('quantity'),
+            'other_resources_count' => Donation::where('payment_status', 'completed')->where('resource_category', 'other_resources')->count(),
             'girls_sponsored' => (int) Donation::where('payment_status', 'completed')->sum('girls_supported_count'),
         ];
 
