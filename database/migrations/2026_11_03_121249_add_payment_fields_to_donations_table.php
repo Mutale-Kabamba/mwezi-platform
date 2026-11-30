@@ -12,9 +12,15 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('donations', function (Blueprint $table) {
-            $table->string('donor_phone')->nullable()->after('donor_email');
-            $table->string('payment_method')->default('broadpay_momo')->after('payment_reference'); // broadpay_momo, broadpay_card
-            $table->string('gateway_transaction_id')->nullable()->after('payment_status');
+            if (!Schema::hasColumn('donations', 'donor_phone')) {
+                $table->string('donor_phone')->nullable()->after('donor_email');
+            }
+            if (!Schema::hasColumn('donations', 'payment_method')) {
+                $table->string('payment_method')->default('broadpay_momo')->after('payment_reference'); // broadpay_momo, broadpay_card
+            }
+            if (!Schema::hasColumn('donations', 'gateway_transaction_id')) {
+                $table->string('gateway_transaction_id')->nullable()->after('payment_status');
+            }
         });
     }
 
