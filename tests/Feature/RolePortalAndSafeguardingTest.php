@@ -48,58 +48,61 @@ class RolePortalAndSafeguardingTest extends TestCase
         $this->actingAs($admin)->get('/portal/admin')->assertStatus(200);
     }
 
-    public function test_community_girls_only_topics_and_posts_are_isolated_from_trusted_contacts_and_donors(): void
+    public function test_everyone_with_community_access_can_view_post_comment_react_and_admin_can_delete(): void
     {
         $primary = User::factory()->create(['role' => 'primary_user', 'onboarding_completed_at' => now()]);
         $companion = User::factory()->create(['role' => 'trusted_contact', 'onboarding_completed_at' => now()]);
         $donor = User::factory()->create(['role' => 'donor_sponsor', 'onboarding_completed_at' => now()]);
+        $partner = User::factory()->create(['role' => 'community_partner', 'onboarding_completed_at' => now()]);
+        $admin = User::factory()->create(['role' => 'admin', 'onboarding_completed_at' => now()]);
 
-        $girlsTopic = CommunityTopic::create([
+        $topic = CommunityTopic::create([
             'name' => 'First Period Safe Space',
             'slug' => 'first-period-safe-space',
-            'description' => 'Girls only discussions',
+            'description' => 'Community discussions',
             'audience_scope' => 'girls_only',
             'sort_order' => 1,
         ]);
 
-        $publicTopic = CommunityTopic::create([
-            'name' => 'General Menstrual Health',
-            'slug' => 'general-menstrual-health',
-            'description' => 'Open community discussions',
-            'audience_scope' => 'open_community',
-            'sort_order' => 2,
-        ]);
-
-        // Companion & donor cannot post into a girls_only topic
-        $this->actingAs($companion)->post('/community/posts', [
-            'topic_id' => $girlsTopic->id,
-            'title' => 'Attempted Companion Post',
-            'body' => 'Should be blocked',
-            'is_anonymous' => true,
-        ])->assertStatus(403);
-
-        $this->actingAs($donor)->post('/community/posts', [
-            'topic_id' => $girlsTopic->id,
-            'title' => 'Attempted Donor Post',
-            'body' => 'Should be blocked',
-            'is_anonymous' => true,
-        ])->assertStatus(403);
-
-        // Primary user CAN post into girls_only topic
+        // Primary user creates a post
         $this->actingAs($primary)->post('/community/posts', [
-            'topic_id' => $girlsTopic->id,
-            'title' => 'Safe Girl Question',
-            'body' => 'Asking safely in girls-only circle',
+            'topic_id' => $topic->id,
+            'title' => 'Safe Community Question',
+            'body' => 'Asking safely in the community',
             'is_anonymous' => true,
         ])->assertRedirect();
 
-        $this->assertDatabaseHas('community_posts', [
-            'topic_id' => $girlsTopic->id,
-            'title' => 'Safe Girl Question',
-        ]);
+        $post = CommunityPost::where('title', 'Safe Community Question')->firstOrFail();
 
-        // Public topic remains accessible
-        $this->assertDatabaseHas('community_topics', ['id' => $publicTopic->id, 'audience_scope' => 'open_community']);
+        // Companion, donor, and partner can all view /community, comment, and react
+        foreach ([$companion, $donor, $partner] as $member) {
+            $this->actingAs($member)->get('/community')
+                ->assertStatus(200)
+                ->assertSee('Safe Community Question');
+
+            $this->actingAs($member)->post("/community/posts/{$post->id}/comments", [
+                'body' => "Supportive reply from {$member->role}",
+                'is_anonymous' => false,
+            ])->assertRedirect();
+
+            $this->actingAs($member)->post("/community/posts/{$post->id}/react")
+                ->assertRedirect();
+        }
+
+        $this->assertEquals(3, $post->fresh()->comments_count);
+        $this->assertEquals(3, $post->fresh()->likes_count);
+
+        // Non-admin non-author cannot delete another user's post or comment
+        $comment = $post->comments()->firstOrFail();
+        $this->actingAs($donor)->delete("/community/posts/{$post->id}")->assertStatus(403);
+        $this->actingAs($primary)->delete("/community/comments/{$comment->id}")->assertStatus(403);
+
+        // Admin CAN delete any comment and any post
+        $this->actingAs($admin)->delete("/community/comments/{$comment->id}")->assertRedirect();
+        $this->assertDatabaseMissing('community_comments', ['id' => $comment->id]);
+
+        $this->actingAs($admin)->delete("/community/posts/{$post->id}")->assertRedirect();
+        $this->assertDatabaseMissing('community_posts', ['id' => $post->id]);
     }
 
     public function test_companion_invite_code_verification_and_accept_flow(): void
@@ -560,13 +563,13 @@ class RolePortalAndSafeguardingTest extends TestCase
         $this->assertFalse($tier2Policy['can_view_fertility_analytics']);
         $this->assertFalse($tier2Policy['can_export_cycle_data']);
 
-        // Tier 4B (community_partner): blocked from public community posting
+        // Tier 4B (community_partner): allowed community posting & interaction
         $partner = User::factory()->create(['role' => 'community_partner', 'onboarding_completed_at' => now()]);
         $this->actingAs($partner)->post('/community/posts', [
             'topic_id' => $topic->id,
             'title' => 'Partner Post',
-            'body' => 'Should be blocked',
-        ])->assertStatus(403);
+            'body' => 'Community partners can engage in the community',
+        ])->assertRedirect();
 
         // Tier 3 (18-24+): full access policy
         $tier3 = User::factory()->create(['role' => 'primary_user', 'onboarding_completed_at' => now()]);

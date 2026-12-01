@@ -224,7 +224,7 @@ class User extends Authenticatable
             'can_view_shared_tracker' => !is_null($sharedConn),
             'shared_tracker_label' => $sharedLabel,
             'can_access_community' => !$isTier1,
-            'can_post_community' => !$isTier1 && $this->role !== 'community_partner',
+            'can_post_community' => !$isTier1,
             'can_donate' => !$isMinor,
             'can_view_sponsor_portal' => !$isMinor,
             'can_view_srhr' => !$isTier1,
