@@ -247,13 +247,19 @@ export default function MobileAppLayout({
             ];
         }
 
+        if (isTrustedContact) {
+            return [
+                { name: t('nav_home', 'Home'), href: '/dashboard', icon: Home, match: '/dashboard', exact: true },
+                { name: t('nav_learn', 'Learn'), href: '/learn', icon: BookOpen, match: '/learn' },
+                { name: t('nav_luna', 'Luna AI'), href: '/luna', icon: Sparkles, match: '/luna' },
+                { name: t('nav_support', 'Support'), href: '/support', icon: MapPin, match: '/support' },
+                { name: 'Manage', href: '/trusted-circle/companion', icon: Users, match: '/trusted-circle' },
+            ];
+        }
+
         return [
             { name: t('nav_home', 'Home'), href: '/dashboard', icon: Home, match: '/dashboard' },
-            ...(trackerNavItem
-                ? [trackerNavItem]
-                : isTrustedContact
-                    ? [{ name: 'Circle', href: '/trusted-circle', icon: Users, match: '/trusted-circle' }]
-                    : []),
+            ...(trackerNavItem ? [trackerNavItem] : []),
             { name: t('nav_learn', 'Learn'), href: '/learn', icon: BookOpen, match: '/learn' },
             { name: t('nav_luna', 'Luna AI'), href: '/luna', icon: Sparkles, match: '/luna' },
             { name: t('nav_support', 'Support'), href: '/support', icon: MapPin, match: '/support' },

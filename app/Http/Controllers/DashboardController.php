@@ -126,22 +126,37 @@ class DashboardController extends Controller
 
         $companionCareSummaries = \App\Models\TrustedConnection::where('trusted_user_id', $user->id)
             ->where('status', 'active')
-            ->with('primaryUser:id,name')
+            ->with(['primaryUser:id,name', 'primaryUser.cycleProfile'])
             ->get()
             ->map(function ($conn) {
+                $child = $conn->primaryUser;
+                $childProfile = $child?->cycleProfile;
                 $prediction = CyclePrediction::where('user_id', $conn->primary_user_id)->latest()->first();
                 $daysUntil = 14;
                 $predictedDate = 'Upcoming Window';
+                $phase = 'Follicular Phase';
+                $phaseDesc = 'Cycle tracking active. Keep pads and warm care items handy.';
                 if ($prediction) {
                     $start = Carbon::parse($prediction->predicted_start_date);
                     $diff = (int) Carbon::now()->diffInDays($start, false);
                     $daysUntil = max(0, $diff);
                     $predictedDate = $start->format('M d, Y');
+                    if ($diff < 0 && abs($diff) < ($childProfile?->average_period_length ?? 5)) {
+                        $phase = 'Menstrual Phase';
+                        $phaseDesc = 'Cycle is active. Prioritize rest, hydration, and comfort.';
+                    } elseif ($diff <= 7 && $diff >= 0) {
+                        $phase = 'Luteal Phase';
+                        $phaseDesc = 'Next period approaching soon. Great time to check pad supplies.';
+                    }
                 }
                 return [
                     'connection_id' => $conn->id,
-                    'primary_name' => $conn->contact_name ?: ($conn->primaryUser?->name ?? 'Loved One'),
+                    'primary_name' => $child?->name ?: ($conn->contact_name ?: 'Loved One'),
                     'relationship' => $conn->relationship,
+                    'has_started_period' => (bool) ($childProfile?->has_started_period ?? false),
+                    'average_cycle_length' => $childProfile?->average_cycle_length ?? 28,
+                    'phase' => $phase,
+                    'phase_description' => $phaseDesc,
                     'days_until_next' => $daysUntil,
                     'predicted_start_date' => $predictedDate,
                     'permissions' => $conn->permissions ?? [],

@@ -1,322 +1,300 @@
 import React, { useState } from 'react';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import MobileAppLayout from '@/Layouts/MobileAppLayout';
-import { useTranslation } from '@/i18n/LanguageContext';
-import { 
-    Users, 
-    Calendar, 
-    Heart, 
-    ShieldCheck, 
-    BookOpen, 
-    Sparkles, 
-    ChevronRight,
-    Lock
+import {
+    Users,
+    Calendar,
+    KeyRound,
+    UserPlus,
+    Link2,
+    CheckCircle2,
+    Lock,
+    Sparkles,
 } from 'lucide-react';
 
-export default function CompanionDashboard({ 
-    connection, 
-    cycleSummary, 
-    allyArticles = [] 
+export default function CompanionDashboard({
+    managedChildren = [],
+    parentLoginIdentifier = '',
+    expectedChildrenCount = null,
+    allyArticles = [],
 }) {
-    const { t } = useTranslation();
-    const [childGroupSelection, setChildGroupSelection] = useState('tier_1');
-    const { data, setData, post, processing, reset, errors } = useForm({
+    const { flash } = usePage().props;
+    const [activeTab, setActiveTab] = useState('create_under_15');
+
+    const childForm = useForm({
         tier: 'tier_1_10_14',
         child_name: '',
         child_age: 12,
-        username: '',
-        pin_code: '',
-        contact_channel: '',
+        has_started_period: true,
+        child_code: '',
         luna_ai_level: 'guided',
         emergency_alerts: true,
         tip_sharing: true,
     });
 
-    const handleTierGroupSelect = (group) => {
-        setChildGroupSelection(group);
-        if (group === 'tier_2') {
-            setData((prev) => ({ ...prev, tier: 'tier_2_15_19', child_age: 16 }));
-        } else {
-            setData((prev) => ({ ...prev, tier: 'tier_1_10_14', child_age: 12 }));
-        }
+    const claimForm = useForm({
+        invite_code: '',
+    });
+
+    const generateChildCode = () => {
+        const num = Math.floor(100000 + Math.random() * 900000);
+        childForm.setData('child_code', String(num));
     };
 
-    const handleSubmitDependent = (e) => {
+    const handleCreateChild = (e) => {
         e.preventDefault();
-        post(route('trusted-circle.dependents.store'), {
+        childForm.post(route('trusted-circle.dependents.store'), {
             preserveScroll: true,
-            onSuccess: () => reset('child_name', 'username', 'pin_code', 'contact_channel'),
+            onSuccess: () => childForm.reset('child_name', 'child_code'),
+        });
+    };
+
+    const handleClaimCode = (e) => {
+        e.preventDefault();
+        claimForm.post(route('trusted-circle.claim'), {
+            preserveScroll: true,
+            onSuccess: () => claimForm.reset('invite_code'),
         });
     };
 
     return (
-        <MobileAppLayout title={t('trusted_title', 'Companion View')} backUrl="/dashboard">
-            <Head title="Trusted Companion View - Mwezi" />
+        <MobileAppLayout
+            title="Manage Children"
+            subtitle={expectedChildrenCount ? `${managedChildren.length} of ${expectedChildrenCount} children linked` : 'Family & Child Accounts'}
+        >
+            <Head title="Manage Children - Mwezi" />
 
-            <div className="space-y-4">
-                
-                {/* 1. COMPANION ROLE BANNER */}
-                <div className="bg-white rounded-[20px] p-4 shadow-sm border border-mwezi-secondary/60 flex items-center justify-between">
-                    <div className="flex items-center space-x-3">
-                        <div className="w-10 h-10 rounded-full bg-mwezi-secondary/80 flex items-center justify-center text-mwezi-tertiary font-bold">
-                            <Users className="w-5 h-5 text-mwezi-tertiary" />
-                        </div>
-                        <div>
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-mwezi-tertiary">Trusted Companion</span>
-                            <h2 className="font-heading font-bold text-sm text-gray-900 leading-tight">
-                                Supporting {cycleSummary?.primary_name || 'Your Loved One'}
-                            </h2>
-                        </div>
-                    </div>
-
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
-                        Active Ally
-                    </span>
-                </div>
-
-                {/* 2. NON-INTRUSIVE ARRIVAL FORECAST CONTAINER */}
-                {cycleSummary ? (
-                    <div className="bg-mwezi-primary rounded-[20px] p-5 shadow-mwezi text-mwezi-dark relative overflow-hidden border border-white">
-                        <div className="relative z-10">
-                            <span className="px-3 py-1 bg-white/70 backdrop-blur-sm rounded-full text-[10px] font-bold text-mwezi-tertiary tracking-wide uppercase">
-                                General Cycle Forecast
-                            </span>
-
-                            <div className="my-3 flex items-baseline space-x-2">
-                                <span className="font-heading font-extrabold text-[36px] leading-none text-mwezi-tertiary">
-                                    ~{cycleSummary.days_until_next}
-                                </span>
-                                <span className="text-sm font-semibold text-gray-800">
-                                    days until next expected cycle
-                                </span>
-                            </div>
-
-                            <p className="text-xs text-gray-700 font-medium leading-relaxed mb-3">
-                                Expected window starts around <strong>{cycleSummary.predicted_start_date}</strong>. This is a great time to ensure household pads and warm teas are stocked!
-                            </p>
-
-                            <div className="p-2.5 bg-white/80 rounded-xl text-[10px] text-gray-600 flex items-center space-x-1.5 font-medium">
-                                <Lock className="w-3.5 h-3.5 text-mwezi-tertiary shrink-0" />
-                                <span>Private symptom notes and diary logs are protected and strictly hidden.</span>
-                            </div>
-                        </div>
-                    </div>
-                ) : (
-                    <div className="bg-white rounded-[20px] p-6 text-center border border-gray-100 shadow-sm">
-                        <Calendar className="w-8 h-8 text-gray-300 mx-auto mb-2" />
-                        <h3 className="font-bold text-xs text-gray-800">No Active Sharing Configured</h3>
-                        <p className="text-[10px] text-gray-500 mt-0.5">Ask your loved one to share an invite code with you.</p>
+            <div className="space-y-4 pb-6">
+                {flash?.success && (
+                    <div className="flex items-start gap-2 p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                        <span>{flash.success}</span>
                     </div>
                 )}
 
-                {/* 3. PRACTICAL WAYS TO SUPPORT THIS WEEK */}
-                <div className="bg-white rounded-[20px] p-4 shadow-sm border border-gray-100 space-y-3">
-                    <h3 className="font-heading font-bold text-xs text-mwezi-tertiary uppercase tracking-wider">
-                        Practical Ways to Support This Week
-                    </h3>
-
-                    <div className="space-y-2">
-                        {[
-                            { title: 'Check the Sanitary Pad Supply', desc: 'Ensure clean disposable or reusable pads are readily accessible at home.' },
-                            { title: 'Offer Warm Comfort', desc: 'A cup of warm ginger tea or a hot water bottle soothes abdominal muscle tightness.' },
-                            { title: 'Normalize the Conversation', desc: 'Never tease, isolate, or treat menstruation as something dirty. Dignity starts at home.' },
-                        ].map((tip, idx) => (
-                            <div key={idx} className="p-3 rounded-xl bg-gray-50 border border-gray-100 text-xs">
-                                <span className="font-bold text-gray-800 block mb-0.5">{tip.title}</span>
-                                <span className="text-gray-600 text-[11px] leading-tight block">{tip.desc}</span>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-
-                {/* 4. ALLYSHIP EDUCATIONAL GUIDES */}
+                {/* 1. LINKED CHILDREN LIST */}
                 <div className="space-y-2.5">
-                    <h3 className="font-heading font-bold text-xs text-mwezi-tertiary uppercase tracking-wider px-1">
-                        Educational Guides for Family Allies
-                    </h3>
-
-                    {allyArticles.map((art) => (
-                        <Link
-                            key={art.id}
-                            href={`/learn/article/${art.slug}`}
-                            className="block p-3.5 bg-white rounded-[20px] border border-gray-100 shadow-sm hover:bg-mwezi-light transition"
-                        >
-                            <h4 className="font-heading font-bold text-xs text-gray-900 leading-snug mb-1">
-                                {art.title}
-                            </h4>
-                            <p className="text-[11px] text-gray-600 line-clamp-2 mb-2">
-                                {art.summary}
-                            </p>
-                            <div className="flex items-center text-[10px] font-bold text-mwezi-accent space-x-1">
-                                <span>Read Full Guide</span>
-                                <ChevronRight className="w-3 h-3" />
-                            </div>
+                    <div className="flex items-center justify-between px-1">
+                        <h2 className="text-[11px] font-extrabold uppercase tracking-wider text-[#7C3AED]">
+                            Your Children ({managedChildren.length})
+                        </h2>
+                        <Link href="/dashboard" className="text-[11px] font-bold text-[#7C3AED]">
+                            View Trackers →
                         </Link>
-                    ))}
+                    </div>
+
+                    {managedChildren.length === 0 ? (
+                        <div className="bg-white/85 rounded-[24px] p-5 text-center space-y-1.5">
+                            <Users className="w-7 h-7 text-[#C2B9CE] mx-auto" />
+                            <p className="text-xs font-bold text-[#2D2638]">No children linked yet</p>
+                            <p className="text-[11px] text-[#7A6F8A]">
+                                Create an account below for a child under 15, or enter a share code from a child who already has an account.
+                            </p>
+                        </div>
+                    ) : (
+                        managedChildren.map((child) => (
+                            <div key={child.connection_id} className="bg-white/85 rounded-[22px] p-4 space-y-2">
+                                <div className="flex items-start justify-between gap-2">
+                                    <div className="min-w-0">
+                                        <p className="text-sm font-bold text-[#2D2638] truncate">
+                                            {child.name}
+                                            {child.child_age ? ` · Age ${child.child_age}` : ''}
+                                        </p>
+                                        <p className="text-[11px] text-[#7A6F8A]">
+                                            {child.has_started_period
+                                                ? `Next cycle ~${child.days_until_next} days (${child.predicted_start_date})`
+                                                : 'Pre-menarche · Puberty & Learn mode'}
+                                        </p>
+                                    </div>
+                                    <span
+                                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                                            child.has_started_period
+                                                ? 'bg-purple-50 text-[#7C3AED]'
+                                                : 'bg-slate-100 text-[#5E546B]'
+                                        }`}
+                                    >
+                                        {child.has_started_period ? 'On Cycles' : 'Learning'}
+                                    </span>
+                                </div>
+
+                                {child.is_under_15 && parentLoginIdentifier && (
+                                    <div className="flex items-center gap-1.5 text-[10.5px] text-[#5E546B] bg-slate-50/90 rounded-xl px-3 py-2">
+                                        <KeyRound className="w-3.5 h-3.5 text-[#7C3AED] shrink-0" />
+                                        <span className="truncate">
+                                            Child signs in with <strong>{parentLoginIdentifier}</strong> + their access code
+                                        </span>
+                                    </div>
+                                )}
+                            </div>
+                        ))
+                    )}
                 </div>
 
-                {/* 4. PARENT & GUARDIAN MULTI-TIER CHILD MANAGEMENT */}
-                <div className="bg-white rounded-[20px] p-4 shadow-sm border border-rose-100 space-y-3">
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#BE123C]">Parent & Guardian Controls</span>
-                            <h3 className="font-heading font-bold text-sm text-gray-900">Multi-Tier Child Selection</h3>
-                        </div>
-                        <ShieldCheck className="w-5 h-5 text-[#BE123C]" />
+                {/* 2. ADD UNDER-15 CHILD OR LINK EXISTING CHILD VIA CODE */}
+                <div className="bg-white/85 rounded-[24px] p-4 sm:p-5 space-y-4">
+                    <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-2xl">
+                        <button
+                            type="button"
+                            onClick={() => setActiveTab('create_under_15')}
+                            className={`py-2 px-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 transition ${
+                                activeTab === 'create_under_15' ? 'bg-[#7C3AED] text-white' : 'text-[#5E546B]'
+                            }`}
+                        >
+                            <UserPlus className="w-3.5 h-3.5 shrink-0" />
+                            <span>Under 15 Account</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setActiveTab('link_code')}
+                            className={`py-2 px-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 transition ${
+                                activeTab === 'link_code' ? 'bg-[#7C3AED] text-white' : 'text-[#5E546B]'
+                            }`}
+                        >
+                            <Link2 className="w-3.5 h-3.5 shrink-0" />
+                            <span>Link With Code</span>
+                        </button>
                     </div>
 
-                    <div className="grid grid-cols-3 gap-1.5">
-                        {[
-                            { id: 'tier_1', label: 'Tier 1 (10–14)' },
-                            { id: 'tier_2', label: 'Tier 2 (15–19)' },
-                            { id: 'both', label: 'Both Tiers' },
-                        ].map((opt) => (
-                            <button
-                                key={opt.id}
-                                type="button"
-                                onClick={() => handleTierGroupSelect(opt.id)}
-                                className={`py-2 px-2 rounded-xl text-[11px] font-bold border transition ${
-                                    childGroupSelection === opt.id
-                                        ? 'bg-[#BE123C] text-white border-[#BE123C]'
-                                        : 'bg-gray-50 text-gray-700 border-gray-200'
-                                }`}
-                            >
-                                {opt.label}
-                            </button>
-                        ))}
-                    </div>
+                    {activeTab === 'create_under_15' ? (
+                        <form onSubmit={handleCreateChild} className="space-y-3">
+                            <p className="text-[11px] text-[#6E637C] leading-relaxed">
+                                Create an account for a child <strong>under 15</strong>. They will sign in on the Login page using your same email/phone (<strong>{parentLoginIdentifier || 'your login'}</strong>) and their personal code as the password.
+                            </p>
 
-                    {childGroupSelection === 'both' && (
-                        <div className="flex space-x-2">
-                            <button
-                                type="button"
-                                onClick={() => setData((prev) => ({ ...prev, tier: 'tier_1_10_14', child_age: 12 }))}
-                                className={`flex-1 py-1.5 rounded-lg text-[11px] font-bold border ${
-                                    data.tier === 'tier_1_10_14' ? 'bg-rose-50 text-[#BE123C] border-rose-300' : 'bg-white text-gray-600 border-gray-200'
-                                }`}
-                            >
-                                Add Tier 1 Child
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setData((prev) => ({ ...prev, tier: 'tier_2_15_19', child_age: 16 }))}
-                                className={`flex-1 py-1.5 rounded-lg text-[11px] font-bold border ${
-                                    data.tier === 'tier_2_15_19' ? 'bg-rose-50 text-[#BE123C] border-rose-300' : 'bg-white text-gray-600 border-gray-200'
-                                }`}
-                            >
-                                Invite Tier 2 Teen
-                            </button>
-                        </div>
-                    )}
-
-                    <form onSubmit={handleSubmitDependent} className="space-y-2.5 pt-1">
-                        <div className="grid grid-cols-3 gap-2">
-                            <input
-                                type="text"
-                                value={data.child_name}
-                                onChange={(e) => setData('child_name', e.target.value)}
-                                placeholder="Child First Name"
-                                required
-                                className="col-span-2 px-3 py-2 rounded-xl border border-gray-200 text-xs focus:outline-none focus:border-[#BE123C]"
-                            />
-                            <input
-                                type="number"
-                                min={data.tier === 'tier_1_10_14' ? 10 : 15}
-                                max={data.tier === 'tier_1_10_14' ? 14 : 19}
-                                value={data.child_age}
-                                onChange={(e) => setData('child_age', Number(e.target.value))}
-                                placeholder="Age"
-                                className="px-3 py-2 rounded-xl border border-gray-200 text-xs focus:outline-none focus:border-[#BE123C]"
-                            />
-                        </div>
-
-                        {data.tier === 'tier_1_10_14' ? (
-                            <div className="space-y-2 bg-rose-50/50 p-3 rounded-xl border border-rose-100">
-                                <div className="grid grid-cols-2 gap-2">
-                                    <input
-                                        type="text"
-                                        value={data.username}
-                                        onChange={(e) => setData('username', e.target.value)}
-                                        placeholder="Child Username"
-                                        required
-                                        className="px-3 py-2 rounded-xl border border-gray-200 text-xs bg-white focus:outline-none focus:border-[#BE123C]"
-                                    />
-                                    <input
-                                        type="password"
-                                        inputMode="numeric"
-                                        maxLength={4}
-                                        value={data.pin_code}
-                                        onChange={(e) => setData('pin_code', e.target.value.replace(/\D/g, '').slice(0, 4))}
-                                        placeholder="4-Digit PIN"
-                                        required
-                                        className="px-3 py-2 rounded-xl border border-gray-200 text-xs bg-white focus:outline-none focus:border-[#BE123C]"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-[10px] font-bold text-gray-700 mb-1">Luna AI Access Level</label>
-                                    <select
-                                        value={data.luna_ai_level}
-                                        onChange={(e) => setData('luna_ai_level', e.target.value)}
-                                        className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs bg-white focus:outline-none focus:border-[#BE123C]"
-                                    >
-                                        <option value="guided">Guided (Age-Appropriate Health Education)</option>
-                                        <option value="restricted">Restricted (Basic FAQ Only)</option>
-                                        <option value="full">Full Access</option>
-                                    </select>
-                                </div>
-                                <div className="flex items-center justify-between text-[11px] text-gray-700 pt-1">
-                                    <label className="flex items-center space-x-1.5 cursor-pointer">
-                                        <input
-                                            type="checkbox"
-                                            checked={data.emergency_alerts}
-                                            onChange={(e) => setData('emergency_alerts', e.target.checked)}
-                                            className="rounded text-[#BE123C]"
-                                        />
-                                        <span>Emergency Alerts</span>
-                                    </label>
-                                    <label className="flex items-center space-x-1.5 cursor-pointer">
-                                        <input
-                                            type="checkbox"
-                                            checked={data.tip_sharing}
-                                            onChange={(e) => setData('tip_sharing', e.target.checked)}
-                                            className="rounded text-[#BE123C]"
-                                        />
-                                        <span>Tip Sharing</span>
-                                    </label>
-                                </div>
-                            </div>
-                        ) : (
-                            <div className="space-y-2 bg-gray-50 p-3 rounded-xl border border-gray-200">
-                                <p className="text-[11px] text-gray-600">
-                                    Tier 2 (15–19) preserves older adolescent privacy. Provide guardian consent and send a join invite code.
-                                </p>
+                            <div className="grid grid-cols-3 gap-2">
                                 <input
                                     type="text"
-                                    value={data.contact_channel}
-                                    onChange={(e) => setData('contact_channel', e.target.value)}
-                                    placeholder="Teen Phone or Email (for invite)"
-                                    className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs bg-white focus:outline-none focus:border-[#BE123C]"
+                                    required
+                                    value={childForm.data.child_name}
+                                    onChange={(e) => childForm.setData('child_name', e.target.value)}
+                                    placeholder="Child's Name"
+                                    className="col-span-2 min-w-0 px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white"
+                                />
+                                <input
+                                    type="number"
+                                    required
+                                    min={8}
+                                    max={14}
+                                    value={childForm.data.child_age}
+                                    onChange={(e) => childForm.setData('child_age', Number(e.target.value))}
+                                    placeholder="Age"
+                                    className="min-w-0 px-3 py-2.5 rounded-xl border border-slate-200 text-xs bg-white text-center"
                                 />
                             </div>
-                        )}
 
-                        {(errors.username || errors.pin_code || errors.child_name) && (
-                            <p className="text-[11px] text-[#BE123C] font-medium">
-                                {errors.username || errors.pin_code || errors.child_name}
+                            <div>
+                                <div className="flex items-center justify-between mb-1">
+                                    <label className="text-[11px] font-bold text-[#4A4158]">
+                                        Child Access Code (used as password)
+                                    </label>
+                                    <button
+                                        type="button"
+                                        onClick={generateChildCode}
+                                        className="inline-flex items-center gap-1 text-[10.5px] font-bold text-[#7C3AED]"
+                                    >
+                                        <Sparkles className="w-3 h-3" />
+                                        <span>Auto-generate</span>
+                                    </button>
+                                </div>
+                                <input
+                                    type="text"
+                                    required
+                                    minLength={4}
+                                    maxLength={12}
+                                    value={childForm.data.child_code}
+                                    onChange={(e) => childForm.setData('child_code', e.target.value.replace(/\s+/g, ''))}
+                                    placeholder="e.g. 482910"
+                                    className="w-full min-w-0 px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono font-bold bg-white"
+                                />
+                                {childForm.errors.child_code && (
+                                    <p className="text-[11px] text-rose-600 mt-1">{childForm.errors.child_code}</p>
+                                )}
+                            </div>
+
+                            <label className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-purple-50/70 border border-purple-100 cursor-pointer">
+                                <div>
+                                    <p className="text-xs font-bold text-[#2D2638]">Currently on cycles?</p>
+                                    <p className="text-[10.5px] text-[#7A6F8A]">
+                                        Adds their tracker to your Home sliding cards
+                                    </p>
+                                </div>
+                                <input
+                                    type="checkbox"
+                                    checked={childForm.data.has_started_period}
+                                    onChange={(e) => childForm.setData('has_started_period', e.target.checked)}
+                                    className="w-4 h-4 rounded text-[#7C3AED]"
+                                />
+                            </label>
+
+                            <select
+                                value={childForm.data.luna_ai_level}
+                                onChange={(e) => childForm.setData('luna_ai_level', e.target.value)}
+                                className="w-full min-w-0 px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white"
+                            >
+                                <option value="guided">Luna AI: Guided (Age-Appropriate)</option>
+                                <option value="restricted">Luna AI: Restricted (Basic FAQ)</option>
+                                <option value="full">Luna AI: Full Access</option>
+                            </select>
+
+                            <button
+                                type="submit"
+                                disabled={childForm.processing}
+                                className="w-full py-3 rounded-full bg-[#7C3AED] text-white text-xs font-bold disabled:opacity-50"
+                            >
+                                {childForm.processing ? 'Creating...' : 'Create Child Account'}
+                            </button>
+                        </form>
+                    ) : (
+                        <form onSubmit={handleClaimCode} className="space-y-3">
+                            <p className="text-[11px] text-[#6E637C] leading-relaxed">
+                                If your child already has a Mwezi account, ask them to share their invite code from their Trusted Circle screen and enter it below.
                             </p>
-                        )}
+                            <input
+                                type="text"
+                                required
+                                value={claimForm.data.invite_code}
+                                onChange={(e) => claimForm.setData('invite_code', e.target.value.toUpperCase().trim())}
+                                placeholder="Enter Share Code (e.g. MWZ-XXXX)"
+                                className="w-full min-w-0 px-4 py-3 rounded-xl border border-slate-200 text-xs font-mono font-bold tracking-wider uppercase bg-white"
+                            />
+                            {claimForm.errors.invite_code && (
+                                <p className="text-[11px] text-rose-600">{claimForm.errors.invite_code}</p>
+                            )}
+                            <button
+                                type="submit"
+                                disabled={claimForm.processing}
+                                className="w-full py-3 rounded-full bg-[#7C3AED] text-white text-xs font-bold disabled:opacity-50"
+                            >
+                                {claimForm.processing ? 'Linking...' : 'Link Child Account'}
+                            </button>
+                        </form>
+                    )}
 
-                        <button
-                            type="submit"
-                            disabled={processing}
-                            className="w-full py-2.5 bg-[#BE123C] hover:bg-rose-800 text-white rounded-xl text-xs font-bold transition disabled:opacity-50"
-                        >
-                            {data.tier === 'tier_1_10_14' ? 'Provision Tier 1 Sub-Account' : 'Authorize & Send Tier 2 Join Invite'}
-                        </button>
-                    </form>
+                    <p className="flex items-center justify-center gap-1.5 text-[10.5px] text-[#7A6F8A] pt-1">
+                        <Lock className="w-3 h-3" />
+                        <span>Private diary notes remain hidden to protect your child&apos;s trust</span>
+                    </p>
                 </div>
+
+                {/* 3. PARENT GUIDES */}
+                {allyArticles.length > 0 && (
+                    <div className="space-y-2">
+                        <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-[#7C3AED] px-1">
+                            Parent &amp; Guardian Guides
+                        </h3>
+                        {allyArticles.slice(0, 3).map((art) => (
+                            <Link
+                                key={art.id}
+                                href={`/learn/${art.slug}`}
+                                className="block bg-white/85 rounded-[20px] p-3.5"
+                            >
+                                <p className="text-xs font-bold text-[#2D2638] truncate">{art.title}</p>
+                                <p className="text-[11px] text-[#7A6F8A] line-clamp-1 mt-0.5">{art.summary}</p>
+                            </Link>
+                        ))}
+                    </div>
+                )}
             </div>
         </MobileAppLayout>
     );
 }
-
