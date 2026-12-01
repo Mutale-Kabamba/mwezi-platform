@@ -27,7 +27,10 @@ import {
     Stethoscope,
     HeartHandshake,
     ShieldCheck,
-    FileBarChart2
+    FileBarChart2,
+    GraduationCap,
+    BriefcaseMedical,
+    Phone,
 } from 'lucide-react';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { LunaFloralBackdrop } from '@/Components/LunaSideDrawer';
@@ -172,7 +175,7 @@ export default function MobileAppLayout({
         ? {
             name: canCreateLearningContent ? 'Educator Studio' : 'Become an Educator',
             href: '/educator',
-            icon: BookOpen,
+            icon: GraduationCap,
         }
         : null;
 
@@ -257,77 +260,133 @@ export default function MobileAppLayout({
         ];
     };
 
-    const getDrawerNavItems = () => {
+    const getDrawerSections = () => {
         if (isPartner) {
             const partnerPerms = auth?.tierPolicy?.portal_permissions || [];
             return [
-                { name: 'Home · Hub Overview', href: '/portal/partner', icon: Home, exact: true },
-                { name: 'Supplies & Drop-Offs', href: '/portal/partner/supplies', icon: Heart },
-                { name: 'Stock & Product Catalog', href: '/portal/partner/stock', icon: CheckCircle2 },
-                { name: 'Hub Details, MOUs & Exports', href: '/portal/partner/hub', icon: Building },
-                ...(partnerPerms.includes('create_courses') ? [{ name: 'E-Studio · Course Creator', href: '/educator', icon: Sparkles }] : []),
-                { name: t('drawer_map', 'Support Orgs Map'), href: '/support/map', icon: MapPin },
-                { name: t('drawer_profile', 'Profile & Privacy Settings'), href: '/profile', icon: Settings },
+                {
+                    title: 'Main',
+                    items: [
+                        { name: 'Hub Overview', href: '/portal/partner', icon: Home, exact: true },
+                        { name: 'Supplies & Drop-Offs', href: '/portal/partner/supplies', icon: Heart },
+                        { name: 'Stock & Product Catalog', href: '/portal/partner/stock', icon: CheckCircle2 },
+                        { name: 'Hub Details, MOUs & Exports', href: '/portal/partner/hub', icon: Building },
+                    ],
+                },
+                {
+                    title: 'Tools & Account',
+                    items: [
+                        ...(partnerPerms.includes('create_courses') ? [{ name: 'E-Studio · Course Creator', href: '/educator', icon: Sparkles }] : []),
+                        { name: t('drawer_map', 'Support Orgs Map'), href: '/support/map', icon: MapPin },
+                        { name: t('drawer_profile', 'Profile & Privacy Settings'), href: '/profile', icon: Settings },
+                    ],
+                },
             ];
         }
 
         if (isReviewer) {
             const perms = auth?.tierPolicy?.portal_permissions || [];
             return [
-                { name: 'Home · Specialist Overview', href: '/portal/reviewer', icon: Home, exact: true },
-                ...(perms.includes('review_approve_content') ? [{ name: 'Medical Review Queue', href: '/portal/reviewer/queue', icon: ShieldCheck }] : []),
-                ...(perms.includes('manage_clinical_care') ? [{ name: 'Clinical Care & Referrals', href: '/portal/reviewer/care', icon: Stethoscope }] : []),
-                ...((perms.includes('create_courses') || perms.includes('manage_luna_knowledge')) ? [{ name: 'E-Studio & Luna AI', href: '/portal/reviewer/estudio', icon: Sparkles }] : []),
-                { name: t('drawer_learn', 'Learn Hub & Guides'), href: '/learn', icon: BookOpen },
-                { name: t('drawer_myths', 'Busting Myths vs Facts'), href: '/learn/myths-facts', icon: CheckCircle2 },
-                { name: t('drawer_profile', 'Profile & Privacy Settings'), href: '/profile', icon: Settings },
+                {
+                    title: 'Main',
+                    items: [
+                        { name: 'Specialist Overview', href: '/portal/reviewer', icon: Home, exact: true },
+                        ...(perms.includes('review_approve_content') ? [{ name: 'Medical Review Queue', href: '/portal/reviewer/queue', icon: ShieldCheck }] : []),
+                        ...(perms.includes('manage_clinical_care') ? [{ name: 'Clinical Care & Referrals', href: '/portal/reviewer/care', icon: Stethoscope }] : []),
+                        ...((perms.includes('create_courses') || perms.includes('manage_luna_knowledge')) ? [{ name: 'E-Studio & Luna AI', href: '/portal/reviewer/estudio', icon: Sparkles }] : []),
+                    ],
+                },
+                {
+                    title: 'Learn & Account',
+                    items: [
+                        { name: t('drawer_learn', 'Learn Hub & Guides'), href: '/learn', icon: BookOpen },
+                        { name: t('drawer_myths', 'Busting Myths vs Facts'), href: '/learn/myths-facts', icon: CheckCircle2 },
+                        { name: t('drawer_profile', 'Profile & Privacy Settings'), href: '/profile', icon: Settings },
+                    ],
+                },
             ];
         }
 
         if (isSponsor) {
             return [
-                { name: t('drawer_home', 'Home Dashboard'), href: '/dashboard', icon: Home },
-                { name: t('drawer_sponsor', 'Sponsor a Girl'), href: '/support/sponsor', icon: Heart },
-                { name: t('nav_support', 'Support Hub'), href: '/support', icon: HeartHandshake },
-                { name: t('drawer_map', 'Find Pad Hubs & Clinics'), href: '/support/map', icon: MapPin },
-                ...(trackerDrawerItem ? [trackerDrawerItem] : []),
-                { name: t('drawer_profile', 'Profile & Privacy Settings'), href: '/profile', icon: Settings },
+                {
+                    title: 'Main',
+                    items: [
+                        { name: t('drawer_home', 'Home Dashboard'), href: '/dashboard', icon: Home, exact: true },
+                        { name: t('drawer_sponsor', 'Sponsor a Girl'), href: '/support/sponsor', icon: Heart },
+                        { name: t('nav_support', 'Support Hub'), href: '/support', icon: HeartHandshake },
+                        { name: t('drawer_map', 'Find Pad Hubs & Clinics'), href: '/support/map', icon: MapPin },
+                        ...(trackerDrawerItem ? [trackerDrawerItem] : []),
+                    ],
+                },
+                {
+                    title: 'Account',
+                    items: [
+                        { name: t('drawer_profile', 'Profile & Privacy Settings'), href: '/profile', icon: Settings },
+                    ],
+                },
             ];
         }
 
         if (isAdmin) {
             return [
-                { name: 'Home · Overview', href: '/portal/admin', icon: Home, exact: true },
-                { name: 'Users · Accounts & Roles', href: '/portal/admin/users', icon: Users },
-                { name: 'Partners · MOUs & Comms', href: '/portal/admin/partners', icon: Building },
-                { name: 'Review · Approve & E-Studio', href: '/portal/admin/review', icon: ShieldCheck },
-                { name: 'Report · Rules & Docs', href: '/portal/admin/reports', icon: FileBarChart2 },
-                { name: 'E-Studio (Educator)', href: '/educator', icon: BookOpen },
-                { name: t('drawer_learn', 'Learn Hub & Guides'), href: '/learn', icon: BookOpen },
-                { name: t('drawer_community', 'Community Discussions'), href: '/community', icon: Users },
-                { name: t('drawer_map', 'Support Orgs Map'), href: '/support/map', icon: MapPin },
-                { name: t('drawer_profile', 'Profile & Password Settings'), href: '/profile', icon: Settings },
+                {
+                    title: 'Governance',
+                    items: [
+                        { name: 'Admin Overview', href: '/portal/admin', icon: Home, exact: true },
+                        { name: 'Users · Accounts & Roles', href: '/portal/admin/users', icon: Users },
+                        { name: 'Partners · MOUs & Comms', href: '/portal/admin/partners', icon: Building },
+                        { name: 'Review · Approve & E-Studio', href: '/portal/admin/review', icon: ShieldCheck },
+                        { name: 'Report · Rules & Docs', href: '/portal/admin/reports', icon: FileBarChart2 },
+                    ],
+                },
+                {
+                    title: 'Platform',
+                    items: [
+                        { name: 'E-Studio (Educator)', href: '/educator', icon: GraduationCap },
+                        { name: t('drawer_learn', 'Learn Hub & Guides'), href: '/learn', icon: BookOpen },
+                        { name: t('drawer_community', 'Community Discussions'), href: '/community', icon: Users },
+                        { name: t('drawer_map', 'Support Orgs Map'), href: '/support/map', icon: MapPin },
+                        { name: t('drawer_profile', 'Profile & Password Settings'), href: '/profile', icon: Settings },
+                    ],
+                },
             ];
         }
 
         return [
-            { name: t('drawer_home', 'Home Dashboard'), href: '/dashboard', icon: Home },
-            ...(trackerDrawerItem ? [trackerDrawerItem] : []),
-            { name: t('drawer_learn', 'Learn Hub & Guides'), href: '/learn', icon: BookOpen },
-            ...(educatorDrawerItem ? [educatorDrawerItem] : []),
-            { name: t('drawer_myths', 'Busting Myths vs Facts'), href: '/learn/myths-facts', icon: CheckCircle2 },
-            { name: t('drawer_luna', 'Ask Luna AI Assistant'), href: '/luna', icon: Sparkles },
-            ...(!isTier1 ? [{ name: t('drawer_community', 'Community Discussions'), href: '/community', icon: Users }] : []),
-            { name: t('drawer_emergency', 'Emergency Supplies'), href: '/support/request', icon: Heart },
-            { name: t('drawer_map', 'Find Pad Hubs & Clinics'), href: '/support/map', icon: MapPin },
-            ...(canViewSponsor ? [{ name: t('drawer_sponsor', 'Sponsor a Girl'), href: '/support/sponsor', icon: Heart }] : []),
-            { name: t('drawer_circle', 'Trusted Family Circle'), href: '/trusted-circle', icon: Users },
-            { name: t('drawer_profile', 'Profile & Privacy Settings'), href: '/profile', icon: Settings },
+            {
+                title: 'Main',
+                items: [
+                    { name: t('drawer_home', 'Home Dashboard'), href: '/dashboard', icon: Home, exact: true },
+                    ...(trackerDrawerItem ? [trackerDrawerItem] : []),
+                    ...(isTrustedContact ? [{ name: 'Companion Care Hub', href: '/trusted-circle/companion', icon: HeartHandshake }] : []),
+                ],
+            },
+            {
+                title: 'Learn & Connect',
+                items: [
+                    { name: t('drawer_learn', 'Learn Hub & Guides'), href: '/learn', icon: BookOpen },
+                    ...(educatorDrawerItem ? [educatorDrawerItem] : []),
+                    { name: t('drawer_myths', 'Busting Myths vs Facts'), href: '/learn/myths-facts', icon: CheckCircle2 },
+                    { name: t('drawer_luna', 'Ask Luna AI Assistant'), href: '/luna', icon: Sparkles },
+                    ...(!isTier1 ? [{ name: t('drawer_community', 'Community Discussions'), href: '/community', icon: Users }] : []),
+                ],
+            },
+            {
+                title: 'Support',
+                items: [
+                    { name: t('drawer_emergency', 'Emergency Supplies'), href: '/support/request', icon: BriefcaseMedical },
+                    { name: t('drawer_map', 'Find Pad Hubs & Clinics'), href: '/support/map', icon: MapPin },
+                    ...(canViewSponsor ? [{ name: t('drawer_sponsor', 'Sponsor a Girl'), href: '/support/sponsor', icon: Heart }] : []),
+                    { name: t('drawer_circle', 'Trusted Family Circle'), href: '/trusted-circle', icon: Users },
+                    { name: t('drawer_profile', 'Profile & Privacy Settings'), href: '/profile', icon: Settings },
+                ],
+            },
         ];
     };
 
     const navItems = getNavItems();
-    const drawerNavItems = getDrawerNavItems();
+    const drawerSections = getDrawerSections();
 
     return (
         <div className="relative min-h-app-screen w-full overflow-hidden bg-[#F8EAE6] flex items-center justify-center p-0 xl:py-6 xl:px-4 font-sans selection:bg-purple-200/60 selection:text-[#2D2638]">
@@ -577,145 +636,145 @@ export default function MobileAppLayout({
                     </>
                 )}
 
-            {/* SLIDE-IN FROSTED APP DRAWER */}
+            {/* SLIDE-IN CLEAN SECTIONED APP DRAWER */}
             {drawerOpen && (
                 <div className="absolute inset-0 z-50 flex items-center justify-center p-0 bg-[#2D2638]/35 backdrop-blur-sm animate-fadeIn overflow-hidden">
                     <div
                         className="absolute inset-0 bg-transparent"
                         onClick={() => setDrawerOpen(false)}
                     />
-                    <div className="relative w-full h-full bg-white/90 backdrop-blur-2xl px-5 safe-top safe-bottom flex flex-col z-10 overflow-hidden">
-                    <LunaFloralBackdrop />
-
-                    {/* Top Fixed: Drawer User Header */}
-                    <div className="relative z-10 shrink-0 flex items-center justify-between pb-4 border-b border-rose-100 mb-3">
-                        <div className="flex items-center space-x-3">
-                            <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-rose-500 to-pink-400 flex items-center justify-center text-white font-extrabold text-sm shadow-sm">
-                                {user?.name ? user.name.charAt(0).toUpperCase() : 'M'}
-                            </div>
-                            <div>
-                                <h3 className="font-bold text-sm text-slate-900 leading-tight">{user?.name || t('drawer_title', 'Mwezi Member')}</h3>
-                                <span className="inline-block text-[9.5px] font-bold px-2 py-0.5 rounded-full capitalize mt-1 border border-rose-200/60 bg-rose-50 text-rose-700">
-                                    {user?.role === 'health_reviewer' ? '🩺 Clinician / Midwife' :
-                                     user?.role === 'community_partner' ? '🏫 Support Organization' :
-                                     user?.role === 'trusted_contact' ? '🤝 Trusted Companion' :
-                                     user?.role === 'donor_sponsor' ? '✨ Dignity Sponsor' :
-                                     user?.role === 'admin' ? '👑 Administrator' :
-                                     '🌸 Primary Member'}
-                                </span>
-                            </div>
-                        </div>
-                        <button
-                            onClick={() => setDrawerOpen(false)}
-                            className="p-1.5 rounded-full hover:bg-slate-100 text-slate-400"
-                            aria-label="Close Drawer"
-                        >
-                            <X className="w-5 h-5" />
-                        </button>
-                    </div>
-
-                    {/* Middle Scrollable: App Navigation Section ONLY */}
-                    <div className="relative z-10 flex-1 min-h-0 flex flex-col">
-                        <span className="text-[11px] font-bold text-[#8A7F99] uppercase tracking-wider px-2 pb-2 shrink-0">
-                            {t('drawer_navigation', 'App Navigation')}
-                        </span>
-                        <div className="flex-1 min-h-0 overflow-y-auto space-y-2 pr-1 pb-2">
-                            {drawerNavItems.map((item) => {
-                                const Icon = item.icon;
-                                const isActive = currentUrl === item.href || currentUrl.startsWith(item.href + '/');
-
-                                return (
-                                    <Link
-                                        key={item.name}
-                                        href={item.href}
-                                        className={`flex items-center justify-between px-3.5 py-3 rounded-2xl text-[15px] font-semibold transition active:scale-[0.98] ${isActive
-                                            ? 'bg-purple-50 text-[#7C3AED] font-bold'
-                                            : 'text-[#2D2638] hover:bg-white/80'
-                                            }`}
-                                        onClick={() => setDrawerOpen(false)}
-                                    >
-                                        <div className="flex items-center space-x-3.5 min-w-0">
-                                            <Icon className={`w-5 h-5 shrink-0 ${isActive ? 'text-[#7C3AED]' : 'text-[#7A6F8A]'}`} />
-                                            <span className="truncate">{item.name}</span>
-                                        </div>
-                                        <ChevronRight className="w-4 h-4 text-[#C2B9CE] shrink-0" />
-                                    </Link>
-                                );
-                            })}
-                        </div>
-                    </div>
-
-                    {/* Bottom Fixed: Language, Companion Care & Crisis/Log Out */}
-                    <div className="relative z-10 shrink-0 pt-3 border-t border-rose-100 space-y-3">
-                        {/* Minimal Language Selector in Drawer */}
-                        <div>
-                            <div className="flex items-center justify-between px-2 mb-2">
-                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                                    Language
-                                </span>
-                                <span className="text-[10px] text-slate-400 font-medium">Ululimi</span>
-                            </div>
-                            <div className="flex flex-wrap gap-1.5 px-1">
-                                {languages.map((lang) => {
-                                    const isSelected = locale === lang.code;
-                                    return (
-                                        <button
-                                            key={lang.code}
-                                            type="button"
-                                            onClick={() => setLocale(lang.code)}
-                                            className={`px-3 py-1.5 rounded-full text-xs transition active:scale-95 ${
-                                                isSelected
-                                                    ? 'bg-[#7C3AED] text-white font-semibold shadow-2xs'
-                                                    : 'bg-slate-100 hover:bg-slate-200/70 text-slate-600 font-medium'
-                                            }`}
-                                        >
-                                            {lang.localName}
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                        </div>
-
-                        {/* Companion Care Shortcut for Trusted Contacts */}
-                        {isTrustedContact && (
-                            <div className="pt-2 border-t border-rose-100">
-                                <span className="text-[10px] font-bold text-rose-600 uppercase tracking-wider px-2">Companion Care</span>
-                                <Link
-                                    href="/trusted-circle/companion"
-                                    className="flex items-center space-x-2.5 px-3 py-2.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-950 font-semibold text-xs mt-1.5 transition active:scale-95"
-                                    onClick={() => setDrawerOpen(false)}
-                                >
-                                    <HeartHandshake className="w-4 h-4 text-rose-600" />
-                                    <span>Companion Care Hub</span>
-                                </Link>
-                            </div>
-                        )}
-
-                        {/* Bottom Native Actions */}
-                        <div className="pt-2 border-t border-rose-100 space-y-2">
-                            <button
-                                onClick={() => { setDrawerOpen(false); setShowEmergencyModal(true); }}
-                                className="w-full py-3 px-4 bg-rose-600 hover:bg-rose-700 active:scale-95 text-white rounded-2xl text-xs font-bold flex items-center justify-center space-x-2 shadow-sm transition"
+                    <div className="relative w-full h-full bg-white px-5 safe-top safe-bottom flex flex-col z-10 overflow-hidden">
+                        {/* Top Fixed: Clean User Header (Pink Circle Avatar + Name + Close X) */}
+                        <div className="shrink-0 flex items-center justify-between pb-4 border-b border-slate-100">
+                            <Link
+                                href="/profile"
+                                onClick={() => setDrawerOpen(false)}
+                                className="flex items-center space-x-3.5 min-w-0"
                             >
-                                <PhoneCall className="w-4 h-4" />
-                                <span>{t('drawer_crisis_btn', '24/7 Crisis Helplines (Zambia)')}</span>
+                                {user?.avatar ? (
+                                    <img
+                                        src={`/storage/${user.avatar}`}
+                                        alt={user?.name || 'Member'}
+                                        className="w-11 h-11 rounded-full object-cover shrink-0"
+                                    />
+                                ) : (
+                                    <div className="w-11 h-11 rounded-full bg-[#EC3B7C] flex items-center justify-center text-white font-bold text-lg shrink-0">
+                                        {user?.name ? user.name.charAt(0).toUpperCase() : 'M'}
+                                    </div>
+                                )}
+                                <h3 className="font-bold text-base text-[#1F182B] leading-tight truncate">
+                                    {user?.name || t('drawer_title', 'Mwezi Member')}
+                                </h3>
+                            </Link>
+                            <button
+                                type="button"
+                                onClick={() => setDrawerOpen(false)}
+                                className="p-2 -mr-1 rounded-full hover:bg-slate-100 text-[#5E546B] transition"
+                                aria-label="Close Drawer"
+                            >
+                                <X className="w-5 h-5" />
                             </button>
+                        </div>
 
+                        {/* Middle Scrollable: Categorized Sections + 24/7 Crisis Helpline Card */}
+                        <div className="flex-1 min-h-0 overflow-y-auto py-4 space-y-5 hide-scrollbar">
+                            {drawerSections.map((section, sectionIdx) => (
+                                <div
+                                    key={section.title}
+                                    className={sectionIdx > 0 ? 'pt-4 border-t border-slate-100' : ''}
+                                >
+                                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#6D667D] px-2 mb-2">
+                                        {section.title}
+                                    </p>
+                                    <div className="space-y-1">
+                                        {section.items.map((item) => {
+                                            const Icon = item.icon;
+                                            const isActive = item.exact
+                                                ? currentUrl === item.href
+                                                : (currentUrl === item.href || currentUrl.startsWith(item.href + '/'));
+
+                                            return (
+                                                <Link
+                                                    key={item.name}
+                                                    href={item.href}
+                                                    onClick={() => setDrawerOpen(false)}
+                                                    className={`flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-[15px] transition active:scale-[0.98] ${
+                                                        isActive
+                                                            ? 'bg-[#F2E8FF] text-[#6D28D9] font-semibold'
+                                                            : 'text-[#241C33] font-medium hover:bg-slate-50'
+                                                    }`}
+                                                >
+                                                    <div className="flex items-center space-x-3.5 min-w-0">
+                                                        <Icon
+                                                            className={`w-5 h-5 shrink-0 ${
+                                                                isActive ? 'text-[#6D28D9]' : 'text-[#3B3054]'
+                                                            }`}
+                                                            strokeWidth={1.8}
+                                                        />
+                                                        <span className="truncate">{item.name}</span>
+                                                    </div>
+                                                    <ChevronRight
+                                                        className={`w-4 h-4 shrink-0 ${
+                                                            isActive ? 'text-[#6D28D9]' : 'text-[#5E546B]'
+                                                        }`}
+                                                    />
+                                                </Link>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            ))}
+
+                            {/* Inline 24/7 Crisis Helpline (Zambia) Card */}
+                            <div className="rounded-2xl bg-[#FFF0F6] p-4 space-y-2.5">
+                                <div className="flex items-center space-x-2">
+                                    <Phone className="w-4 h-4 text-[#D81B60] fill-[#D81B60] shrink-0" />
+                                    <span className="text-[13px] font-bold text-[#C81E5A]">
+                                        {t('drawer_crisis_btn', '24/7 Crisis Helpline (Zambia)')}
+                                    </span>
+                                </div>
+
+                                <div className="divide-y divide-pink-200/60">
+                                    {[
+                                        { title: 'Mental Health Support', org: 'Ministry of Health', tel: '116' },
+                                        { title: 'Gender-Based Violence Help', org: 'Zambia Police Service', tel: '933' },
+                                        { title: 'Reproductive Health Support', org: 'Family Health Division', tel: '992' },
+                                    ].map((line) => (
+                                        <div key={line.title} className="py-2.5 first:pt-1 last:pb-0 flex items-center justify-between gap-3">
+                                            <div className="min-w-0">
+                                                <p className="text-[13px] font-semibold text-[#241C33] leading-snug truncate">
+                                                    {line.title}
+                                                </p>
+                                                <p className="text-[11px] text-[#7A6F8A] truncate">
+                                                    {line.org}
+                                                </p>
+                                            </div>
+                                            <a
+                                                href={`tel:${line.tel}`}
+                                                className="px-5 py-1.5 rounded-full border border-[#6D28D9]/50 bg-white/85 hover:bg-white text-xs font-bold text-[#3B2667] shrink-0 transition active:scale-95"
+                                            >
+                                                Call
+                                            </a>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Bottom Fixed: Centered Logout */}
+                        <div className="shrink-0 pt-3.5 pb-1 border-t border-slate-100 text-center">
                             <Link
                                 href="/logout"
                                 method="post"
                                 as="button"
-                                className="w-full py-2 px-4 text-xs text-rose-700 hover:bg-rose-50 rounded-xl font-medium flex items-center justify-center space-x-1.5 transition"
+                                className="w-full py-2 text-[15px] font-semibold text-[#C81E5A] hover:text-[#A31546] transition active:scale-95"
                             >
-                                <LogOut className="w-3.5 h-3.5" />
-                                <span>{t('drawer_sign_out', 'Log Out')}</span>
+                                {t('drawer_sign_out', 'Logout')}
                             </Link>
                         </div>
                     </div>
                 </div>
-            </div>
-        )
-    }
+            )}
 
             {/* EMERGENCY HELPLINES NATIVE MODAL */}
             {showEmergencyModal && (
