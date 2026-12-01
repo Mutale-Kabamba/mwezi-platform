@@ -87,6 +87,7 @@ class RegisteredUserController extends Controller
             'hpcz_registration_number' => 'nullable|string|max:50',
             'review_locales' => 'nullable|array',
             'donor_default_anonymous' => 'nullable|boolean',
+            'children_count' => 'nullable|integer|min:0|max:20',
         ]);
 
         $requestedRole = $request->role ?? 'primary_user';
@@ -137,6 +138,7 @@ class RegisteredUserController extends Controller
             'role' => $role,
             'gender' => $request->gender ?: ($role === 'primary_user' ? 'female' : null),
             'has_personal_cycle' => $request->has('has_personal_cycle') ? $request->boolean('has_personal_cycle') : ($role === 'primary_user' ? true : null),
+            'children_count' => $isParentGuardian ? (int) ($request->children_count ?? 1) : null,
             'preferred_language' => $request->preferred_language ?? 'en',
             'province' => $request->province ?: null,
             'district' => $request->district ?: null,

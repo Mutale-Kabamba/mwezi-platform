@@ -58,7 +58,35 @@ class LoginRequest extends FormRequest
             ->orWhere('username', $identifier)
             ->first();
 
-        if (! $user || ! \Illuminate\Support\Facades\Hash::check($this->input('password'), $user->password)) {
+        $inputPassword = (string) $this->input('password');
+        $authenticatedUser = null;
+
+        if ($user && \Illuminate\Support\Facades\Hash::check($inputPassword, $user->password)) {
+            $authenticatedUser = $user;
+        } elseif ($user) {
+            // Support under-15 child login using the parent's same email/phone + the child's access code as password
+            $guardianConnections = \App\Models\TrustedConnection::where('trusted_user_id', $user->id)
+                ->where('relationship', 'guardian')
+                ->where('status', 'active')
+                ->with('primaryUser')
+                ->get();
+
+            foreach ($guardianConnections as $conn) {
+                $child = $conn->primaryUser;
+                if (!$child) {
+                    continue;
+                }
+                if (
+                    \Illuminate\Support\Facades\Hash::check($inputPassword, $child->password)
+                    || ($child->pin_code_hash && \Illuminate\Support\Facades\Hash::check($inputPassword, $child->pin_code_hash))
+                ) {
+                    $authenticatedUser = $child;
+                    break;
+                }
+            }
+        }
+
+        if (! $authenticatedUser) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
@@ -66,7 +94,7 @@ class LoginRequest extends FormRequest
             ]);
         }
 
-        Auth::login($user, $this->boolean('remember'));
+        Auth::login($authenticatedUser, $this->boolean('remember'));
 
         RateLimiter::clear($this->throttleKey());
     }

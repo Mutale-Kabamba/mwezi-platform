@@ -83,6 +83,7 @@ export default function Register({ initialInviteCode = '' }) {
         hpcz_registration_number: '',
         review_locales: ['en'],
         donor_default_anonymous: false,
+        children_count: 1,
         child_tier_group: 'tier_1',
         child_name: '',
         child_age: 12,
@@ -727,132 +728,32 @@ export default function Register({ initialInviteCode = '' }) {
                                                     </div>
                                                 </div>
 
-                                                <div className="bg-rose-50/50 border border-rose-100 rounded-xl p-3 space-y-2.5">
-                                                    <span className="block text-[11px] font-bold text-slate-800">
-                                                        Select Child Age Group(s) You Manage
-                                                    </span>
-                                                    <div className="grid grid-cols-3 gap-1.5">
-                                                        {[
-                                                            { id: 'tier_1', label: 'Ages 10–13' },
-                                                            { id: 'tier_2', label: 'Ages 14–19' },
-                                                            { id: 'both', label: 'Both' },
-                                                        ].map((opt) => (
-                                                            <button
-                                                                key={opt.id}
-                                                                type="button"
-                                                                onClick={() => setData('child_tier_group', opt.id)}
-                                                                className={`py-1.5 px-2 rounded-lg text-[11px] font-bold border transition ${data.child_tier_group === opt.id
-                                                                    ? 'bg-[#C81E3D] text-white border-[#C81E3D]'
-                                                                    : 'bg-white text-slate-600 border-slate-200'
+                                                <div className="bg-purple-50/60 border border-purple-100 rounded-xl p-3 space-y-2">
+                                                    <label className="block text-[11px] font-bold text-[#3C334B]">
+                                                        How many children do you have?
+                                                    </label>
+                                                    <div className="grid grid-cols-5 gap-1.5">
+                                                        {[1, 2, 3, 4, 5].map((num) => {
+                                                            const active = Number(data.children_count) === num;
+                                                            return (
+                                                                <button
+                                                                    key={num}
+                                                                    type="button"
+                                                                    onClick={() => setData('children_count', num)}
+                                                                    className={`py-2 rounded-xl text-xs font-bold border transition ${
+                                                                        active
+                                                                            ? 'bg-[#7C3AED] text-white border-[#7C3AED]'
+                                                                            : 'bg-white text-[#4A4158] border-slate-200'
                                                                     }`}
-                                                            >
-                                                                {opt.label}
-                                                            </button>
-                                                        ))}
+                                                                >
+                                                                    {num === 5 ? '5+' : num}
+                                                                </button>
+                                                            );
+                                                        })}
                                                     </div>
-
-                                                    {(data.child_tier_group === 'tier_1' || data.child_tier_group === 'both') && (
-                                                        <div className="space-y-2 pt-1 border-t border-rose-100">
-                                                            <span className="block text-[10px] font-bold uppercase tracking-wider text-[#C81E3D]">
-                                                                Ages 10–13 Sub-Account (Parent-Managed)
-                                                            </span>
-                                                            <div className="grid grid-cols-3 gap-2">
-                                                                <input
-                                                                    type="text"
-                                                                    value={data.child_name}
-                                                                    onChange={(e) => setData('child_name', e.target.value)}
-                                                                    placeholder="Child First Name"
-                                                                    required
-                                                                    className="col-span-2 px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:border-[#C81E3D]"
-                                                                />
-                                                                <input
-                                                                    type="number"
-                                                                    min={10}
-                                                                    max={13}
-                                                                    value={data.child_age}
-                                                                    onChange={(e) => setData('child_age', Number(e.target.value))}
-                                                                    placeholder="Age"
-                                                                    className="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:border-[#C81E3D]"
-                                                                />
-                                                            </div>
-                                                            <div className="grid grid-cols-2 gap-2">
-                                                                <input
-                                                                    type="text"
-                                                                    value={data.child_username}
-                                                                    onChange={(e) => setData('child_username', e.target.value)}
-                                                                    placeholder="Child Username"
-                                                                    required
-                                                                    className="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:border-[#C81E3D]"
-                                                                />
-                                                                <input
-                                                                    type="password"
-                                                                    inputMode="numeric"
-                                                                    maxLength={4}
-                                                                    value={data.child_pin_code}
-                                                                    onChange={(e) => setData('child_pin_code', e.target.value.replace(/\D/g, '').slice(0, 4))}
-                                                                    placeholder="4-Digit Child PIN"
-                                                                    required
-                                                                    className="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:border-[#C81E3D]"
-                                                                />
-                                                            </div>
-                                                            {(errors.child_name || errors.child_username || errors.child_pin_code) && (
-                                                                <p className="text-[11px] text-[#C81E3D] font-medium">
-                                                                    {errors.child_name || errors.child_username || errors.child_pin_code}
-                                                                </p>
-                                                            )}
-                                                            <select
-                                                                value={data.luna_ai_level}
-                                                                onChange={(e) => setData('luna_ai_level', e.target.value)}
-                                                                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:border-[#C81E3D]"
-                                                            >
-                                                                <option value="guided">Luna AI: Guided (Age-Appropriate)</option>
-                                                                <option value="restricted">Luna AI: Restricted (Basic FAQ)</option>
-                                                                <option value="full">Luna AI: Full Access</option>
-                                                            </select>
-                                                            <div className="flex items-center justify-between text-[11px] text-slate-700">
-                                                                <label className="flex items-center space-x-1.5 cursor-pointer">
-                                                                    <input
-                                                                        type="checkbox"
-                                                                        checked={data.emergency_alerts}
-                                                                        onChange={(e) => setData('emergency_alerts', e.target.checked)}
-                                                                        className="rounded text-[#C81E3D]"
-                                                                    />
-                                                                    <span>Emergency Alerts</span>
-                                                                </label>
-                                                                <label className="flex items-center space-x-1.5 cursor-pointer">
-                                                                    <input
-                                                                        type="checkbox"
-                                                                        checked={data.tip_sharing}
-                                                                        onChange={(e) => setData('tip_sharing', e.target.checked)}
-                                                                        className="rounded text-[#C81E3D]"
-                                                                    />
-                                                                    <span>Tip Sharing</span>
-                                                                </label>
-                                                            </div>
-                                                        </div>
-                                                    )}
-
-                                                    {(data.child_tier_group === 'tier_2' || data.child_tier_group === 'both') && (
-                                                        <div className="space-y-2 pt-1 border-t border-rose-100">
-                                                            <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-700">
-                                                                Ages 14–19 Consent & Join Invite
-                                                            </span>
-                                                            <input
-                                                                type="text"
-                                                                value={data.teen_name}
-                                                                onChange={(e) => setData('teen_name', e.target.value)}
-                                                                placeholder="Teen First Name (optional now)"
-                                                                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:border-[#C81E3D]"
-                                                            />
-                                                            <input
-                                                                type="text"
-                                                                value={data.teen_contact_channel}
-                                                                onChange={(e) => setData('teen_contact_channel', e.target.value)}
-                                                                placeholder="Teen Phone or Email (for invite)"
-                                                                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:border-[#C81E3D]"
-                                                            />
-                                                        </div>
-                                                    )}
+                                                    <p className="text-[10.5px] text-[#6E637C] leading-snug">
+                                                        After signing up, you can create under-15 child accounts (with their own access code) or link older children using their share code.
+                                                    </p>
                                                 </div>
                                             </div>
                                         )}

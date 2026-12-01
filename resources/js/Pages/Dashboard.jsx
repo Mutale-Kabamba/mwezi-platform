@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import MobileAppLayout from '@/Layouts/MobileAppLayout';
 import DailyCheckInModal from '@/Components/DailyCheckInModal';
@@ -60,6 +60,36 @@ export default function Dashboard({
     const [quickLogStatus, setQuickLogStatus] = useState('');
     const [isSubmittingQuickLog, setIsSubmittingQuickLog] = useState(false);
     const [showCheckInModal, setShowCheckInModal] = useState(false);
+    const [activeTrackerIdx, setActiveTrackerIdx] = useState(0);
+    const trackerSliderRef = useRef(null);
+
+    const childrenOnCycles = (companionCareSummaries || []).filter((c) => c.has_started_period);
+    const trackerSlides = [
+        ...(canUsePersonalTracker ? [{ type: 'self', id: 'self', label: 'My Cycle' }] : []),
+        ...childrenOnCycles.map((c) => ({
+            type: 'child',
+            id: `child-${c.connection_id}`,
+            label: (c.primary_name || 'Child').split(' ')[0],
+            data: c,
+        })),
+    ];
+
+    const scrollToTracker = (idx) => {
+        setActiveTrackerIdx(idx);
+        const el = trackerSliderRef.current;
+        if (el) {
+            el.scrollTo({ left: idx * el.clientWidth, behavior: 'smooth' });
+        }
+    };
+
+    const handleTrackerScroll = () => {
+        const el = trackerSliderRef.current;
+        if (!el || el.clientWidth === 0) return;
+        const idx = Math.round(el.scrollLeft / el.clientWidth);
+        if (idx !== activeTrackerIdx) {
+            setActiveTrackerIdx(idx);
+        }
+    };
 
     const handleQuickLog = (newFlow, newSymptoms) => {
         setIsSubmittingQuickLog(true);
@@ -282,101 +312,225 @@ export default function Dashboard({
                     </div>
                 )}
 
-                {/* PERSONAL CYCLE RING & INLINE 1-TAP FLOW CHECK-IN */}
-                {canUsePersonalTracker && (
-                    <div className="bg-white/85 backdrop-blur-xl rounded-[26px] p-5 shadow-[0_8px_28px_-12px_rgba(45,38,56,0.10)] border border-white space-y-4">
-                        <div className="flex items-center space-x-4">
-                            {/* Minimal Cycle Ring */}
-                            <Link href="/cycle" className="relative w-20 h-20 flex items-center justify-center shrink-0">
-                                <svg className="w-20 h-20 -rotate-90" viewBox="0 0 80 80">
-                                    <circle
-                                        cx="40"
-                                        cy="40"
-                                        r={ringRadius}
-                                        fill="none"
-                                        stroke="#F3E8FF"
-                                        strokeWidth="6"
-                                    />
-                                    <circle
-                                        cx="40"
-                                        cy="40"
-                                        r={ringRadius}
-                                        fill="none"
-                                        stroke="#7C3AED"
-                                        strokeWidth="6"
-                                        strokeLinecap="round"
-                                        strokeDasharray={ringCircumference}
-                                        strokeDashoffset={ringOffset}
-                                    />
-                                </svg>
-                                <div className="absolute text-center">
-                                    <span className="text-xl font-bold text-[#2D2638] leading-none block">
-                                        {daysLeft}
-                                    </span>
-                                    <span className="text-[9.5px] font-medium text-[#8A7F99] block mt-0.5">
-                                        {daysLeft === 1 ? 'day' : 'days'}
-                                    </span>
-                                </div>
-                            </Link>
-
-                            {/* Right Info & Pill CTA */}
-                            <div className="flex-1 min-w-0 space-y-1.5">
-                                <p className="text-[11px] font-medium text-[#8A7F99]">
-                                    Next period · {cycleInfo.next_period_date || 'Upcoming'}
-                                </p>
-                                <p className="text-xs text-[#3C334B] leading-snug line-clamp-2">
-                                    {cycleInfo.phase_description}
-                                </p>
-                                <div className="pt-0.5">
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowCheckInModal(true)}
-                                        className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[11px] font-semibold shadow-2xs active:scale-95 transition"
-                                    >
-                                        <Plus className="w-3 h-3" />
-                                        <span>{cycleInfo.has_logged_today ? 'Update Log' : 'Log Today'}</span>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Inline 1-Tap Flow Strip */}
-                        <div className="pt-3 border-t border-slate-100/90 space-y-2">
-                            <div className="flex items-center justify-between text-[10.5px]">
-                                <span className="font-medium text-[#8A7F99]">Quick flow check-in</span>
-                                {quickLogStatus ? (
-                                    <span className="font-semibold text-emerald-600">✓ {quickLogStatus}</span>
-                                ) : (
-                                    <span className="text-[#B0A6BE]">1-tap save</span>
-                                )}
-                            </div>
-                            <div className="grid grid-cols-5 gap-1.5">
-                                {[
-                                    { id: 'none', label: 'None' },
-                                    { id: 'spotting', label: 'Spot' },
-                                    { id: 'light', label: 'Light' },
-                                    { id: 'medium', label: 'Med' },
-                                    { id: 'heavy', label: 'Heavy' },
-                                ].map((flow) => {
-                                    const selected = activeFlow === flow.id;
-                                    return (
+                {/* SLIDING TRACKERS CAROUSEL (Own Cycle + All Children On Cycles) */}
+                {trackerSlides.length > 0 && (
+                    <div className="space-y-2.5">
+                        {trackerSlides.length > 1 && (
+                            <div className="flex items-center justify-between gap-2 px-0.5">
+                                <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar">
+                                    {trackerSlides.map((slide, idx) => (
                                         <button
-                                            key={flow.id}
+                                            key={slide.id}
                                             type="button"
-                                            disabled={isSubmittingQuickLog}
-                                            onClick={() => handleQuickLog(flow.id, activeSymptoms)}
-                                            className={`py-1.5 rounded-full text-[10.5px] font-medium transition active:scale-95 ${
-                                                selected
-                                                    ? 'bg-[#2D2638] text-white font-semibold'
-                                                    : 'bg-slate-100/80 hover:bg-slate-200/70 text-[#6E637C]'
+                                            onClick={() => scrollToTracker(idx)}
+                                            className={`px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap transition shrink-0 ${
+                                                activeTrackerIdx === idx
+                                                    ? 'bg-[#7C3AED] text-white'
+                                                    : 'bg-white/80 text-[#5E546B] border border-white'
                                             }`}
                                         >
-                                            {flow.label}
+                                            {slide.label}
                                         </button>
-                                    );
-                                })}
+                                    ))}
+                                </div>
+                                <span className="text-[10px] font-semibold text-[#8A7F99] shrink-0">
+                                    Swipe ↔
+                                </span>
                             </div>
+                        )}
+
+                        <div
+                            ref={trackerSliderRef}
+                            onScroll={handleTrackerScroll}
+                            className="flex overflow-x-auto snap-x snap-mandatory hide-scrollbar gap-3"
+                        >
+                            {trackerSlides.map((slide) => {
+                                if (slide.type === 'self') {
+                                    return (
+                                        <div
+                                            key={slide.id}
+                                            className="w-full shrink-0 snap-center bg-white/85 backdrop-blur-xl rounded-[26px] p-5 shadow-[0_8px_28px_-12px_rgba(45,38,56,0.10)] border border-white space-y-4"
+                                        >
+                                            <div className="flex items-center space-x-4">
+                                                {/* Minimal Cycle Ring */}
+                                                <Link href="/cycle" className="relative w-20 h-20 flex items-center justify-center shrink-0">
+                                                    <svg className="w-20 h-20 -rotate-90" viewBox="0 0 80 80">
+                                                        <circle
+                                                            cx="40"
+                                                            cy="40"
+                                                            r={ringRadius}
+                                                            fill="none"
+                                                            stroke="#F3E8FF"
+                                                            strokeWidth="6"
+                                                        />
+                                                        <circle
+                                                            cx="40"
+                                                            cy="40"
+                                                            r={ringRadius}
+                                                            fill="none"
+                                                            stroke="#7C3AED"
+                                                            strokeWidth="6"
+                                                            strokeLinecap="round"
+                                                            strokeDasharray={ringCircumference}
+                                                            strokeDashoffset={ringOffset}
+                                                        />
+                                                    </svg>
+                                                    <div className="absolute text-center">
+                                                        <span className="text-xl font-bold text-[#2D2638] leading-none block">
+                                                            {daysLeft}
+                                                        </span>
+                                                        <span className="text-[9.5px] font-medium text-[#8A7F99] block mt-0.5">
+                                                            {daysLeft === 1 ? 'day' : 'days'}
+                                                        </span>
+                                                    </div>
+                                                </Link>
+
+                                                {/* Right Info & Pill CTA */}
+                                                <div className="flex-1 min-w-0 space-y-1.5">
+                                                    <p className="text-[11px] font-medium text-[#8A7F99]">
+                                                        Next period · {cycleInfo.next_period_date || 'Upcoming'}
+                                                    </p>
+                                                    <p className="text-xs text-[#3C334B] leading-snug line-clamp-2">
+                                                        {cycleInfo.phase_description}
+                                                    </p>
+                                                    <div className="pt-0.5">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setShowCheckInModal(true)}
+                                                            className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[11px] font-semibold shadow-2xs active:scale-95 transition"
+                                                        >
+                                                            <Plus className="w-3 h-3" />
+                                                            <span>{cycleInfo.has_logged_today ? 'Update Log' : 'Log Today'}</span>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {/* Inline 1-Tap Flow Strip */}
+                                            <div className="pt-3 border-t border-slate-100/90 space-y-2">
+                                                <div className="flex items-center justify-between text-[10.5px]">
+                                                    <span className="font-medium text-[#8A7F99]">Quick flow check-in</span>
+                                                    {quickLogStatus ? (
+                                                        <span className="font-semibold text-emerald-600">✓ {quickLogStatus}</span>
+                                                    ) : (
+                                                        <span className="text-[#B0A6BE]">1-tap save</span>
+                                                    )}
+                                                </div>
+                                                <div className="grid grid-cols-5 gap-1.5">
+                                                    {[
+                                                        { id: 'none', label: 'None' },
+                                                        { id: 'spotting', label: 'Spot' },
+                                                        { id: 'light', label: 'Light' },
+                                                        { id: 'medium', label: 'Med' },
+                                                        { id: 'heavy', label: 'Heavy' },
+                                                    ].map((flow) => {
+                                                        const selected = activeFlow === flow.id;
+                                                        return (
+                                                            <button
+                                                                key={flow.id}
+                                                                type="button"
+                                                                disabled={isSubmittingQuickLog}
+                                                                onClick={() => handleQuickLog(flow.id, activeSymptoms)}
+                                                                className={`py-1.5 rounded-full text-[10.5px] font-medium transition active:scale-95 ${
+                                                                    selected
+                                                                        ? 'bg-[#2D2638] text-white font-semibold'
+                                                                        : 'bg-slate-100/80 hover:bg-slate-200/70 text-[#6E637C]'
+                                                                }`}
+                                                            >
+                                                                {flow.label}
+                                                            </button>
+                                                        );
+                                                    })}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    );
+                                }
+
+                                // Child On Cycles Tracker Slide
+                                const child = slide.data;
+                                const childCycleLen = child.average_cycle_length || 28;
+                                const childDaysLeft = child.days_until_next ?? 14;
+                                const childProgress = Math.max(0.08, Math.min(1, 1 - childDaysLeft / childCycleLen));
+                                const childOffset = ringCircumference * (1 - childProgress);
+
+                                return (
+                                    <div
+                                        key={slide.id}
+                                        className="w-full shrink-0 snap-center bg-white/85 backdrop-blur-xl rounded-[26px] p-5 shadow-[0_8px_28px_-12px_rgba(45,38,56,0.10)] border border-white space-y-4"
+                                    >
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="text-[11px] font-bold uppercase tracking-wider text-[#7C3AED] truncate">
+                                                {child.primary_name}&apos;s Cycle
+                                            </span>
+                                            <span className="px-2.5 py-0.5 rounded-full bg-purple-50 text-[#7C3AED] text-[10px] font-bold shrink-0">
+                                                {child.phase || 'Active'}
+                                            </span>
+                                        </div>
+
+                                        <div className="flex items-center space-x-4">
+                                            <div className="relative w-20 h-20 flex items-center justify-center shrink-0">
+                                                <svg className="w-20 h-20 -rotate-90" viewBox="0 0 80 80">
+                                                    <circle cx="40" cy="40" r={ringRadius} fill="none" stroke="#FCE7F3" strokeWidth="6" />
+                                                    <circle
+                                                        cx="40"
+                                                        cy="40"
+                                                        r={ringRadius}
+                                                        fill="none"
+                                                        stroke="#EC4899"
+                                                        strokeWidth="6"
+                                                        strokeLinecap="round"
+                                                        strokeDasharray={ringCircumference}
+                                                        strokeDashoffset={childOffset}
+                                                    />
+                                                </svg>
+                                                <div className="absolute text-center">
+                                                    <span className="text-xl font-bold text-[#2D2638] leading-none block">
+                                                        {childDaysLeft}
+                                                    </span>
+                                                    <span className="text-[9.5px] font-medium text-[#8A7F99] block mt-0.5">
+                                                        {childDaysLeft === 1 ? 'day' : 'days'}
+                                                    </span>
+                                                </div>
+                                            </div>
+
+                                            <div className="flex-1 min-w-0 space-y-1.5">
+                                                <p className="text-[11px] font-medium text-[#8A7F99]">
+                                                    Expected · {child.predicted_start_date}
+                                                </p>
+                                                <p className="text-xs text-[#3C334B] leading-snug line-clamp-2">
+                                                    {child.phase_description}
+                                                </p>
+                                                <div className="pt-0.5">
+                                                    <Link
+                                                        href="/trusted-circle/companion"
+                                                        className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-full bg-purple-50 text-[#7C3AED] text-[11px] font-bold"
+                                                    >
+                                                        <span>Manage Children</span>
+                                                    </Link>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                );
+                            })}
                         </div>
+
+                        {trackerSlides.length > 1 && (
+                            <div className="flex items-center justify-center gap-1.5">
+                                {trackerSlides.map((s, idx) => (
+                                    <button
+                                        key={s.id}
+                                        type="button"
+                                        onClick={() => scrollToTracker(idx)}
+                                        aria-label={`View ${s.label}`}
+                                        className={`h-1.5 rounded-full transition-all ${
+                                            activeTrackerIdx === idx ? 'w-5 bg-[#7C3AED]' : 'w-1.5 bg-[#D5C9E6]'
+                                        }`}
+                                    />
+                                ))}
+                            </div>
+                        )}
                     </div>
                 )}
 

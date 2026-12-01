@@ -61,12 +61,44 @@ class TrustedCircleController extends Controller
     {
         $user = $request->user();
 
-        // Find active connection where this user is the trusted companion
-        $connection = TrustedConnection::where('trusted_user_id', $user->id)
+        // Find all active connections where this user is the trusted companion / parent
+        $activeConnections = TrustedConnection::where('trusted_user_id', $user->id)
             ->where('status', 'active')
-            ->with('primaryUser')
+            ->with(['primaryUser.cycleProfile'])
             ->latest()
-            ->first();
+            ->get();
+
+        $connection = $activeConnections->first();
+
+        $managedChildren = $activeConnections->map(function ($conn) {
+            $child = $conn->primaryUser;
+            $profile = $child?->cycleProfile;
+            $prediction = $child ? CyclePrediction::where('user_id', $child->id)->latest()->first() : null;
+            $hasStarted = (bool) ($profile?->has_started_period ?? false);
+            $daysUntil = 14;
+            $predictedDate = 'Upcoming';
+            if ($prediction) {
+                $predictedStart = Carbon::parse($prediction->predicted_start_date);
+                $daysUntil = max(0, (int) Carbon::now()->diffInDays($predictedStart, false));
+                $predictedDate = $predictedStart->format('M d, Y');
+            }
+            $perms = $conn->permissions ?? [];
+
+            return [
+                'connection_id' => $conn->id,
+                'child_id' => $child?->id,
+                'name' => $child?->name ?: ($conn->contact_name ?: 'Child'),
+                'username' => $child?->username,
+                'relationship' => $conn->relationship,
+                'child_age' => $perms['child_age'] ?? null,
+                'is_under_15' => (bool) ($perms['child_under_15'] ?? (($perms['tier'] ?? '') === 'tier_1_10_14' || ($perms['tier'] ?? '') === 'tier_1_10_13')),
+                'has_started_period' => $hasStarted,
+                'days_until_next' => $daysUntil,
+                'predicted_start_date' => $predictedDate,
+                'luna_ai_level' => $perms['luna_ai_level'] ?? 'guided',
+                'permissions' => $perms,
+            ];
+        })->values();
 
         $cycleSummary = null;
         if ($connection) {
@@ -81,7 +113,7 @@ class TrustedCircleController extends Controller
                     'days_until_next' => max(0, $diff),
                     'predicted_start_date' => $predictedStart->format('M d, Y'),
                     'permissions' => $connection->permissions ?? [],
-                    'primary_name' => $connection->contact_name ?: ($connection->primaryUser?->name ?? 'Your Loved One'),
+                    'primary_name' => $connection->primaryUser?->name ?: ($connection->contact_name ?: 'Your Loved One'),
                 ];
             }
         }
@@ -96,6 +128,9 @@ class TrustedCircleController extends Controller
         return Inertia::render('TrustedCircle/CompanionDashboard', [
             'connection' => $connection,
             'cycleSummary' => $cycleSummary,
+            'managedChildren' => $managedChildren,
+            'parentLoginIdentifier' => $user->phone ?: ($user->email ?: $user->username),
+            'expectedChildrenCount' => $user->children_count,
             'allyArticles' => $allyArticles,
             'isAlsoPrimaryUser' => $user->role === 'primary_user' || CycleProfile::where('user_id', $user->id)->exists(),
         ]);
@@ -507,29 +542,67 @@ class TrustedCircleController extends Controller
         }
 
         $validated = $request->validate([
-            'tier' => 'required|in:tier_1_10_14,tier_2_15_19',
+            'tier' => 'nullable|in:tier_1_10_14,tier_2_15_19',
             'child_name' => 'required|string|max:120',
-            'child_age' => 'nullable|integer|min:10|max:19',
+            'child_age' => 'nullable|integer|min:8|max:19',
+            'has_started_period' => 'nullable|boolean',
             'username' => 'nullable|string|max:50|unique:users,username',
-            'pin_code' => 'nullable|digits:4',
+            'pin_code' => 'nullable|string|min:4|max:12',
+            'child_code' => 'nullable|string|min:4|max:12',
             'contact_channel' => 'nullable|string|max:100',
             'luna_ai_level' => 'nullable|in:guided,restricted,full',
             'emergency_alerts' => 'nullable|boolean',
             'tip_sharing' => 'nullable|boolean',
         ]);
 
-        if ($validated['tier'] === 'tier_1_10_14') {
-            $request->validate([
-                'username' => 'required|string|max:50|unique:users,username',
-                'pin_code' => 'required|digits:4',
-            ]);
+        $tier = $validated['tier'] ?? (((int) ($validated['child_age'] ?? 12) < 15) ? 'tier_1_10_14' : 'tier_2_15_19');
+
+        if ($tier === 'tier_1_10_14') {
+            $accessCode = trim((string) ($validated['child_code'] ?? $validated['pin_code'] ?? ''));
+            if (strlen($accessCode) < 4) {
+                return back()->withErrors([
+                    'child_code' => 'Please enter a 4 to 12 character access code for your child.',
+                ]);
+            }
+
+            if (\Illuminate\Support\Facades\Hash::check($accessCode, $guardian->password)) {
+                return back()->withErrors([
+                    'child_code' => 'Please choose a different code from your own parent password.',
+                ]);
+            }
+
+            $existingSiblingConns = TrustedConnection::where('trusted_user_id', $guardian->id)
+                ->where('relationship', 'guardian')
+                ->where('status', 'active')
+                ->with('primaryUser')
+                ->get();
+
+            foreach ($existingSiblingConns as $sibConn) {
+                $sib = $sibConn->primaryUser;
+                if ($sib && (\Illuminate\Support\Facades\Hash::check($accessCode, $sib->password) || ($sib->pin_code_hash && \Illuminate\Support\Facades\Hash::check($accessCode, $sib->pin_code_hash)))) {
+                    return back()->withErrors([
+                        'child_code' => 'Another child under your account already uses this code. Please pick a unique code.',
+                    ]);
+                }
+            }
+
+            $username = trim((string) ($validated['username'] ?? ''));
+            if ($username === '') {
+                $baseSlug = \Illuminate\Support\Str::slug($validated['child_name'], '_');
+                $username = ($baseSlug ?: 'child') . '_' . strtolower(\Illuminate\Support\Str::random(4));
+            }
+
+            $hasStarted = (bool) ($validated['has_started_period'] ?? false);
+            $childAge = (int) ($validated['child_age'] ?? 12);
 
             $child = \App\Models\User::create([
                 'name' => $validated['child_name'],
-                'username' => $validated['username'],
-                'password' => \Illuminate\Support\Facades\Hash::make($validated['pin_code'] . '0000'),
-                'pin_code_hash' => \Illuminate\Support\Facades\Hash::make($validated['pin_code']),
+                'username' => $username,
+                'password' => \Illuminate\Support\Facades\Hash::make($accessCode),
+                'pin_code_hash' => \Illuminate\Support\Facades\Hash::make($accessCode),
                 'role' => 'primary_user',
+                'gender' => 'female',
+                'has_personal_cycle' => $hasStarted,
                 'preferred_language' => $guardian->preferred_language ?? 'en',
                 'province' => $guardian->province,
                 'district' => $guardian->district,
@@ -547,11 +620,20 @@ class TrustedCircleController extends Controller
 
             \App\Models\CycleProfile::create([
                 'user_id' => $child->id,
-                'age_band' => '10_13_early_teen',
-                'has_started_period' => false,
-                'average_cycle_length' => 32,
+                'age_band' => $childAge <= 13 ? '10_13_early_teen' : '14_17_secondary',
+                'has_started_period' => $hasStarted,
+                'average_cycle_length' => 30,
                 'average_period_length' => 5,
             ]);
+
+            if ($hasStarted) {
+                CyclePrediction::create([
+                    'user_id' => $child->id,
+                    'predicted_start_date' => Carbon::today()->addDays(14)->toDateString(),
+                    'predicted_end_date' => Carbon::today()->addDays(19)->toDateString(),
+                    'confidence_score' => 0.85,
+                ]);
+            }
 
             TrustedConnection::create([
                 'primary_user_id' => $child->id,
@@ -563,7 +645,8 @@ class TrustedCircleController extends Controller
                 'status' => 'active',
                 'permissions' => [
                     'tier' => 'tier_1_10_14',
-                    'child_age' => $validated['child_age'] ?? 12,
+                    'child_under_15' => true,
+                    'child_age' => $childAge,
                     'luna_ai_level' => $validated['luna_ai_level'] ?? 'guided',
                     'emergency_alerts' => (bool) ($validated['emergency_alerts'] ?? true),
                     'tip_sharing' => (bool) ($validated['tip_sharing'] ?? true),
@@ -573,7 +656,8 @@ class TrustedCircleController extends Controller
                 ],
             ]);
 
-            return back()->with('success', "Tier 1 sub-account created for {$child->name} (Username: {$child->username}).");
+            $loginHint = $guardian->phone ?: ($guardian->email ?: $guardian->username);
+            return back()->with('success', "Account created for {$child->name}! They can sign in using your login ({$loginHint}) with code {$accessCode} as their password.");
         }
 
         // Tier 2 (Ages 15-19): Guardian consent + privacy-preserving join invite
