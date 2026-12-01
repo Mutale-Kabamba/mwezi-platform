@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import MobileAppLayout from '@/Layouts/MobileAppLayout';
+import DailyCheckInModal from '@/Components/DailyCheckInModal';
 import {
     Calendar,
     Sparkles,
@@ -58,6 +59,7 @@ export default function Dashboard({
     const [activeSymptoms, setActiveSymptoms] = useState(todayLog?.symptoms || []);
     const [quickLogStatus, setQuickLogStatus] = useState('');
     const [isSubmittingQuickLog, setIsSubmittingQuickLog] = useState(false);
+    const [showCheckInModal, setShowCheckInModal] = useState(false);
 
     const handleQuickLog = (newFlow, newSymptoms) => {
         setIsSubmittingQuickLog(true);
@@ -326,13 +328,14 @@ export default function Dashboard({
                                     {cycleInfo.phase_description}
                                 </p>
                                 <div className="pt-0.5">
-                                    <Link
-                                        href="/cycle"
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowCheckInModal(true)}
                                         className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[11px] font-semibold shadow-2xs active:scale-95 transition"
                                     >
                                         <Plus className="w-3 h-3" />
                                         <span>{cycleInfo.has_logged_today ? 'Update Log' : 'Log Today'}</span>
-                                    </Link>
+                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -614,6 +617,22 @@ export default function Dashboard({
                     )}
                 </div>
             </div>
+
+            <DailyCheckInModal
+                open={showCheckInModal}
+                onClose={() => setShowCheckInModal(false)}
+                loggedDate={todayStr}
+                initialFlow={activeFlow || cycleInfo?.today_flow || 'none'}
+                initialSymptoms={todayLog?.symptoms || cycleInfo?.today_symptoms || activeSymptoms}
+                initialMoods={todayLog?.moods || cycleInfo?.today_moods || []}
+                initialNotes={todayLog?.private_notes || cycleInfo?.today_notes || ''}
+                onSaved={(payload) => {
+                    setActiveFlow(payload.flow_intensity);
+                    setActiveSymptoms(payload.symptoms || []);
+                    setQuickLogStatus('Saved');
+                    setTimeout(() => setQuickLogStatus(''), 2500);
+                }}
+            />
         </MobileAppLayout>
     );
 }

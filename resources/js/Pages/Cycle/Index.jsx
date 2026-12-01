@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Head, useForm, router, usePage } from '@inertiajs/react';
 import MobileAppLayout from '@/Layouts/MobileAppLayout';
+import DailyCheckInModal from '@/Components/DailyCheckInModal';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { getQueuedCycleLogs, queueCycleLog, syncQueuedCycleLogs } from '@/utils/offlineCycleSync';
 import {
@@ -1143,162 +1144,16 @@ export default function CycleIndex({
                 </div>
             </div>
 
-            {/* DAILY LOGGER NATIVE BOTTOM SHEET */}
-            {showLoggerModal && (
-                <div className="absolute inset-0 z-50 flex items-end justify-center bg-slate-900/60 backdrop-blur-xs p-0 animate-fadeIn rounded-b-[40px] overflow-hidden">
-                    <div
-                        className="absolute inset-0 bg-transparent"
-                        onClick={() => setShowLoggerModal(false)}
-                    />
-                    <div className="relative bg-white w-full rounded-t-[32px] max-h-[88%] overflow-y-auto p-5 shadow-2xl space-y-4 border-t border-rose-100 hide-scrollbar z-10">
-
-                        {/* Sheet Handle & Header */}
-                        <div className="w-12 h-1.5 bg-slate-200 rounded-full mx-auto mb-1" />
-
-                        <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                            <div>
-                                <h3 className="font-bold text-base text-slate-900">{t('cycle_log_symptoms', 'Log Symptoms & Flow')}</h3>
-                                <p className="text-xs text-rose-600 font-semibold">{formatDisplayDate(data.logged_date)}</p>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setShowLoggerModal(false)}
-                                className="p-1 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition"
-                            >
-                                <X className="w-5 h-5" />
-                            </button>
-                        </div>
-
-                        <form onSubmit={handleSaveLog} className="space-y-4">
-                            {/* Flow Intensity Selection */}
-                            <div>
-                                <label className="block text-xs font-bold text-slate-800 mb-1.5">
-                                    {t('cycle_flow_intensity', 'Flow Intensity')}
-                                </label>
-                                <div className="grid grid-cols-5 gap-1 text-center">
-                                    {['none', 'spotting', 'light', 'medium', 'heavy'].map((flow) => (
-                                        <button
-                                            key={flow}
-                                            type="button"
-                                            onClick={() => setData('flow_intensity', flow)}
-                                            className={`py-2 px-1 rounded-2xl text-[10px] font-bold uppercase transition ${data.flow_intensity === flow
-                                                ? 'bg-[#BE123C] text-white shadow-xs'
-                                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                                                }`}
-                                        >
-                                            {t(`cycle_flow_${flow}`, flow)}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-
-                            {/* Pad Changes Stepper */}
-                            <div>
-                                <label className="block text-xs font-bold text-slate-800 mb-1">
-                                    {t('cycle_pads_changed', 'Pads or Liners Changed')}
-                                </label>
-                                <div className="flex items-center space-x-3 p-1.5 rounded-2xl bg-slate-50 border border-slate-200/60 max-w-xs">
-                                    <button
-                                        type="button"
-                                        onClick={() => setData('pad_changes_count', Math.max(0, data.pad_changes_count - 1))}
-                                        className="w-8 h-8 rounded-xl bg-white hover:bg-slate-100 font-bold text-sm text-slate-700 shadow-xs border border-slate-200 flex items-center justify-center"
-                                    >
-                                        -
-                                    </button>
-                                    <span className="font-extrabold text-sm text-slate-900 flex-1 text-center">
-                                        {data.pad_changes_count} {t('cycle_pads_count', 'pads')}
-                                    </span>
-                                    <button
-                                        type="button"
-                                        onClick={() => setData('pad_changes_count', data.pad_changes_count + 1)}
-                                        className="w-8 h-8 rounded-xl bg-white hover:bg-slate-100 font-bold text-sm text-slate-700 shadow-xs border border-slate-200 flex items-center justify-center"
-                                    >
-                                        +
-                                    </button>
-                                </div>
-                            </div>
-
-                            {/* Symptoms Chips */}
-                            <div>
-                                <label className="block text-xs font-bold text-slate-800 mb-1.5">
-                                    {t('cycle_symptoms_felt', 'Symptoms Felt')}
-                                </label>
-                                <div className="flex flex-wrap gap-1.5">
-                                    {availableSymptoms.map((sym) => {
-                                        const selected = data.symptoms.includes(sym);
-                                        const symKey = `symptom_${sym.toLowerCase().replace(/[\s\/]/g, '_')}`;
-                                        return (
-                                            <button
-                                                key={sym}
-                                                type="button"
-                                                onClick={() => toggleSymptom(sym)}
-                                                className={`px-3 py-1 rounded-full text-xs font-medium transition ${selected
-                                                    ? 'bg-rose-100 text-rose-800 border border-rose-300 font-bold'
-                                                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200 border border-transparent'
-                                                    }`}
-                                            >
-                                                {t(symKey, sym)}
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-
-                            {/* Mood Chips */}
-                            <div>
-                                <label className="block text-xs font-bold text-slate-800 mb-1.5">
-                                    {t('cycle_mood_energy', 'Mood & Energy')}
-                                </label>
-                                <div className="flex flex-wrap gap-1.5">
-                                    {availableMoods.map((mood) => {
-                                        const selected = data.moods.includes(mood);
-                                        const moodKey = `mood_${mood.toLowerCase()}`;
-                                        return (
-                                            <button
-                                                key={mood}
-                                                type="button"
-                                                onClick={() => toggleMood(mood)}
-                                                className={`px-3 py-1 rounded-full text-xs font-medium transition ${selected
-                                                    ? 'bg-purple-100 text-purple-800 border border-purple-300 font-bold'
-                                                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200 border border-transparent'
-                                                    }`}
-                                            >
-                                                {t(moodKey, mood)}
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-
-                            {/* Private Notes */}
-                            <div>
-                                <div className="flex items-center justify-between mb-1">
-                                    <label className="text-xs font-bold text-slate-800">{t('cycle_private_notes', 'Private Notes')}</label>
-                                    <span className="text-[10px] text-emerald-700 font-bold flex items-center space-x-1">
-                                        <Lock className="w-3 h-3 text-emerald-600" />
-                                        <span>{t('luna_encrypted', 'Encrypted')}</span>
-                                    </span>
-                                </div>
-                                <textarea
-                                    value={data.private_notes}
-                                    onChange={(e) => setData('private_notes', e.target.value)}
-                                    rows="2"
-                                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs focus:ring-2 focus:ring-rose-500 focus:bg-white transition"
-                                    placeholder={t('cycle_notes_placeholder', 'Add any private observations or medication notes...')}
-                                />
-                            </div>
-
-                            <button
-                                type="submit"
-                                disabled={processing}
-                                className="w-full py-3 bg-[#9B5DE5] hover:bg-[#8B4CD6] active:scale-95 text-white font-bold rounded-full text-xs shadow-md shadow-purple-300/40 transition disabled:opacity-50"
-                            >
-                                {processing ? t('loading', 'Saving...') : t('cycle_save_record', 'Save Record')}
-                            </button>
-                        </form>
-                    </div>
-                </div>
-            )}
+            {/* DAILY CHECK-IN MODAL (Minimal Check-in Flow) */}
+            <DailyCheckInModal
+                open={showLoggerModal}
+                onClose={() => setShowLoggerModal(false)}
+                loggedDate={data.logged_date || selectedDate}
+                initialFlow={data.flow_intensity || 'none'}
+                initialSymptoms={data.symptoms || []}
+                initialMoods={data.moods || []}
+                initialNotes={data.private_notes || ''}
+            />
 
             {/* EXPORT HEALTHCARE SUMMARY SHEET */}
             {showExportModal && (

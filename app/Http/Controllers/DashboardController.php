@@ -76,6 +76,9 @@ class DashboardController extends Controller
 
         $cycleInfo['has_logged_today'] = !is_null($todayLog);
         $cycleInfo['today_flow'] = $todayLog ? $todayLog->flow_intensity : null;
+        $cycleInfo['today_symptoms'] = $todayLog ? ($todayLog->symptoms ?? []) : [];
+        $cycleInfo['today_moods'] = $todayLog ? ($todayLog->moods ?? []) : [];
+        $cycleInfo['today_notes'] = $todayLog ? ($todayLog->private_notes ?? '') : '';
         $cycleInfo['is_first_year_menarche'] = (bool) ($profile?->is_first_year_menarche ?? false);
         $cycleInfo['average_cycle_length'] = $profile?->average_cycle_length ?? 28;
 
