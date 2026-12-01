@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 use App\Models\CommunityTopic;
@@ -55,6 +56,7 @@ class CommunityController extends Controller
             'body' => 'required|string|max:2000',
             'is_anonymous' => 'nullable|boolean',
             'audience_scope' => 'nullable|in:girls_only,trusted_support_circle,open_community',
+            'media' => 'nullable|file|mimes:jpg,jpeg,png,webp,gif,mp4,webm,mov|max:25600',
         ]);
 
         $user = $request->user();
@@ -64,17 +66,31 @@ class CommunityController extends Controller
 
         CommunityTopic::findOrFail($validated['topic_id']);
 
-        $post = CommunityPost::create([
+        $mediaPath = null;
+        $mediaType = null;
+        $mediaUrl = null;
+        if ($request->hasFile('media')) {
+            $file = $request->file('media');
+            $mediaPath = $file->store('community-media', 'local');
+            $ext = strtolower($file->getClientOriginalExtension());
+            $mediaType = in_array($ext, ['mp4', 'webm', 'mov'], true) ? 'video' : 'image';
+            $mediaUrl = '/community/media/' . basename($mediaPath);
+        }
+
+        CommunityPost::create([
             'topic_id' => $validated['topic_id'],
             'user_id' => $user->id,
             'title' => $validated['title'],
             'body' => $validated['body'],
-            'is_anonymous' => $validated['is_anonymous'] ?? true,
+            'media_path' => $mediaPath,
+            'media_type' => $mediaType,
+            'media_url' => $mediaUrl,
+            'is_anonymous' => true,
             'audience_scope' => $validated['audience_scope'] ?? 'open_community',
             'moderation_status' => 'approved',
         ]);
 
-        return back()->with('success', 'Your post has been published to the community forum.');
+        return back()->with('success', 'Your anonymous post has been published to the community.');
     }
 
     public function storeComment(Request $request, CommunityPost $post)
@@ -93,13 +109,27 @@ class CommunityController extends Controller
             'post_id' => $post->id,
             'user_id' => $user->id,
             'body' => $validated['body'],
-            'is_anonymous' => $validated['is_anonymous'] ?? true,
+            'is_anonymous' => true,
             'moderation_status' => 'approved',
         ]);
 
         $post->increment('comments_count');
 
-        return back()->with('success', 'Reply posted.');
+        return back()->with('success', 'Anonymous reply posted.');
+    }
+
+    public function streamMedia(string $filename)
+    {
+        if (!preg_match('/^[A-Za-z0-9._-]+$/', $filename)) {
+            abort(404);
+        }
+
+        $relativePath = 'community-media/' . $filename;
+        if (!Storage::disk('local')->exists($relativePath)) {
+            abort(404, 'Media file not found.');
+        }
+
+        return response()->file(Storage::disk('local')->path($relativePath));
     }
 
     public function react(Request $request, CommunityPost $post)
@@ -160,6 +190,9 @@ class CommunityController extends Controller
             abort(403, 'Unauthorized.');
         }
 
+        if ($post->media_path && Storage::disk('local')->exists($post->media_path)) {
+            Storage::disk('local')->delete($post->media_path);
+        }
         $post->comments()->delete();
         $post->reactions()->delete();
         $post->delete();
