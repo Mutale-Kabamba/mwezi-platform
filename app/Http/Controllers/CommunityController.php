@@ -20,6 +20,8 @@ class CommunityController extends Controller
                 ->with('info', 'Community forums are disabled for Early Adolescent (10–13) accounts for child safeguarding.');
         }
 
+        CommunityTopic::ensureDefaults();
+
         $isRestrictedRole = $user && in_array($user->role, ['trusted_contact', 'donor_sponsor'], true);
 
         $selectedTopicSlug = $request->query('topic');
