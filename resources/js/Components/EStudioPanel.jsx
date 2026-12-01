@@ -12,7 +12,17 @@ import {
     Download,
     Layers,
     FileSpreadsheet,
+    Video,
+    Link2,
 } from 'lucide-react';
+
+function extractYouTubeId(url) {
+    if (!url) return null;
+    const match = String(url).match(
+        /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/
+    );
+    return match ? match[1] : null;
+}
 
 const EMPTY_QUESTION = () => ({
     question: '',
@@ -34,6 +44,7 @@ export default function EStudioPanel({
 }) {
     const [studioMode, setStudioMode] = useState('smart');
     const [builderType, setBuilderType] = useState('course');
+    const [videoSource, setVideoSource] = useState('youtube');
 
     // 1. Smart Upload Form (.xlsx, .csv, .json)
     const smartForm = useForm({
@@ -54,6 +65,7 @@ export default function EStudioPanel({
         summary: '',
         body_content: '',
         video_url: '',
+        video_file: null,
         read_time_minutes: 5,
         is_featured: false,
         attachments: [],
@@ -91,11 +103,20 @@ export default function EStudioPanel({
 
     const handleCourseSubmit = (e) => {
         e.preventDefault();
-        const hasFiles = Array.isArray(courseForm.data.attachments) && courseForm.data.attachments.length > 0;
+        const hasAttachments = Array.isArray(courseForm.data.attachments) && courseForm.data.attachments.length > 0;
+        const hasVideoFile = videoSource === 'upload' && Boolean(courseForm.data.video_file);
+        courseForm.transform((data) => ({
+            ...data,
+            video_url: videoSource === 'youtube' ? data.video_url : '',
+            video_file: videoSource === 'upload' ? data.video_file : null,
+        }));
         courseForm.post(route(createRoute), {
-            forceFormData: hasFiles,
+            forceFormData: hasAttachments || hasVideoFile,
             preserveScroll: true,
-            onSuccess: () => courseForm.reset('title', 'summary', 'body_content', 'video_url', 'attachments'),
+            onSuccess: () => {
+                courseForm.reset('title', 'summary', 'body_content', 'video_url', 'video_file', 'attachments');
+                setVideoSource('youtube');
+            },
         });
     };
 
@@ -459,34 +480,133 @@ export default function EStudioPanel({
 
                             <div>
                                 <label className="block text-xs font-bold text-[#4A4158] mb-1.5">
-                                    Lesson Content <span className="font-normal text-[#8A7F99]">(Markdown supported)</span>
+                                    Lesson Content{' '}
+                                    <span className="font-normal text-[#8A7F99]">
+                                        {courseForm.data.format === 'video' ? '(Optional notes / transcript)' : '(Markdown supported)'}
+                                    </span>
                                 </label>
                                 <textarea
-                                    required
-                                    rows={6}
+                                    required={courseForm.data.format !== 'video'}
+                                    rows={courseForm.data.format === 'video' ? 3 : 6}
                                     value={courseForm.data.body_content}
                                     onChange={(e) => courseForm.setData('body_content', e.target.value)}
-                                    placeholder="Write the full lesson content..."
+                                    placeholder={
+                                        courseForm.data.format === 'video'
+                                            ? 'Optional key takeaways or transcript for this video lesson...'
+                                            : 'Write the full lesson content...'
+                                    }
                                     className="w-full px-3.5 py-3 rounded-2xl border border-slate-200 text-[13px] bg-white focus:ring-2 focus:ring-purple-200 focus:border-[#7C3AED]"
                                 />
+                                {courseForm.errors.body_content && (
+                                    <p className="text-xs text-rose-600 font-semibold mt-1">{courseForm.errors.body_content}</p>
+                                )}
                             </div>
 
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                                <div className="sm:col-span-2 min-w-0">
-                                    <label className="block text-xs font-bold text-[#4A4158] mb-1.5">
-                                        Video URL <span className="font-normal text-[#8A7F99]">(Optional)</span>
+                            {/* VIDEO SECTION: Primary YouTube Link + Optional Direct Video Upload */}
+                            <div className="rounded-2xl bg-purple-50/45 border border-purple-100 p-3.5 space-y-3">
+                                <div className="flex items-center justify-between gap-2 flex-wrap">
+                                    <label className="text-xs font-bold text-[#2D2638] flex items-center gap-1.5">
+                                        <Video className="w-3.5 h-3.5 text-[#7C3AED]" />
+                                        <span>
+                                            Video Lesson Source{' '}
+                                            <span className="font-normal text-[#8A7F99]">
+                                                {courseForm.data.format === 'video' ? '(Required)' : '(Optional)'}
+                                            </span>
+                                        </span>
                                     </label>
-                                    <input
-                                        type="url"
-                                        value={courseForm.data.video_url}
-                                        onChange={(e) => courseForm.setData('video_url', e.target.value)}
-                                        placeholder="https://youtube.com/..."
-                                        className="w-full px-3.5 py-3 rounded-2xl border border-slate-200 text-[13px] bg-white focus:ring-2 focus:ring-purple-200 focus:border-[#7C3AED]"
-                                    />
+                                    <div className="inline-flex rounded-full bg-white p-0.5 border border-purple-100">
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setVideoSource('youtube');
+                                                courseForm.setData('video_file', null);
+                                            }}
+                                            className={`px-2.5 py-1 rounded-full text-[11px] font-bold flex items-center gap-1 transition ${
+                                                videoSource === 'youtube'
+                                                    ? 'bg-[#7C3AED] text-white shadow-2xs'
+                                                    : 'text-[#5E546B] hover:text-[#2D2638]'
+                                            }`}
+                                        >
+                                            <Link2 className="w-3 h-3" />
+                                            <span>YouTube Link</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setVideoSource('upload');
+                                                courseForm.setData('video_url', '');
+                                            }}
+                                            className={`px-2.5 py-1 rounded-full text-[11px] font-bold flex items-center gap-1 transition ${
+                                                videoSource === 'upload'
+                                                    ? 'bg-[#7C3AED] text-white shadow-2xs'
+                                                    : 'text-[#5E546B] hover:text-[#2D2638]'
+                                            }`}
+                                        >
+                                            <UploadCloud className="w-3 h-3" />
+                                            <span>Upload Video</span>
+                                        </button>
+                                    </div>
                                 </div>
+
+                                {videoSource === 'youtube' ? (
+                                    <div className="space-y-2">
+                                        <input
+                                            type="text"
+                                            required={courseForm.data.format === 'video'}
+                                            value={courseForm.data.video_url}
+                                            onChange={(e) => courseForm.setData('video_url', e.target.value)}
+                                            placeholder="https://www.youtube.com/watch?v=... or https://youtu.be/..."
+                                            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-[13px] bg-white focus:ring-2 focus:ring-purple-200 focus:border-[#7C3AED]"
+                                        />
+                                        <p className="text-[11px] text-[#7A6F8A]">
+                                            Recommended: Paste a YouTube link (watch, youtu.be, or Shorts) for fast, low-data streaming.
+                                        </p>
+                                        {extractYouTubeId(courseForm.data.video_url) && (
+                                            <div className="flex items-center gap-2.5 p-2 rounded-xl bg-white border border-purple-100">
+                                                <img
+                                                    src={`https://img.youtube.com/vi/${extractYouTubeId(courseForm.data.video_url)}/mqdefault.jpg`}
+                                                    alt="YouTube preview"
+                                                    className="w-20 h-12 rounded-lg object-cover bg-slate-900 shrink-0"
+                                                />
+                                                <div className="min-w-0">
+                                                    <span className="text-[11px] font-bold text-emerald-700 block">
+                                                        YouTube Video Detected
+                                                    </span>
+                                                    <span className="text-[10px] text-[#7A6F8A] truncate block">
+                                                        Ready to embed in Learn Hub
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        )}
+                                        {courseForm.errors.video_url && (
+                                            <p className="text-xs text-rose-600 font-semibold">{courseForm.errors.video_url}</p>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <div className="space-y-2">
+                                        <input
+                                            type="file"
+                                            required={courseForm.data.format === 'video'}
+                                            accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.m4v"
+                                            onChange={(e) => courseForm.setData('video_file', e.target.files?.[0] || null)}
+                                            className="w-full max-w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-[#7C3AED] file:text-white hover:file:bg-[#6D28D9]"
+                                        />
+                                        <p className="text-[11px] text-[#7A6F8A]">
+                                            {courseForm.data.video_file
+                                                ? `Selected: ${courseForm.data.video_file.name} (${(courseForm.data.video_file.size / (1024 * 1024)).toFixed(1)} MB)`
+                                                : 'MP4, WebM, or MOV · Up to 100 MB (YouTube links load faster on mobile data)'}
+                                        </p>
+                                        {courseForm.errors.video_file && (
+                                            <p className="text-xs text-rose-600 font-semibold">{courseForm.errors.video_file}</p>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div className="min-w-0">
                                     <label className="block text-xs font-bold text-[#4A4158] mb-1.5">
-                                        Read Time (Mins)
+                                        {courseForm.data.format === 'video' ? 'Duration (Mins)' : 'Read Time (Mins)'}
                                     </label>
                                     <input
                                         type="number"
@@ -497,19 +617,23 @@ export default function EStudioPanel({
                                         className="w-full px-3.5 py-3 rounded-2xl border border-slate-200 text-[13px] bg-white focus:ring-2 focus:ring-purple-200 focus:border-[#7C3AED]"
                                     />
                                 </div>
-                            </div>
-
-                            <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-2">
-                                <label className="block text-xs font-bold text-[#4A4158]">
-                                    Attach Downloadable Files <span className="font-normal text-[#8A7F99]">(Optional)</span>
-                                </label>
-                                <input
-                                    type="file"
-                                    multiple
-                                    accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.png,.jpg,.jpeg"
-                                    onChange={(e) => courseForm.setData('attachments', Array.from(e.target.files || []))}
-                                    className="w-full max-w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-purple-100 file:text-[#7C3AED]"
-                                />
+                                <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3 space-y-1.5">
+                                    <label className="block text-xs font-bold text-[#4A4158]">
+                                        Attach Files <span className="font-normal text-[#8A7F99]">(Optional)</span>
+                                    </label>
+                                    <input
+                                        type="file"
+                                        multiple
+                                        accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.txt,.png,.jpg,.jpeg"
+                                        onChange={(e) => courseForm.setData('attachments', Array.from(e.target.files || []))}
+                                        className="w-full max-w-full text-xs text-slate-600 file:mr-2 file:py-1 file:px-2.5 file:rounded-full file:border-0 file:text-[11px] file:font-bold file:bg-purple-100 file:text-[#7C3AED]"
+                                    />
+                                    {(courseForm.errors.attachments || courseForm.errors['attachments.0']) && (
+                                        <p className="text-xs text-rose-600 font-semibold">
+                                            {courseForm.errors.attachments || courseForm.errors['attachments.0']}
+                                        </p>
+                                    )}
+                                </div>
                             </div>
 
                             {canFeature && (

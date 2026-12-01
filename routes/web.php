@@ -71,6 +71,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/', [LearnController::class, 'index'])->name('index');
         Route::get('/myths-facts', [LearnController::class, 'mythsFacts'])->name('myths');
         Route::get('/article/{slug}', [LearnController::class, 'show'])->name('show');
+        Route::get('/video/{filename}', [LearnController::class, 'streamVideo'])->name('video.stream');
         Route::get('/attachments/{attachment}/download', [LearnController::class, 'downloadAttachment'])->name('attachments.download');
         Route::post('/progress', [LearnController::class, 'updateProgress'])->name('progress');
         Route::delete('/progress/{resource}', [LearnController::class, 'destroyProgress'])->name('progress.destroy');

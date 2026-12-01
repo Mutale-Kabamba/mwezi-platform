@@ -239,5 +239,22 @@ class LearnController extends Controller
 
         return Storage::disk('local')->download($attachment->file_path, $attachment->original_name);
     }
+
+    /**
+     * Stream an uploaded E-Studio lesson video file (supports HTTP Range seeking).
+     */
+    public function streamVideo(string $filename)
+    {
+        if (!preg_match('/^[A-Za-z0-9._-]+$/', $filename)) {
+            abort(404);
+        }
+
+        $relativePath = 'lesson-videos/' . $filename;
+        if (!Storage::disk('local')->exists($relativePath)) {
+            abort(404, 'Video file not found.');
+        }
+
+        return response()->file(Storage::disk('local')->path($relativePath));
+    }
 }
 
