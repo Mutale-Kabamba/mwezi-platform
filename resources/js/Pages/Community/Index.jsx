@@ -299,16 +299,48 @@ export default function CommunityIndex({
 
                         <form onSubmit={handleCreatePost} className="space-y-3">
                             <div>
-                                <label className="block text-xs font-semibold text-gray-700 mb-1">Channel / Topic</label>
-                                <select
-                                    value={postData.topic_id}
-                                    onChange={(e) => setPostData('topic_id', e.target.value)}
-                                    className="w-full p-2 bg-gray-50 border rounded-xl text-xs font-medium"
-                                >
-                                    {topics.map((t) => (
-                                        <option key={t.id} value={t.id}>{t.name}</option>
+                                <label className="block text-xs font-semibold text-gray-700 mb-1.5">Channel / Topic</label>
+                                <div className="flex flex-wrap gap-1.5 mb-2">
+                                    {topics.map((topicItem) => {
+                                        const active = String(postData.topic_id) === String(topicItem.id);
+                                        return (
+                                            <button
+                                                key={topicItem.id}
+                                                type="button"
+                                                onClick={() => setPostData('topic_id', topicItem.id)}
+                                                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${
+                                                    active
+                                                        ? 'bg-[#7C3AED] text-white border-[#7C3AED]'
+                                                        : 'bg-slate-50 text-[#4A4158] border-slate-200 hover:bg-purple-50'
+                                                }`}
+                                            >
+                                                {topicItem.name}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+
+                            <div>
+                                <label className="block text-xs font-semibold text-gray-700 mb-1">Suggested Starters</label>
+                                <div className="flex flex-wrap gap-1.5">
+                                    {[
+                                        'Best natural ways to ease cramps at school?',
+                                        'Tips for drying reusable pads in rainy season?',
+                                        'How do you track irregular cycles calmly?',
+                                        'How can parents talk openly about periods?',
+                                        'What belongs in a school emergency dignity kit?',
+                                    ].map((starter) => (
+                                        <button
+                                            key={starter}
+                                            type="button"
+                                            onClick={() => setPostData('title', starter)}
+                                            className="px-2.5 py-1 rounded-full bg-purple-50/80 hover:bg-purple-100 text-[#6D28D9] text-[10.5px] font-semibold text-left transition"
+                                        >
+                                            {starter}
+                                        </button>
                                     ))}
-                                </select>
+                                </div>
                             </div>
 
                             <div>
