@@ -54,19 +54,19 @@ export default function CommunityIndex({
     const [openMenuPostId, setOpenMenuPostId] = useState(null);
     const [copiedPostId, setCopiedPostId] = useState(null);
 
-    // Post creation form
+    // Post creation form (anonymous by default)
     const { data: postData, setData: setPostData, post: submitPost, processing: postProcessing, reset: resetPost } = useForm({
         topic_id: topics[0]?.id || '',
         title: '',
         body: '',
-        is_anonymous: false,
+        is_anonymous: true,
         audience_scope: 'open_community',
     });
 
-    // Comment submission form
+    // Comment submission form (anonymous by default)
     const { data: commentData, setData: setCommentData, post: submitComment, processing: commentProcessing, reset: resetComment } = useForm({
         body: '',
-        is_anonymous: false,
+        is_anonymous: true,
     });
 
     const filteredPosts = useMemo(() => {
