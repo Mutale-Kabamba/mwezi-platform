@@ -59,6 +59,7 @@ Route::middleware(['auth'])->group(function () {
     // 2. Track & Cycle Engine
     Route::prefix('cycle')->name('cycle.')->group(function () {
         Route::get('/', [CycleController::class, 'index'])->name('index');
+        Route::get('/check-in', [CycleController::class, 'checkIn'])->name('checkin');
         Route::post('/log', [CycleController::class, 'storeLog'])->name('log.store');
         Route::delete('/log/{cycleLog}', [CycleController::class, 'destroyLog'])->name('log.destroy');
         Route::post('/profile', [CycleController::class, 'updateProfile'])->name('profile.update');
