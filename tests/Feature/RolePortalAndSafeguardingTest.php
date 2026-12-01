@@ -64,17 +64,18 @@ class RolePortalAndSafeguardingTest extends TestCase
             'sort_order' => 1,
         ]);
 
-        // Primary user creates a post
+        // Primary user creates a post (always forced anonymous, even if is_anonymous=false is sent)
         $this->actingAs($primary)->post('/community/posts', [
             'topic_id' => $topic->id,
             'title' => 'Safe Community Question',
             'body' => 'Asking safely in the community',
-            'is_anonymous' => true,
+            'is_anonymous' => false,
         ])->assertRedirect();
 
         $post = CommunityPost::where('title', 'Safe Community Question')->firstOrFail();
+        $this->assertTrue($post->is_anonymous);
 
-        // Companion, donor, and partner can all view /community, comment, and react
+        // Companion, donor, and partner can all view /community, comment (always anonymous), and react
         foreach ([$companion, $donor, $partner] as $member) {
             $this->actingAs($member)->get('/community')
                 ->assertStatus(200)
@@ -91,6 +92,7 @@ class RolePortalAndSafeguardingTest extends TestCase
 
         $this->assertEquals(3, $post->fresh()->comments_count);
         $this->assertEquals(3, $post->fresh()->likes_count);
+        $this->assertTrue($post->comments()->firstOrFail()->is_anonymous);
 
         // Non-admin non-author cannot delete another user's post or comment
         $comment = $post->comments()->firstOrFail();

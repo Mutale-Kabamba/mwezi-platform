@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Head, Link, useForm, usePage, router } from '@inertiajs/react';
 import MobileAppLayout from '@/Layouts/MobileAppLayout';
 import { useTranslation } from '@/i18n/LanguageContext';
@@ -6,20 +6,83 @@ import {
     MessageSquare,
     Heart,
     Share2,
-    Shield,
     Send,
     X,
     Flag,
     EyeOff,
-    Stethoscope,
-    Building2,
     Trash2,
     Check,
     Search,
     MoreVertical,
     ChevronRight,
     ChevronDown,
+    Image as ImageIcon,
+    Film,
 } from 'lucide-react';
+
+const TOPIC_STARTERS = {
+    questions: [
+        'How do you manage cramps during the day?',
+        'Is it normal for my cycle length to change slightly?',
+        'What helps with heavy flow overnight?',
+    ],
+    tips: [
+        'Best pads for heavy flow at school or work?',
+        'Tips for drying reusable pads in rainy season?',
+        'What do you keep in an emergency period pouch?',
+    ],
+    stories: [
+        'How I felt during my first period and what helped',
+        'A small self-care routine that made my week easier',
+        'What I wish someone had told me about periods earlier',
+    ],
+    support: [
+        'Feeling overwhelmed today — could use some encouragement',
+        'You are not alone: share a kind word for someone today',
+        'How do you ask a trusted adult for period supplies?',
+    ],
+    'cramp-relief-comfort': [
+        'Best natural ways to ease cramps at school?',
+        'Warm compress vs gentle stretching — what works for you?',
+        'Foods or herbal teas that help soothe period pain?',
+    ],
+    'reusable-pads-care': [
+        'Tips for drying reusable pads during rainy season?',
+        'How do you wash reusable pads gently so they last longer?',
+        'How many reusable pads are comfortable for a full cycle?',
+    ],
+    'school-exam-confidence': [
+        'How do you stay focused during exams on your period?',
+        'What belongs in a discreet school emergency dignity kit?',
+        'Tips for avoiding leaks during long school days?',
+    ],
+    'myths-culture-stigma': [
+        'What period myth did you unlearn recently?',
+        'How can we talk about periods without shame?',
+        'Kind ways to correct period myths with friends or family?',
+    ],
+    'ask-a-clinician': [
+        'When should period pain be checked by a nurse or doctor?',
+        'How do you track irregular cycles calmly?',
+        'What are signs of iron deficiency during heavy periods?',
+    ],
+    'parent-family-support': [
+        'How can parents talk openly and warmly about periods?',
+        'How to prepare a first-period starter kit for a daughter?',
+        'Ways family members can be supportive during tough cycle days?',
+    ],
+    'mood-mental-wellness': [
+        'Gentle ways to handle PMS mood swings?',
+        'What helps you rest and recharge during your period?',
+        'Favorite calming habits when feeling anxious before a period?',
+    ],
+};
+
+const DEFAULT_STARTERS = [
+    'How do you manage cramps?',
+    'Best pads for heavy flow?',
+    'How do you stay prepared at school or work?',
+];
 
 function formatRelativeTime(isoDate) {
     if (!isoDate) return 'Just now';
@@ -44,7 +107,14 @@ export default function CommunityIndex({
     const { auth } = usePage().props;
     const currentUser = auth?.user;
     const isAdmin = currentUser?.role === 'admin';
-    const userInitial = (currentUser?.name || 'M').trim().charAt(0).toUpperCase();
+
+    const initialTopicId = useMemo(() => {
+        if (selectedTopicSlug) {
+            const found = topics.find((item) => item.slug === selectedTopicSlug);
+            if (found) return found.id;
+        }
+        return topics[0]?.id || '';
+    }, [topics, selectedTopicSlug]);
 
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [quickDraft, setQuickDraft] = useState('');
@@ -53,21 +123,45 @@ export default function CommunityIndex({
     const [expandedPostIds, setExpandedPostIds] = useState({});
     const [openMenuPostId, setOpenMenuPostId] = useState(null);
     const [copiedPostId, setCopiedPostId] = useState(null);
+    const [mediaPreview, setMediaPreview] = useState(null); // { url, type, name }
 
-    // Post creation form (anonymous by default)
-    const { data: postData, setData: setPostData, post: submitPost, processing: postProcessing, reset: resetPost } = useForm({
-        topic_id: topics[0]?.id || '',
+    // Post creation form (always anonymous)
+    const { data: postData, setData: setPostData, post: submitPost, processing: postProcessing, errors: postErrors, reset: resetPost } = useForm({
+        topic_id: initialTopicId,
         title: '',
         body: '',
         is_anonymous: true,
         audience_scope: 'open_community',
+        media: null,
     });
 
-    // Comment submission form (anonymous by default)
+    // Comment submission form (always anonymous)
     const { data: commentData, setData: setCommentData, post: submitComment, processing: commentProcessing, reset: resetComment } = useForm({
         body: '',
         is_anonymous: true,
     });
+
+    // Clean up object URL when preview changes or unmounts
+    useEffect(() => {
+        return () => {
+            if (mediaPreview?.url) {
+                URL.revokeObjectURL(mediaPreview.url);
+            }
+        };
+    }, [mediaPreview]);
+
+    const selectedComposerTopic = useMemo(
+        () => topics.find((item) => String(item.id) === String(postData.topic_id)) || topics[0] || null,
+        [topics, postData.topic_id]
+    );
+
+    const dynamicStarters = useMemo(() => {
+        const slug = selectedComposerTopic?.slug;
+        if (slug && TOPIC_STARTERS[slug]) {
+            return TOPIC_STARTERS[slug];
+        }
+        return DEFAULT_STARTERS;
+    }, [selectedComposerTopic]);
 
     const filteredPosts = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
@@ -76,17 +170,42 @@ export default function CommunityIndex({
             (post.title || '').toLowerCase().includes(q)
             || (post.body || '').toLowerCase().includes(q)
             || (post.topic?.name || '').toLowerCase().includes(q)
-            || (!post.is_anonymous && (post.user?.name || '').toLowerCase().includes(q))
         );
     }, [posts, searchQuery]);
+
+    const clearMedia = () => {
+        if (mediaPreview?.url) {
+            URL.revokeObjectURL(mediaPreview.url);
+        }
+        setMediaPreview(null);
+        setPostData('media', null);
+    };
+
+    const handleMediaChange = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) {
+            clearMedia();
+            return;
+        }
+        if (mediaPreview?.url) {
+            URL.revokeObjectURL(mediaPreview.url);
+        }
+        const isVideo = file.type.startsWith('video/');
+        setMediaPreview({
+            url: URL.createObjectURL(file),
+            type: isVideo ? 'video' : 'image',
+            name: file.name,
+        });
+        setPostData('media', file);
+    };
 
     const openComposerWithDraft = (e) => {
         if (e) e.preventDefault();
         if (quickDraft.trim()) {
             setPostData('title', quickDraft.trim());
         }
-        if (!postData.topic_id && topics[0]?.id) {
-            setPostData('topic_id', topics[0].id);
+        if (!postData.topic_id && initialTopicId) {
+            setPostData('topic_id', initialTopicId);
         }
         setShowCreateModal(true);
     };
@@ -94,10 +213,14 @@ export default function CommunityIndex({
     const handleCreatePost = (e) => {
         e.preventDefault();
         submitPost(route('community.post.store'), {
+            forceFormData: Boolean(postData.media),
+            preserveScroll: true,
             onSuccess: () => {
                 setShowCreateModal(false);
                 setQuickDraft('');
+                clearMedia();
                 resetPost();
+                setPostData('topic_id', initialTopicId);
             },
         });
     };
@@ -186,13 +309,16 @@ export default function CommunityIndex({
     );
 
     return (
-        <MobileAppLayout title={t('drawer_community', 'Community')} actionButton={headerActions}>
+        <MobileAppLayout title={t('nav_community', 'Community')} actionButton={headerActions}>
             <Head title="Community - Mwezi" />
 
-            <div className="space-y-4 relative pb-12" onClick={() => openMenuPostId && setOpenMenuPostId(null)}>
+            <div
+                className="w-full max-w-full min-w-0 overflow-x-hidden space-y-4 relative pb-12"
+                onClick={() => openMenuPostId && setOpenMenuPostId(null)}
+            >
                 {/* Optional Collapsible Search Bar */}
                 {showSearch && (
-                    <div className="relative">
+                    <div className="relative w-full min-w-0">
                         <Search className="w-4 h-4 text-[#8A7F99] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                         <input
                             type="text"
@@ -200,7 +326,7 @@ export default function CommunityIndex({
                             onChange={(e) => setSearchQuery(e.target.value)}
                             placeholder="Search questions, tips, or topics..."
                             autoFocus
-                            className="w-full pl-10 pr-9 py-2.5 bg-white/95 border border-purple-100 rounded-2xl text-xs text-[#1E1433] placeholder-[#8A7F99] shadow-xs focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
+                            className="w-full min-w-0 pl-10 pr-9 py-2.5 bg-white/95 border border-purple-100 rounded-2xl text-xs text-[#1E1433] placeholder-[#8A7F99] shadow-xs focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
                         />
                         {searchQuery && (
                             <button
@@ -214,13 +340,16 @@ export default function CommunityIndex({
                     </div>
                 )}
 
-                {/* 1. INLINE COMPOSER BAR ("Share your thoughts...") */}
+                {/* 1. INLINE COMPOSER BAR ("Share your thoughts..." — 100% Anonymous) */}
                 <form
                     onSubmit={openComposerWithDraft}
-                    className="bg-white/95 rounded-[22px] p-2.5 pl-3 shadow-[0_6px_24px_-8px_rgba(124,58,237,0.14)] border border-purple-100/80 flex items-center space-x-2.5"
+                    className="w-full min-w-0 bg-white/95 rounded-[22px] p-2.5 pl-3 shadow-[0_6px_24px_-8px_rgba(124,58,237,0.14)] border border-purple-100/80 flex items-center gap-2.5"
                 >
-                    <div className="w-9 h-9 rounded-full bg-[#DDD6FE] text-[#6D28D9] font-bold text-sm flex items-center justify-center shrink-0">
-                        {userInitial}
+                    <div
+                        className="w-9 h-9 rounded-full bg-[#DDD6FE] text-[#6D28D9] font-bold text-sm flex items-center justify-center shrink-0"
+                        title="100% Anonymous"
+                    >
+                        <EyeOff className="w-4 h-4" />
                     </div>
                     <div className="h-5 w-px bg-purple-100 shrink-0" />
                     <input
@@ -230,23 +359,23 @@ export default function CommunityIndex({
                         onFocus={() => {
                             if (!quickDraft) setShowCreateModal(true);
                         }}
-                        placeholder="Share your thoughts..."
-                        className="flex-1 bg-transparent border-0 text-[13px] text-[#1E1433] placeholder-[#9B90AD] focus:ring-0 p-0"
+                        placeholder="Share anonymously..."
+                        className="flex-1 min-w-0 w-full bg-transparent border-0 text-[13px] text-[#1E1433] placeholder-[#9B90AD] focus:ring-0 p-0"
                     />
                     <button
                         type="submit"
                         className="w-10 h-9 rounded-full bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white flex items-center justify-center shadow-md shadow-purple-300/60 hover:opacity-95 active:scale-95 transition shrink-0"
-                        aria-label="Create community post"
+                        aria-label="Create anonymous community post"
                     >
                         <Send className="w-4 h-4 -ml-0.5" />
                     </button>
                 </form>
 
                 {/* 2. CATEGORY / TOPIC FILTER PILLS */}
-                <div className="flex items-center space-x-2 overflow-x-auto hide-scrollbar py-0.5">
+                <div className="w-full max-w-full flex items-center gap-2 overflow-x-auto hide-scrollbar py-0.5">
                     <Link
                         href="/community"
-                        className={`px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
+                        className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition ${
                             !selectedTopicSlug
                                 ? 'bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white shadow-sm shadow-purple-300/60'
                                 : 'bg-[#F3EEFC] text-[#4C1D95] hover:bg-[#E9DFFC]'
@@ -260,7 +389,7 @@ export default function CommunityIndex({
                             <Link
                                 key={topicItem.id}
                                 href={`/community?topic=${topicItem.slug}`}
-                                className={`px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
+                                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition ${
                                     isActive
                                         ? 'bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white shadow-sm shadow-purple-300/60'
                                         : 'bg-[#F3EEFC] text-[#4C1D95] hover:bg-[#E9DFFC]'
@@ -272,14 +401,14 @@ export default function CommunityIndex({
                     })}
                 </div>
 
-                {/* 3. POSTS FEED */}
-                <div className="space-y-3.5">
+                {/* 3. POSTS FEED (All posts & comments strictly anonymous) */}
+                <div className="space-y-3.5 w-full min-w-0">
                     {filteredPosts.length === 0 ? (
-                        <div className="bg-white/95 rounded-[24px] p-8 text-center border border-purple-100/70 shadow-xs space-y-2">
+                        <div className="w-full bg-white/95 rounded-[24px] p-7 text-center border border-purple-100/70 shadow-xs space-y-2">
                             <MessageSquare className="w-8 h-8 text-purple-300 mx-auto" />
                             <p className="text-sm font-bold text-[#1E1433]">No posts here yet</p>
                             <p className="text-xs text-[#7A6F8A]">
-                                Start the conversation — you can post with your name or anonymously.
+                                Start the conversation — every post and reply is 100% anonymous.
                             </p>
                             <button
                                 type="button"
@@ -287,7 +416,7 @@ export default function CommunityIndex({
                                 className="mt-2 inline-flex items-center space-x-1.5 px-4 py-2 rounded-full bg-[#7C3AED] text-white text-xs font-semibold shadow-sm hover:opacity-95 transition"
                             >
                                 <Send className="w-3.5 h-3.5" />
-                                <span>Share a Post</span>
+                                <span>Share Anonymously</span>
                             </button>
                         </div>
                     ) : (
@@ -301,39 +430,19 @@ export default function CommunityIndex({
                                 <article
                                     key={post.id}
                                     id={`post-${post.id}`}
-                                    className="p-4 bg-white/95 rounded-[24px] shadow-[0_8px_24px_-12px_rgba(92,71,112,0.14)] border border-purple-100/70 space-y-3"
+                                    className="w-full min-w-0 p-4 bg-white/95 rounded-[24px] shadow-[0_8px_24px_-12px_rgba(92,71,112,0.14)] border border-purple-100/70 space-y-3"
                                 >
-                                    {/* Post Author Bar */}
-                                    <div className="flex items-start justify-between">
-                                        <div className="flex items-center space-x-3">
+                                    {/* Post Author Bar (Always Anonymous) */}
+                                    <div className="flex items-start justify-between gap-2 min-w-0">
+                                        <div className="flex items-center gap-2.5 min-w-0">
                                             <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#C084FC] to-[#9333EA] flex items-center justify-center text-white font-bold text-sm shrink-0 shadow-xs">
-                                                {post.is_anonymous ? '?' : (post.user?.name?.charAt(0)?.toUpperCase() || 'U')}
+                                                ?
                                             </div>
-                                            <div>
-                                                <div className="flex items-center space-x-1.5 flex-wrap">
-                                                    <p className="text-[13px] font-bold text-[#1E1433] leading-tight">
-                                                        {post.is_anonymous ? 'Anonymous Sister' : post.user?.name}
-                                                    </p>
-                                                    {!post.is_anonymous && post.user?.role === 'admin' && (
-                                                        <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200 text-[9px] font-bold">
-                                                            <Shield className="w-2.5 h-2.5 mr-0.5" />
-                                                            <span>Admin</span>
-                                                        </span>
-                                                    )}
-                                                    {!post.is_anonymous && post.user?.role === 'health_reviewer' && (
-                                                        <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9px] font-bold">
-                                                            <Stethoscope className="w-2.5 h-2.5 mr-0.5" />
-                                                            <span>Clinician</span>
-                                                        </span>
-                                                    )}
-                                                    {!post.is_anonymous && post.user?.role === 'community_partner' && (
-                                                        <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[9px] font-bold">
-                                                            <Building2 className="w-2.5 h-2.5 mr-0.5" />
-                                                            <span>Partner</span>
-                                                        </span>
-                                                    )}
-                                                </div>
-                                                <p className="text-[11px] text-[#8A7F99] mt-0.5">
+                                            <div className="min-w-0">
+                                                <p className="text-[13px] font-bold text-[#1E1433] leading-tight truncate">
+                                                    Anonymous Sister
+                                                </p>
+                                                <p className="text-[11px] text-[#8A7F99] mt-0.5 truncate">
                                                     {formatRelativeTime(post.created_at)}
                                                     {post.topic?.name ? ` • ${post.topic.name}` : ''}
                                                 </p>
@@ -341,7 +450,7 @@ export default function CommunityIndex({
                                         </div>
 
                                         {/* Three-dot Menu (Share / Report / Delete for Admin & Author) */}
-                                        <div className="relative" onClick={(e) => e.stopPropagation()}>
+                                        <div className="relative shrink-0" onClick={(e) => e.stopPropagation()}>
                                             <button
                                                 type="button"
                                                 onClick={() => setOpenMenuPostId(menuOpen ? null : post.id)}
@@ -388,22 +497,44 @@ export default function CommunityIndex({
                                     </div>
 
                                     {/* Content */}
-                                    <div className="space-y-1">
-                                        <h3 className="font-heading font-bold text-[15px] text-[#1E1433] leading-snug">
+                                    <div className="space-y-1.5 min-w-0">
+                                        <h3 className="font-heading font-bold text-[15px] text-[#1E1433] leading-snug break-words">
                                             {post.title}
                                         </h3>
-                                        <p className="text-[13px] text-[#5B5268] leading-relaxed font-body whitespace-pre-line">
+                                        <p className="text-[13px] text-[#5B5268] leading-relaxed font-body whitespace-pre-line break-words">
                                             {post.body}
                                         </p>
                                     </div>
 
+                                    {/* Attached Media (Image or Video) */}
+                                    {post.media_url && (
+                                        <div className="w-full rounded-2xl overflow-hidden bg-[#F3EEFC] border border-purple-100/70">
+                                            {post.media_type === 'video' ? (
+                                                <video
+                                                    controls
+                                                    playsInline
+                                                    preload="metadata"
+                                                    src={post.media_url}
+                                                    className="w-full max-h-64 bg-slate-900"
+                                                />
+                                            ) : (
+                                                <img
+                                                    src={post.media_url}
+                                                    alt={post.title}
+                                                    loading="lazy"
+                                                    className="w-full max-h-72 object-cover"
+                                                />
+                                            )}
+                                        </div>
+                                    )}
+
                                     {/* Footer Action Bar */}
-                                    <div className="flex items-center justify-between pt-2 border-t border-purple-50">
-                                        <div className="flex items-center space-x-4">
+                                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-purple-50">
+                                        <div className="flex items-center gap-3.5">
                                             <button
                                                 type="button"
                                                 onClick={() => handleReact(post.id)}
-                                                className="flex items-center space-x-1.5 text-xs font-semibold text-[#2D2638] hover:text-[#7C3AED] transition"
+                                                className="flex items-center gap-1.5 text-xs font-semibold text-[#2D2638] hover:text-[#7C3AED] transition"
                                                 aria-label="React to post"
                                             >
                                                 <Heart
@@ -419,7 +550,7 @@ export default function CommunityIndex({
                                             <button
                                                 type="button"
                                                 onClick={() => toggleComments(post.id)}
-                                                className="flex items-center space-x-1.5 text-xs font-semibold text-[#2D2638] hover:text-[#7C3AED] transition"
+                                                className="flex items-center gap-1.5 text-xs font-semibold text-[#2D2638] hover:text-[#7C3AED] transition"
                                                 aria-label="Toggle comments"
                                             >
                                                 <MessageSquare className="w-[17px] h-[17px] text-[#3D2E57]" />
@@ -429,7 +560,7 @@ export default function CommunityIndex({
                                             <button
                                                 type="button"
                                                 onClick={() => handleShare(post)}
-                                                className="inline-flex items-center space-x-1 text-xs font-semibold text-[#6B5F7A] hover:text-[#7C3AED] transition"
+                                                className="inline-flex items-center gap-1 text-xs font-semibold text-[#6B5F7A] hover:text-[#7C3AED] transition"
                                                 aria-label="Share post"
                                                 title="Share post"
                                             >
@@ -447,7 +578,7 @@ export default function CommunityIndex({
                                         <button
                                             type="button"
                                             onClick={() => toggleComments(post.id)}
-                                            className="inline-flex items-center space-x-0.5 text-xs font-semibold text-[#7C3AED] hover:text-[#5B21B6] transition"
+                                            className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#7C3AED] hover:text-[#5B21B6] transition whitespace-nowrap"
                                         >
                                             <span>{isExpanded ? 'Hide comments' : 'View comments'}</span>
                                             {isExpanded ? (
@@ -458,39 +589,21 @@ export default function CommunityIndex({
                                         </button>
                                     </div>
 
-                                    {/* Expanded Comments & Inline Reply Box */}
+                                    {/* Expanded Comments & Inline Anonymous Reply Box */}
                                     {isExpanded && (
-                                        <div className="space-y-2.5 pt-2 border-t border-purple-50">
+                                        <div className="space-y-2.5 pt-2 border-t border-purple-50 min-w-0">
                                             {post.comments?.length > 0 ? (
                                                 <div className="space-y-2">
                                                     {post.comments.map((comment) => {
                                                         const canDeleteComment = isAdmin || (currentUser && comment.user_id === currentUser.id);
                                                         return (
-                                                            <div key={comment.id} className="p-2.5 rounded-2xl bg-[#F8F5FD] text-xs space-y-1">
-                                                                <div className="flex items-center justify-between">
-                                                                    <div className="flex items-center space-x-1.5 flex-wrap">
-                                                                        <span className="font-bold text-[#1E1433] text-[11px]">
-                                                                            {comment.is_anonymous ? 'Anonymous Friend' : comment.user?.name}
+                                                            <div key={comment.id} className="p-2.5 rounded-2xl bg-[#F8F5FD] text-xs space-y-1 min-w-0">
+                                                                <div className="flex items-center justify-between gap-2">
+                                                                    <div className="flex items-center gap-1.5 min-w-0">
+                                                                        <span className="font-bold text-[#1E1433] text-[11px] truncate">
+                                                                            Anonymous Friend
                                                                         </span>
-                                                                        {!comment.is_anonymous && comment.user?.role === 'admin' && (
-                                                                            <span className="inline-flex items-center px-1 py-0.2 rounded-full bg-purple-100 text-purple-700 text-[8px] font-bold">
-                                                                                <Shield className="w-2 h-2 mr-0.5" />
-                                                                                <span>Admin</span>
-                                                                            </span>
-                                                                        )}
-                                                                        {!comment.is_anonymous && comment.user?.role === 'health_reviewer' && (
-                                                                            <span className="inline-flex items-center px-1 py-0.2 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[8px] font-bold">
-                                                                                <Stethoscope className="w-2 h-2 mr-0.5" />
-                                                                                <span>Clinician</span>
-                                                                            </span>
-                                                                        )}
-                                                                        {!comment.is_anonymous && comment.user?.role === 'community_partner' && (
-                                                                            <span className="inline-flex items-center px-1 py-0.2 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[8px] font-bold">
-                                                                                <Building2 className="w-2 h-2 mr-0.5" />
-                                                                                <span>Partner</span>
-                                                                            </span>
-                                                                        )}
-                                                                        <span className="text-[10px] text-[#8A7F99]">
+                                                                        <span className="text-[10px] text-[#8A7F99] shrink-0">
                                                                             · {formatRelativeTime(comment.created_at)}
                                                                         </span>
                                                                     </div>
@@ -499,7 +612,7 @@ export default function CommunityIndex({
                                                                         <button
                                                                             type="button"
                                                                             onClick={() => handleDeleteComment(comment.id)}
-                                                                            className="p-1 rounded-lg text-rose-400 hover:text-rose-600 hover:bg-rose-50 transition"
+                                                                            className="p-1 rounded-lg text-rose-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0"
                                                                             title={isAdmin ? 'Delete reply (Admin)' : 'Delete your reply'}
                                                                             aria-label="Delete reply"
                                                                         >
@@ -507,48 +620,41 @@ export default function CommunityIndex({
                                                                         </button>
                                                                     )}
                                                                 </div>
-                                                                <p className="text-[#4A4158] leading-snug">{comment.body}</p>
+                                                                <p className="text-[#4A4158] leading-snug break-words">{comment.body}</p>
                                                             </div>
                                                         );
                                                     })}
                                                 </div>
                                             ) : (
                                                 <p className="text-[11px] text-[#8A7F99] text-center py-1">
-                                                    No replies yet. Be the first to support!
+                                                    No replies yet. Be the first to support anonymously!
                                                 </p>
                                             )}
 
-                                            {/* Reply Input Box */}
-                                            <form onSubmit={(e) => handleAddComment(e, post.id)} className="space-y-2 pt-1">
-                                                <div className="flex items-center space-x-2">
+                                            {/* Anonymous Reply Input Box */}
+                                            <form onSubmit={(e) => handleAddComment(e, post.id)} className="space-y-1.5 pt-1">
+                                                <div className="flex items-center gap-2 min-w-0">
                                                     <input
                                                         type="text"
                                                         value={commentData.body}
                                                         onChange={(e) => setCommentData('body', e.target.value)}
-                                                        placeholder="Write a supportive reply..."
-                                                        className="flex-1 px-3 py-2 bg-[#F8F5FD] border border-purple-100 rounded-2xl text-xs text-[#1E1433] placeholder-[#8A7F99] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
+                                                        placeholder="Write an anonymous supportive reply..."
+                                                        className="flex-1 min-w-0 w-full px-3 py-2 bg-[#F8F5FD] border border-purple-100 rounded-2xl text-xs text-[#1E1433] placeholder-[#8A7F99] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
                                                         required
                                                     />
                                                     <button
                                                         type="submit"
                                                         disabled={commentProcessing}
                                                         className="w-9 h-9 rounded-full bg-[#7C3AED] text-white flex items-center justify-center hover:opacity-95 active:scale-95 transition shrink-0 disabled:opacity-50"
-                                                        aria-label="Send reply"
+                                                        aria-label="Send anonymous reply"
                                                     >
                                                         <Send className="w-3.5 h-3.5" />
                                                     </button>
                                                 </div>
-                                                <label className="inline-flex items-center space-x-1.5 px-1 cursor-pointer">
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={commentData.is_anonymous}
-                                                        onChange={(e) => setCommentData('is_anonymous', e.target.checked)}
-                                                        className="rounded border-purple-200 text-[#7C3AED] focus:ring-[#7C3AED]"
-                                                    />
-                                                    <span className="text-[10.5px] text-[#7A6F8A] font-medium">
-                                                        Reply anonymously
-                                                    </span>
-                                                </label>
+                                                <p className="text-[10px] text-[#8A7F99] flex items-center gap-1 px-1">
+                                                    <EyeOff className="w-3 h-3 text-[#7C3AED] shrink-0" />
+                                                    <span>Replies are always posted anonymously.</span>
+                                                </p>
                                             </form>
                                         </div>
                                     )}
@@ -559,67 +665,62 @@ export default function CommunityIndex({
                 </div>
             </div>
 
-            {/* CREATE POST MODAL WITH SUGGESTED TOPICS & ANONYMOUS TOGGLE */}
+            {/* SHARE WITH COMMUNITY MODAL (Dropdown Topic + Dynamic Starters + Media Live Preview + Always Anonymous) */}
             {showCreateModal && (
-                <div className="absolute inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-xs p-4 animate-fadeIn">
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-xs p-3 animate-fadeIn">
                     <div
                         className="absolute inset-0 bg-transparent"
                         onClick={() => setShowCreateModal(false)}
                     />
-                    <div className="relative bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-4 border border-purple-100 z-10 max-h-[90%] overflow-y-auto hide-scrollbar">
+                    <div className="relative bg-white rounded-3xl max-w-sm w-full p-4 sm:p-5 shadow-2xl space-y-3.5 border border-purple-100 z-10 max-h-[88dvh] overflow-y-auto hide-scrollbar">
                         <div className="flex justify-between items-center pb-2 border-b border-purple-50">
-                            <h3 className="font-heading font-bold text-base text-[#1E1433] flex items-center space-x-2">
-                                <MessageSquare className="w-5 h-5 text-[#7C3AED]" />
+                            <h3 className="font-heading font-bold text-base text-[#1E1433] flex items-center gap-2">
+                                <MessageSquare className="w-5 h-5 text-[#7C3AED] shrink-0" />
                                 <span>Share with Community</span>
                             </h3>
                             <button
                                 type="button"
                                 onClick={() => setShowCreateModal(false)}
                                 className="text-[#8A7F99] hover:text-[#1E1433] p-1"
+                                aria-label="Close composer"
                             >
                                 <X className="w-5 h-5" />
                             </button>
                         </div>
 
                         <form onSubmit={handleCreatePost} className="space-y-3">
+                            {/* Topic Dropdown */}
                             <div>
-                                <label className="block text-xs font-semibold text-[#2D2638] mb-1.5">Topic</label>
-                                <div className="flex flex-wrap gap-1.5">
-                                    {topics.map((topicItem) => {
-                                        const active = String(postData.topic_id) === String(topicItem.id);
-                                        return (
-                                            <button
-                                                key={topicItem.id}
-                                                type="button"
-                                                onClick={() => setPostData('topic_id', topicItem.id)}
-                                                className={`px-3 py-1 rounded-full text-[11px] font-semibold border transition ${
-                                                    active
-                                                        ? 'bg-[#7C3AED] text-white border-[#7C3AED]'
-                                                        : 'bg-[#F8F5FD] text-[#4C1D95] border-purple-100 hover:bg-purple-100/70'
-                                                }`}
-                                            >
-                                                {topicItem.name}
-                                            </button>
-                                        );
-                                    })}
-                                </div>
+                                <label htmlFor="community-topic-select" className="block text-xs font-semibold text-[#2D2638] mb-1">
+                                    Topic
+                                </label>
+                                <select
+                                    id="community-topic-select"
+                                    value={postData.topic_id}
+                                    onChange={(e) => setPostData('topic_id', e.target.value)}
+                                    required
+                                    className="w-full px-3 py-2.5 bg-[#F8F5FD] border border-purple-100 rounded-xl text-xs font-semibold text-[#1E1433] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
+                                >
+                                    {topics.map((topicItem) => (
+                                        <option key={topicItem.id} value={topicItem.id}>
+                                            {topicItem.name}
+                                        </option>
+                                    ))}
+                                </select>
                             </div>
 
+                            {/* Dynamic Suggested Starters for Selected Topic */}
                             <div>
-                                <label className="block text-xs font-semibold text-[#2D2638] mb-1">Suggested Starters</label>
+                                <label className="block text-xs font-semibold text-[#2D2638] mb-1">
+                                    Suggested Starters{selectedComposerTopic ? ` · ${selectedComposerTopic.name}` : ''}
+                                </label>
                                 <div className="flex flex-wrap gap-1.5">
-                                    {[
-                                        'How do you manage cramps?',
-                                        'Best pads for heavy flow?',
-                                        'Tips for drying reusable pads in rainy season?',
-                                        'How do you track irregular cycles calmly?',
-                                        'How can parents talk openly about periods?',
-                                    ].map((starter) => (
+                                    {dynamicStarters.map((starter) => (
                                         <button
                                             key={starter}
                                             type="button"
                                             onClick={() => setPostData('title', starter)}
-                                            className="px-2.5 py-1 rounded-full bg-purple-50 hover:bg-purple-100 text-[#6D28D9] text-[10.5px] font-semibold text-left transition"
+                                            className="px-2.5 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-[#6D28D9] text-[11px] font-semibold text-left leading-snug transition"
                                         >
                                             {starter}
                                         </button>
@@ -627,53 +728,109 @@ export default function CommunityIndex({
                                 </div>
                             </div>
 
+                            {/* Headline / Question */}
                             <div>
-                                <label className="block text-xs font-semibold text-[#2D2638] mb-1">Headline / Question</label>
+                                <label className="block text-xs font-semibold text-[#2D2638] mb-1">
+                                    Headline / Question
+                                </label>
                                 <input
                                     type="text"
                                     value={postData.title}
                                     onChange={(e) => setPostData('title', e.target.value)}
-                                    placeholder="e.g. How do you manage cramps?"
+                                    placeholder={dynamicStarters[0] || 'Write your question or headline...'}
                                     className="w-full px-3 py-2 bg-[#F8F5FD] border border-purple-100 rounded-xl text-xs text-[#1E1433] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
                                     required
                                 />
+                                {postErrors.title && (
+                                    <p className="text-[11px] text-rose-600 font-semibold mt-1">{postErrors.title}</p>
+                                )}
                             </div>
 
+                            {/* Details */}
                             <div>
                                 <label className="block text-xs font-semibold text-[#2D2638] mb-1">Details</label>
                                 <textarea
                                     value={postData.body}
                                     onChange={(e) => setPostData('body', e.target.value)}
-                                    rows="4"
+                                    rows="3"
                                     placeholder="Share your question, tip, or experience respectfully..."
                                     className="w-full px-3 py-2 bg-[#F8F5FD] border border-purple-100 rounded-xl text-xs text-[#1E1433] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
                                     required
                                 />
+                                {postErrors.body && (
+                                    <p className="text-[11px] text-rose-600 font-semibold mt-1">{postErrors.body}</p>
+                                )}
                             </div>
 
-                            {/* Anonymous Posting Toggle */}
-                            <label className="p-3 rounded-2xl bg-[#F8F5FD] border border-purple-100 flex items-center justify-between cursor-pointer">
-                                <div className="flex items-center space-x-2">
-                                    <EyeOff className="w-4 h-4 text-[#7C3AED]" />
-                                    <div>
-                                        <span className="text-xs font-bold text-[#1E1433] block">Post Anonymously</span>
-                                        <span className="text-[10px] text-[#7A6F8A]">Hide your name & avatar</span>
-                                    </div>
+                            {/* Media Attachment with Live Preview */}
+                            <div className="space-y-2">
+                                <div className="flex items-center justify-between">
+                                    <label className="text-xs font-semibold text-[#2D2638]">
+                                        Photo or Video <span className="font-normal text-[#8A7F99]">(Optional)</span>
+                                    </label>
+                                    {mediaPreview && (
+                                        <button
+                                            type="button"
+                                            onClick={clearMedia}
+                                            className="text-[11px] font-bold text-rose-600 hover:underline"
+                                        >
+                                            Remove
+                                        </button>
+                                    )}
                                 </div>
-                                <input
-                                    type="checkbox"
-                                    checked={postData.is_anonymous}
-                                    onChange={(e) => setPostData('is_anonymous', e.target.checked)}
-                                    className="rounded border-purple-200 text-[#7C3AED] focus:ring-[#7C3AED] w-4 h-4"
-                                />
-                            </label>
+
+                                {!mediaPreview ? (
+                                    <label className="flex items-center justify-center gap-2 p-3 rounded-2xl border border-dashed border-purple-200 bg-[#F8F5FD] hover:bg-purple-50 text-xs font-semibold text-[#6D28D9] cursor-pointer transition">
+                                        <ImageIcon className="w-4 h-4 shrink-0" />
+                                        <Film className="w-4 h-4 shrink-0" />
+                                        <span>Add Photo or Short Video</span>
+                                        <input
+                                            type="file"
+                                            accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"
+                                            onChange={handleMediaChange}
+                                            className="hidden"
+                                        />
+                                    </label>
+                                ) : (
+                                    <div className="rounded-2xl overflow-hidden border border-purple-100 bg-[#F8F5FD] space-y-1.5 p-2">
+                                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#7C3AED] px-1">
+                                            Live Preview · {mediaPreview.name}
+                                        </p>
+                                        {mediaPreview.type === 'video' ? (
+                                            <video
+                                                controls
+                                                playsInline
+                                                src={mediaPreview.url}
+                                                className="w-full max-h-48 rounded-xl bg-slate-900"
+                                            />
+                                        ) : (
+                                            <img
+                                                src={mediaPreview.url}
+                                                alt="Upload preview"
+                                                className="w-full max-h-48 object-cover rounded-xl"
+                                            />
+                                        )}
+                                    </div>
+                                )}
+                                {postErrors.media && (
+                                    <p className="text-[11px] text-rose-600 font-semibold">{postErrors.media}</p>
+                                )}
+                            </div>
+
+                            {/* Always Anonymous Badge */}
+                            <div className="p-2.5 rounded-2xl bg-[#F8F5FD] border border-purple-100 flex items-center gap-2">
+                                <EyeOff className="w-4 h-4 text-[#7C3AED] shrink-0" />
+                                <p className="text-[11px] text-[#4A4158] leading-snug">
+                                    <strong className="text-[#1E1433]">100% Anonymous:</strong> Your name and photo are never shown on community posts or replies.
+                                </p>
+                            </div>
 
                             <button
                                 type="submit"
                                 disabled={postProcessing}
                                 className="w-full py-3 bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white font-bold rounded-full text-xs shadow-md shadow-purple-300/60 hover:opacity-95 transition disabled:opacity-50"
                             >
-                                {postProcessing ? 'Publishing...' : 'Publish to Community'}
+                                {postProcessing ? 'Publishing...' : 'Publish Anonymously'}
                             </button>
                         </form>
                     </div>

@@ -129,6 +129,7 @@ Route::middleware(['auth'])->group(function () {
     // 6. Community Forums
     Route::prefix('community')->name('community.')->group(function () {
         Route::get('/', [CommunityController::class, 'index'])->name('index');
+        Route::get('/media/{filename}', [CommunityController::class, 'streamMedia'])->name('media.stream');
         Route::post('/posts', [CommunityController::class, 'storePost'])->name('post.store');
         Route::patch('/posts/{post}', [CommunityController::class, 'updatePost'])->name('post.update');
         Route::delete('/posts/{post}', [CommunityController::class, 'destroyPost'])->name('post.destroy');
