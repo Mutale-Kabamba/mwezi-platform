@@ -30,6 +30,15 @@ const ROLE_TABS = [
     { id: 'admin', label: 'Admins' },
 ];
 
+const ROLE_SHORT_LABELS = {
+    primary_user: 'Girl',
+    trusted_contact: 'Companion',
+    community_partner: 'Partner',
+    health_reviewer: 'Specialist',
+    donor_sponsor: 'Sponsor',
+    admin: 'Admin',
+};
+
 const ROLE_LABELS = {
     primary_user: 'Girl / Member',
     trusted_contact: 'Companion / Parent',
@@ -238,101 +247,98 @@ export default function AdminUsers({ users = [], counts = {}, filters = {} }) {
                     })}
                 </div>
 
-                {/* User List */}
-                <div className="space-y-2.5">
+                {/* Minimal Table Presentation */}
+                <div className="bg-white/90 rounded-[22px] border border-slate-100 overflow-hidden">
+                    <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 px-3.5 py-2.5 bg-slate-50/90 border-b border-slate-100 text-[10px] font-bold uppercase tracking-wider text-[#8A7F99]">
+                        <span>User</span>
+                        <span className="text-right">Role</span>
+                        <span className="w-[88px] text-right">Actions</span>
+                    </div>
+
                     {users.length === 0 ? (
-                        <div className="bg-white/85 rounded-3xl p-6 text-center text-xs text-[#7A6F8A]">
+                        <div className="p-6 text-center text-xs text-[#7A6F8A]">
                             No users match your current filter.
                         </div>
                     ) : (
-                        users.map((u) => {
-                            const isSelf = u.id === currentUserId;
-                            return (
-                                <div
-                                    key={u.id}
-                                    className="bg-white/85 rounded-[22px] p-4 space-y-2.5"
-                                >
-                                    <div className="flex items-start justify-between gap-2">
-                                        <div className="min-w-0 flex-1">
+                        <div className="divide-y divide-slate-100">
+                            {users.map((u) => {
+                                const isSelf = u.id === currentUserId;
+                                const permCount = Array.isArray(u.portal_permissions) ? u.portal_permissions.length : 0;
+
+                                return (
+                                    <div
+                                        key={u.id}
+                                        className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 px-3.5 py-2.5 hover:bg-purple-50/40 transition"
+                                    >
+                                        <button
+                                            type="button"
+                                            onClick={() => openEdit(u)}
+                                            className="min-w-0 text-left"
+                                        >
                                             <div className="flex items-center gap-1.5 min-w-0">
-                                                <p className="text-sm font-bold text-[#2D2638] truncate">{u.name}</p>
+                                                <p className="text-xs font-bold text-[#2D2638] truncate">
+                                                    {u.name}
+                                                </p>
                                                 {isSelf && (
-                                                    <span className="px-1.5 py-0.5 rounded-md bg-purple-100 text-[#7C3AED] text-[9.5px] font-extrabold shrink-0">
+                                                    <span className="px-1.5 py-0.5 rounded bg-purple-100 text-[#7C3AED] text-[9px] font-extrabold shrink-0">
                                                         YOU
                                                     </span>
                                                 )}
                                             </div>
-                                            <p className="text-[11px] text-[#7A6F8A] truncate">
-                                                {u.email || u.phone || u.username || 'No contact info'}
+                                            <p className="text-[10.5px] text-[#7A6F8A] truncate">
+                                                {u.email || u.phone || u.username || 'No contact'}
+                                                {permCount > 0 ? ` · ${permCount} tools` : ''}
                                             </p>
-                                            {(u.district || u.province) && (
-                                                <p className="text-[10.5px] text-[#8A7F99] truncate">
-                                                    {[u.district, u.province].filter(Boolean).join(', ')}
-                                                </p>
-                                            )}
-                                        </div>
+                                        </button>
+
                                         <span
-                                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                                            className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold shrink-0 ${
                                                 ROLE_BADGE_STYLES[u.role] || 'bg-slate-100 text-slate-700'
                                             }`}
                                         >
-                                            {ROLE_LABELS[u.role] || u.role}
+                                            {ROLE_SHORT_LABELS[u.role] || u.role}
                                         </span>
-                                    </div>
 
-                                    {/* Specialist / Partner Permission Summary */}
-                                    {(u.role === 'health_reviewer' || (Array.isArray(u.portal_permissions) && u.portal_permissions.length > 0)) && (
-                                        <div className="flex flex-wrap items-center gap-1">
-                                            {u.primary_track && (
-                                                <span className="px-2 py-0.5 rounded-full bg-slate-100 text-[#4A4158] text-[10px] font-semibold">
-                                                    {getTrackLabel(u.primary_track)}
-                                                </span>
-                                            )}
-                                            {(u.portal_permissions || []).map((p) => (
-                                                <span
-                                                    key={p}
-                                                    className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold"
-                                                >
-                                                    {getPermissionLabel(p)}
-                                                </span>
-                                            ))}
-                                        </div>
-                                    )}
-
-                                    <div className="flex items-center gap-2 pt-0.5">
-                                        <button
-                                            type="button"
-                                            onClick={() => openEdit(u)}
-                                            className="flex-1 py-2 rounded-xl bg-purple-50 text-[#7C3AED] text-[11px] font-bold inline-flex items-center justify-center gap-1"
-                                        >
-                                            <Pencil className="w-3.5 h-3.5" />
-                                            <span>Edit Role &amp; Access</span>
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                setResettingUser(u);
-                                                passwordForm.reset();
-                                            }}
-                                            className="p-2 rounded-xl bg-slate-100 text-[#4A4158]"
-                                            title="Reset password"
-                                        >
-                                            <KeyRound className="w-3.5 h-3.5" />
-                                        </button>
-                                        {!isSelf && (
+                                        <div className="flex items-center justify-end gap-1 w-[88px] shrink-0">
                                             <button
                                                 type="button"
-                                                onClick={() => handleDelete(u)}
-                                                className="p-2 rounded-xl bg-rose-50 text-rose-600"
-                                                title="Delete user"
+                                                onClick={() => openEdit(u)}
+                                                className="w-7 h-7 rounded-lg bg-purple-50 text-[#7C3AED] flex items-center justify-center hover:bg-purple-100 transition"
+                                                title="Edit role & access"
+                                                aria-label={`Edit ${u.name}`}
                                             >
-                                                <Trash2 className="w-3.5 h-3.5" />
+                                                <Pencil className="w-3.5 h-3.5" />
                                             </button>
-                                        )}
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setResettingUser(u);
+                                                    passwordForm.reset();
+                                                }}
+                                                className="w-7 h-7 rounded-lg bg-slate-100 text-[#4A4158] flex items-center justify-center hover:bg-slate-200/80 transition"
+                                                title="Reset password"
+                                                aria-label={`Reset password for ${u.name}`}
+                                            >
+                                                <KeyRound className="w-3.5 h-3.5" />
+                                            </button>
+                                            {!isSelf ? (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleDelete(u)}
+                                                    className="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center hover:bg-rose-100 transition"
+                                                    title="Delete user"
+                                                    aria-label={`Delete ${u.name}`}
+                                                >
+                                                    <Trash2 className="w-3.5 h-3.5" />
+                                                </button>
+                                            ) : (
+                                                <span className="w-7 h-7 shrink-0" />
+                                            )}
+                                        </div>
                                     </div>
-                                </div>
-                            );
-                        })
+                                );
+                            })}
+                        </div>
                     )}
                 </div>
             </div>
