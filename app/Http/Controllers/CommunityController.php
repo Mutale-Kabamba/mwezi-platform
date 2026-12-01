@@ -93,7 +93,7 @@ class CommunityController extends Controller
             'post_id' => $post->id,
             'user_id' => $user->id,
             'body' => $validated['body'],
-            'is_anonymous' => $validated['is_anonymous'] ?? false,
+            'is_anonymous' => $validated['is_anonymous'] ?? true,
             'moderation_status' => 'approved',
         ]);
 

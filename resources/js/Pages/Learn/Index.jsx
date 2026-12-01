@@ -52,7 +52,7 @@ export default function LearnIndex({
     currentLocale = 'en',
     mythsCount = 4,
 }) {
-    const { locale, setLocale } = useTranslation();
+    const { locale } = useTranslation();
     const [searchTerm, setSearchTerm] = useState(search);
 
     useEffect(() => {
@@ -95,20 +95,6 @@ export default function LearnIndex({
         );
     };
 
-    const handleLocaleChange = (e) => {
-        const newLocale = e.target.value;
-        setLocale(newLocale);
-        router.get(
-            route('learn.index'),
-            {
-                category: selectedCategory,
-                search: searchTerm,
-                locale: newLocale,
-            },
-            { preserveState: true }
-        );
-    };
-
     const { completedCount, progressPercent } = useMemo(() => {
         const total = resources.length || 0;
         const done = resources.filter((r) => Boolean(userProgress[r.id]?.completed_at)).length;
@@ -121,32 +107,17 @@ export default function LearnIndex({
             <Head title="Learn - Mwezi" />
 
             <div className="space-y-4 pb-8">
-                {/* 1. MINIMAL SEARCH & LANGUAGE BAR */}
-                <div className="flex items-center space-x-2">
-                    <form onSubmit={handleSearch} className="flex-1 relative">
-                        <Search className="w-4 h-4 text-[#9B90AB] absolute left-3.5 top-3" />
-                        <input
-                            type="text"
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                            placeholder="Search lessons..."
-                            className="w-full pl-10 pr-4 py-2.5 bg-white/85 backdrop-blur-xl border border-white rounded-full text-xs text-[#2D2638] placeholder:text-[#9B90AB] focus:outline-none focus:bg-white focus:ring-2 focus:ring-purple-200/80 shadow-[0_4px_16px_-8px_rgba(45,38,56,0.08)] transition"
-                        />
-                    </form>
-
-                    <select
-                        value={locale || currentLocale}
-                        onChange={handleLocaleChange}
-                        aria-label="Language selector"
-                        className="py-2.5 pl-3 pr-7 bg-white/85 backdrop-blur-xl border border-white rounded-full text-xs font-medium text-[#5E546B] focus:outline-none focus:ring-2 focus:ring-purple-200/80 shadow-[0_4px_16px_-8px_rgba(45,38,56,0.08)] shrink-0"
-                    >
-                        <option value="en">EN</option>
-                        <option value="bem">BEM</option>
-                        <option value="nya">NYA</option>
-                        <option value="toi">TOI</option>
-                        <option value="loz">LOZ</option>
-                    </select>
-                </div>
+                {/* 1. MINIMAL SEARCH BAR */}
+                <form onSubmit={handleSearch} className="relative">
+                    <Search className="w-4 h-4 text-[#9B90AB] absolute left-3.5 top-3" />
+                    <input
+                        type="text"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        placeholder="Search lessons..."
+                        className="w-full pl-10 pr-4 py-2.5 bg-white/85 backdrop-blur-xl border border-white rounded-full text-xs text-[#2D2638] placeholder:text-[#9B90AB] focus:outline-none focus:bg-white focus:ring-2 focus:ring-purple-200/80 shadow-[0_4px_16px_-8px_rgba(45,38,56,0.08)] transition"
+                    />
+                </form>
 
                 {/* 2. SLEEK FEATURED QUIZ CARD (Myths vs Facts) */}
                 <Link
