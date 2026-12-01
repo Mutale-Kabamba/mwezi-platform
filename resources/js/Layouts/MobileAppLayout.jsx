@@ -252,7 +252,7 @@ export default function MobileAppLayout({
                 { name: t('nav_home', 'Home'), href: '/dashboard', icon: Home, match: '/dashboard', exact: true },
                 { name: t('nav_learn', 'Learn'), href: '/learn', icon: BookOpen, match: '/learn' },
                 { name: t('nav_luna', 'Luna AI'), href: '/luna', icon: Sparkles, match: '/luna' },
-                { name: t('drawer_community', 'Community'), href: '/community', icon: Users, match: '/community' },
+                { name: t('nav_community', 'Community'), href: '/community', icon: Users, match: '/community' },
                 { name: 'Manage', href: '/trusted-circle/companion', icon: HeartHandshake, match: '/trusted-circle' },
             ];
         }
@@ -263,7 +263,7 @@ export default function MobileAppLayout({
             { name: t('nav_learn', 'Learn'), href: '/learn', icon: BookOpen, match: '/learn' },
             { name: t('nav_luna', 'Luna AI'), href: '/luna', icon: Sparkles, match: '/luna' },
             ...(!isTier1
-                ? [{ name: t('drawer_community', 'Community'), href: '/community', icon: Users, match: '/community' }]
+                ? [{ name: t('nav_community', 'Community'), href: '/community', icon: Users, match: '/community' }]
                 : [{ name: t('nav_support', 'Support'), href: '/support', icon: MapPin, match: '/support' }]),
         ];
     };
@@ -356,7 +356,7 @@ export default function MobileAppLayout({
                     items: [
                         { name: 'E-Studio (Educator)', href: '/educator', icon: GraduationCap },
                         { name: t('drawer_learn', 'Learn Hub & Guides'), href: '/learn', icon: BookOpen },
-                        { name: t('drawer_community', 'Community Discussions'), href: '/community', icon: Users },
+                        { name: t('drawer_community', 'Community'), href: '/community', icon: Users },
                         { name: t('drawer_map', 'Support Orgs Map'), href: '/support/map', icon: MapPin },
                         { name: t('drawer_profile', 'Profile & Password Settings'), href: '/profile', icon: Settings },
                     ],
@@ -380,7 +380,7 @@ export default function MobileAppLayout({
                     ...(educatorDrawerItem ? [educatorDrawerItem] : []),
                     { name: t('drawer_myths', 'Busting Myths vs Facts'), href: '/learn/myths-facts', icon: CheckCircle2 },
                     { name: t('drawer_luna', 'Ask Luna AI Assistant'), href: '/luna', icon: Sparkles },
-                    ...(!isTier1 ? [{ name: t('drawer_community', 'Community Discussions'), href: '/community', icon: Users }] : []),
+                    ...(!isTier1 ? [{ name: t('drawer_community', 'Community'), href: '/community', icon: Users }] : []),
                 ],
             },
             {
