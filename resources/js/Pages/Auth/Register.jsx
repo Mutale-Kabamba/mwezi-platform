@@ -84,7 +84,7 @@ export default function Register({ initialInviteCode = '' }) {
         review_locales: ['en'],
         donor_default_anonymous: false,
         children_count: 1,
-        child_tier_group: 'tier_1',
+        child_tier_group: '',
         child_name: '',
         child_age: 12,
         child_username: '',

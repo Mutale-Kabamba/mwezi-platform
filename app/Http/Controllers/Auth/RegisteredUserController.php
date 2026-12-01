@@ -101,7 +101,11 @@ class RegisteredUserController extends Controller
             ])->withInput();
         }
 
-        if ($isParentGuardian && in_array($request->child_tier_group, ['tier_1', 'both'], true)) {
+        if (
+            $isParentGuardian
+            && in_array($request->child_tier_group, ['tier_1', 'both'], true)
+            && ($request->filled('child_username') || $request->filled('child_name') || $request->filled('child_pin_code'))
+        ) {
             $request->validate([
                 'child_name' => 'required|string|max:120',
                 'child_username' => 'required|string|max:50|unique:users,username',

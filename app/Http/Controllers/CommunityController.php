@@ -22,29 +22,15 @@ class CommunityController extends Controller
 
         CommunityTopic::ensureDefaults();
 
-        $isRestrictedRole = $user && in_array($user->role, ['trusted_contact', 'donor_sponsor'], true);
-
         $selectedTopicSlug = $request->query('topic');
-        $topicsQuery = CommunityTopic::orderBy('sort_order');
-        if ($isRestrictedRole) {
-            $topicsQuery->where('audience_scope', '!=', 'girls_only');
-        }
-        $topics = $topicsQuery->get();
+        $topics = CommunityTopic::orderBy('sort_order')->get();
 
         $query = CommunityPost::where('moderation_status', 'approved')
             ->with(['topic', 'user:id,name,role', 'comments' => function ($q) {
                 $q->where('moderation_status', 'approved')
                   ->with('user:id,name,role')
-                  ->latest()
-                  ->take(5);
+                  ->latest();
             }, 'reactions']);
-
-        if ($isRestrictedRole) {
-            $query->whereIn('audience_scope', ['open_community', 'trusted_support_circle', 'ask_an_expert'])
-                  ->whereHas('topic', function ($q) {
-                      $q->where('audience_scope', '!=', 'girls_only');
-                  });
-        }
 
         if ($selectedTopicSlug) {
             $query->whereHas('topic', function ($q) use ($selectedTopicSlug) {
@@ -76,13 +62,7 @@ class CommunityController extends Controller
             abort(403, 'Community forum posting is restricted for this account tier.');
         }
 
-        $topic = CommunityTopic::findOrFail($validated['topic_id']);
-
-        if ($user && in_array($user->role, ['trusted_contact', 'donor_sponsor'], true)) {
-            if (($validated['audience_scope'] ?? '') === 'girls_only' || $topic->audience_scope === 'girls_only') {
-                abort(403, 'Restricted Forum: Girls-only space is reserved for primary users and healthcare providers.');
-            }
-        }
+        CommunityTopic::findOrFail($validated['topic_id']);
 
         $post = CommunityPost::create([
             'topic_id' => $validated['topic_id'],
@@ -109,12 +89,6 @@ class CommunityController extends Controller
             abort(403, 'Community forum commenting is restricted for this account tier.');
         }
 
-        if ($user && in_array($user->role, ['trusted_contact', 'donor_sponsor'], true)) {
-            if ($post->audience_scope === 'girls_only' || $post->topic?->audience_scope === 'girls_only') {
-                abort(403, 'Restricted Forum: Girls-only discussions are reserved for primary users and healthcare providers.');
-            }
-        }
-
         CommunityComment::create([
             'post_id' => $post->id,
             'user_id' => $user->id,
@@ -131,6 +105,9 @@ class CommunityController extends Controller
     public function react(Request $request, CommunityPost $post)
     {
         $user = $request->user();
+        if ($user && !$user->tierPolicy()['can_access_community']) {
+            abort(403, 'Community reactions are restricted for this account tier.');
+        }
         $reactionType = $request->input('reaction_type', 'heart');
 
         $existing = CommunityReaction::where('user_id', $user->id)
@@ -222,7 +199,7 @@ class CommunityController extends Controller
 
         $post = $comment->post;
         $comment->delete();
-        if ($post) {
+        if ($post && $post->comments_count > 0) {
             $post->decrement('comments_count');
         }
 

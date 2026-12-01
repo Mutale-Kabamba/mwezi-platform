@@ -252,8 +252,8 @@ export default function MobileAppLayout({
                 { name: t('nav_home', 'Home'), href: '/dashboard', icon: Home, match: '/dashboard', exact: true },
                 { name: t('nav_learn', 'Learn'), href: '/learn', icon: BookOpen, match: '/learn' },
                 { name: t('nav_luna', 'Luna AI'), href: '/luna', icon: Sparkles, match: '/luna' },
-                { name: t('nav_support', 'Support'), href: '/support', icon: MapPin, match: '/support' },
-                { name: 'Manage', href: '/trusted-circle/companion', icon: Users, match: '/trusted-circle' },
+                { name: t('drawer_community', 'Community'), href: '/community', icon: Users, match: '/community' },
+                { name: 'Manage', href: '/trusted-circle/companion', icon: HeartHandshake, match: '/trusted-circle' },
             ];
         }
 
@@ -262,7 +262,9 @@ export default function MobileAppLayout({
             ...(trackerNavItem ? [trackerNavItem] : []),
             { name: t('nav_learn', 'Learn'), href: '/learn', icon: BookOpen, match: '/learn' },
             { name: t('nav_luna', 'Luna AI'), href: '/luna', icon: Sparkles, match: '/luna' },
-            { name: t('nav_support', 'Support'), href: '/support', icon: MapPin, match: '/support' },
+            ...(!isTier1
+                ? [{ name: t('drawer_community', 'Community'), href: '/community', icon: Users, match: '/community' }]
+                : [{ name: t('nav_support', 'Support'), href: '/support', icon: MapPin, match: '/support' }]),
         ];
     };
 
@@ -283,6 +285,7 @@ export default function MobileAppLayout({
                     title: 'Tools & Account',
                     items: [
                         ...(partnerPerms.includes('create_courses') ? [{ name: 'E-Studio · Course Creator', href: '/educator', icon: Sparkles }] : []),
+                        { name: t('drawer_community', 'Community'), href: '/community', icon: Users },
                         { name: t('drawer_map', 'Support Orgs Map'), href: '/support/map', icon: MapPin },
                         { name: t('drawer_profile', 'Profile & Privacy Settings'), href: '/profile', icon: Settings },
                     ],
@@ -306,6 +309,7 @@ export default function MobileAppLayout({
                     title: 'Learn & Account',
                     items: [
                         { name: t('drawer_learn', 'Learn Hub & Guides'), href: '/learn', icon: BookOpen },
+                        { name: t('drawer_community', 'Community'), href: '/community', icon: Users },
                         { name: t('drawer_myths', 'Busting Myths vs Facts'), href: '/learn/myths-facts', icon: CheckCircle2 },
                         { name: t('drawer_profile', 'Profile & Privacy Settings'), href: '/profile', icon: Settings },
                     ],
@@ -319,6 +323,7 @@ export default function MobileAppLayout({
                     title: 'Main',
                     items: [
                         { name: t('drawer_home', 'Home Dashboard'), href: '/dashboard', icon: Home, exact: true },
+                        { name: t('drawer_community', 'Community'), href: '/community', icon: Users },
                         { name: t('drawer_sponsor', 'Sponsor a Girl'), href: '/support/sponsor', icon: Heart },
                         { name: t('nav_support', 'Support Hub'), href: '/support', icon: HeartHandshake },
                         { name: t('drawer_map', 'Find Pad Hubs & Clinics'), href: '/support/map', icon: MapPin },
@@ -381,6 +386,7 @@ export default function MobileAppLayout({
             {
                 title: 'Support',
                 items: [
+                    { name: t('nav_support', 'Support Hub'), href: '/support', icon: HeartHandshake },
                     { name: t('drawer_emergency', 'Emergency Supplies'), href: '/support/request', icon: BriefcaseMedical },
                     { name: t('drawer_map', 'Find Pad Hubs & Clinics'), href: '/support/map', icon: MapPin },
                     ...(canViewSponsor ? [{ name: t('drawer_sponsor', 'Sponsor a Girl'), href: '/support/sponsor', icon: Heart }] : []),
