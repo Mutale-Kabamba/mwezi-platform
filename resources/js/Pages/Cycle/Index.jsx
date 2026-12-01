@@ -287,17 +287,7 @@ export default function CycleIndex({
 
     const openLoggerForDate = (dateString) => {
         const normalized = extractYmd(dateString);
-        setSelectedDate(normalized);
-        const logForDay = logs.find(l => extractYmd(l.logged_date) === normalized);
-        setData({
-            logged_date: normalized,
-            flow_intensity: logForDay ? logForDay.flow_intensity : 'none',
-            symptoms: logForDay && logForDay.symptoms ? logForDay.symptoms : [],
-            moods: logForDay && logForDay.moods ? logForDay.moods : [],
-            pad_changes_count: logForDay ? logForDay.pad_changes_count : 0,
-            private_notes: logForDay ? (logForDay.private_notes || '') : '',
-        });
-        setShowLoggerModal(true);
+        router.visit(route('cycle.checkin', { date: normalized }));
     };
 
     const { auth } = usePage().props;

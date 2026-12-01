@@ -65,6 +65,36 @@ class CycleController extends Controller
         ]);
     }
 
+    public function checkIn(Request $request): Response
+    {
+        $user = $request->user();
+        $rawDate = (string) $request->query('date', '');
+        try {
+            $normalizedDate = $rawDate !== ''
+                ? Carbon::parse($rawDate)->toDateString()
+                : Carbon::today()->toDateString();
+        } catch (\Throwable) {
+            $normalizedDate = Carbon::today()->toDateString();
+        }
+
+        $existingLog = CycleLog::where('user_id', $user->id)
+            ->where(function ($q) use ($normalizedDate) {
+                $q->whereDate('logged_date', $normalizedDate)
+                    ->orWhere('logged_date', 'like', $normalizedDate . '%');
+            })
+            ->first();
+
+        return Inertia::render('Cycle/CheckIn', [
+            'loggedDate' => $normalizedDate,
+            'existingLog' => $existingLog ? [
+                'flow_intensity' => $existingLog->flow_intensity,
+                'symptoms' => $existingLog->symptoms ?? [],
+                'moods' => $existingLog->moods ?? [],
+                'private_notes' => $existingLog->private_notes ?? '',
+            ] : null,
+        ]);
+    }
+
     public function storeLog(Request $request)
     {
         $validated = $request->validate([
