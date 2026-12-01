@@ -68,7 +68,7 @@ export const translations = {
     "drawer_learn": "Learn Hub & Guides",
     "drawer_myths": "Busting Myths vs Facts",
     "drawer_luna": "Ask Luna AI Assistant",
-    "drawer_community": "Community Discussions",
+    "drawer_community": "Community",
     "drawer_emergency": "Emergency Supplies",
     "drawer_map": "Find Pad Hubs & Clinics",
     "drawer_sponsor": "Sponsor a Girl",
