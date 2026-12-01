@@ -140,10 +140,10 @@ export default function LearnShow({
 
     const getEmbedUrl = (url) => {
         if (!url) return null;
-        const ytMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{6,})/);
-        if (ytMatch) return `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&mute=1&playsinline=1&rel=0`;
+        const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+        if (ytMatch) return `https://www.youtube.com/embed/${ytMatch[1]}?playsinline=1&rel=0`;
         const vimeoMatch = url.match(/vimeo\.com\/(\d+)/);
-        if (vimeoMatch) return `https://player.vimeo.com/video/${vimeoMatch[1]}?autoplay=1&muted=1`;
+        if (vimeoMatch) return `https://player.vimeo.com/video/${vimeoMatch[1]}`;
         return null;
     };
 
@@ -367,11 +367,10 @@ export default function LearnShow({
                         ) : (
                             <video
                                 controls
-                                autoPlay
-                                muted
                                 playsInline
+                                preload="metadata"
                                 src={resource.video_url}
-                                className="w-full rounded-2xl bg-slate-900 max-h-56"
+                                className="w-full rounded-2xl bg-slate-900 max-h-64"
                             />
                         )}
                     </div>

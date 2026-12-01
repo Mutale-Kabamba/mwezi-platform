@@ -19,6 +19,7 @@ use App\Models\SupportTicket;
 use App\Models\User;
 use App\Models\UserLearningProgress;
 use App\Services\EStudioImportService;
+use App\Services\EStudioMediaService;
 use App\Services\ReportExportService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -531,20 +532,38 @@ class AdminPortalController extends Controller
         }
 
         // Default: Course / Lesson / Module from scratch
+        $media = app(EStudioMediaService::class);
+        $rawVideoUrl = $media->normalizeVideoUrl($request->input('video_url'));
+        if ($rawVideoUrl !== null) {
+            $request->merge(['video_url' => $rawVideoUrl]);
+        }
+
         $validated = $request->validate([
             'category_id' => 'required|exists:educational_categories,id',
             'title' => 'required|string|max:200',
-            'format' => 'required|in:article,step_by_step_guide,video,infographic,quiz',
+            'format' => 'required|in:article,step_by_step_guide,checklist,video,infographic,audio_guide,quiz',
             'course_title' => 'nullable|string|max:200',
             'module_order' => 'nullable|integer|min:1|max:100',
             'summary' => 'required|string|max:500',
-            'body_content' => 'required|string',
+            'body_content' => 'required_unless:format,video|nullable|string',
             'video_url' => 'nullable|url|max:500',
+            'video_file' => 'nullable|file|mimes:mp4,webm,mov,m4v,ogv|max:102400',
             'read_time_minutes' => 'nullable|integer|min:1|max:120',
             'is_featured' => 'nullable|boolean',
             'attachments' => 'nullable|array|max:5',
-            'attachments.*' => 'file|mimes:pdf,doc,docx,ppt,pptx,xls,xlsx,txt,png,jpg,jpeg|max:15360',
+            'attachments.*' => 'file|mimes:pdf,doc,docx,ppt,pptx,xls,xlsx,csv,txt,png,jpg,jpeg|max:15360',
         ]);
+
+        $resolvedVideoUrl = $validated['video_url'] ?? null;
+        if ($request->hasFile('video_file') && empty($resolvedVideoUrl)) {
+            $resolvedVideoUrl = $media->storeVideoFile($request->file('video_file'));
+        }
+
+        if ($validated['format'] === 'video' && empty($resolvedVideoUrl)) {
+            return back()->withErrors([
+                'video_url' => 'Please paste a YouTube video link or upload a video file.',
+            ])->withInput();
+        }
 
         $courseTitle = !empty($validated['course_title']) ? trim($validated['course_title']) : null;
         $courseGroupSlug = $this->resolveOrCreateCourseGroupSlug($courseTitle);
@@ -561,25 +580,15 @@ class AdminPortalController extends Controller
             'course_title' => $courseTitle,
             'module_order' => $courseGroupSlug ? ($validated['module_order'] ?? 1) : null,
             'summary' => $validated['summary'],
-            'body_content' => $validated['body_content'],
-            'video_url' => $validated['video_url'] ?? null,
+            'body_content' => trim((string) ($validated['body_content'] ?? '')) ?: $validated['summary'],
+            'video_url' => $resolvedVideoUrl,
             'read_time_minutes' => $validated['read_time_minutes'] ?? 5,
             'is_featured' => (bool) ($validated['is_featured'] ?? false),
             'offline_cacheable' => true,
         ]);
 
         if ($request->hasFile('attachments')) {
-            foreach ($request->file('attachments') as $file) {
-                $path = $file->store('learning-materials', 'public');
-                EducationalResourceAttachment::create([
-                    'resource_id' => $resource->id,
-                    'title' => pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME),
-                    'file_name' => $file->getClientOriginalName(),
-                    'file_path' => $path,
-                    'mime_type' => $file->getMimeType(),
-                    'file_size' => $file->getSize(),
-                ]);
-            }
+            $media->storeAttachments($resource, $request->file('attachments'), $request->user()->id);
         }
 
         return back()->with('success', "Course '{$resource->title}' published in E-Studio!");
@@ -759,17 +768,7 @@ class AdminPortalController extends Controller
         ]);
 
         if ($request->hasFile('attachments')) {
-            foreach ($request->file('attachments') as $file) {
-                $path = $file->store('learning-materials', 'public');
-                EducationalResourceAttachment::create([
-                    'resource_id' => $resource->id,
-                    'title' => pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME),
-                    'file_name' => $file->getClientOriginalName(),
-                    'file_path' => $path,
-                    'mime_type' => $file->getMimeType(),
-                    'file_size' => $file->getSize(),
-                ]);
-            }
+            app(EStudioMediaService::class)->storeAttachments($resource, $request->file('attachments'), $request->user()->id);
         }
 
         return back()->with('success', "Course '{$resource->title}' uploaded and published.");
