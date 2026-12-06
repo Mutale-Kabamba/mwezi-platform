@@ -93,8 +93,22 @@ class DashboardController extends Controller
         $cycleInfo['is_first_year_menarche'] = (bool) ($profile?->is_first_year_menarche ?? false);
         $cycleInfo['average_cycle_length'] = $profile?->average_cycle_length ?? 28;
 
-        // 2. Recommended Course
-        $featuredQuery = EducationalResource::where('review_status', 'approved')->with('category');
+        // 2. Recommended Course (strictly excludes courses already completed by this user)
+        $completedResourceIds = UserLearningProgress::where('user_id', $user->id)
+            ->whereNotNull('completed_at')
+            ->pluck('resource_id')
+            ->all();
+
+        $featuredQuery = EducationalResource::where('review_status', 'approved')
+            ->when(!empty($completedResourceIds), fn ($q) => $q->whereNotIn('id', $completedResourceIds))
+            ->when($user->role === 'primary_user', function ($q) {
+                $q->where(function ($sq) {
+                    $sq->whereNull('audience_persona')
+                       ->orWhereNotIn('audience_persona', ['mother_guardian', 'father_guardian']);
+                });
+            })
+            ->with('category');
+
         $featuredArticle = null;
         if ($profile && in_array($profile->preferred_product_type, ['reusable_pads', 'need_supplies'], true)) {
             $featuredArticle = (clone $featuredQuery)
@@ -154,8 +168,11 @@ class DashboardController extends Controller
                 $persona = $conn->resolveParentPersona($user);
                 $normPerms = $conn->normalizedPermissions($user);
                 $rawPerms = is_array($conn->permissions) ? $conn->permissions : [];
+                $childAgeVal = isset($rawPerms['child_age']) ? (int) $rawPerms['child_age'] : null;
                 $isUnder15 = (bool) (($rawPerms['child_under_15'] ?? false)
-                    || in_array($rawPerms['tier'] ?? '', ['tier_1_10_14', 'tier_1_10_13'], true)
+                    || ($rawPerms['child_15_or_below'] ?? false)
+                    || (!is_null($childAgeVal) && $childAgeVal <= 15)
+                    || in_array($rawPerms['tier'] ?? '', ['tier_1_10_14', 'tier_1_10_13', 'tier_1_8_15'], true)
                     || ($childProfile?->age_band === '10_13_early_teen'));
                 $hasStarted = (bool) ($childProfile?->has_started_period ?? false);
                 $isFirstYearMenarche = (bool) (($childProfile?->is_first_year_menarche ?? false) || $isUnder15);
@@ -329,7 +346,7 @@ class DashboardController extends Controller
 
                     $coLearning = $youthApprovedResources
                         ->reject(fn ($res) => in_array($res->id, $completedIds, true))
-                        ->take(3)
+                        ->take(1)
                         ->map(fn ($res) => [
                             'id' => $res->id,
                             'title' => $res->title,
@@ -389,6 +406,7 @@ class DashboardController extends Controller
                         'id' => $m->id,
                         'request_category' => $m->request_category,
                         'request_status' => $m->request_status,
+                        'response_note' => $m->response_note,
                         'body' => $m->body,
                         'created_at_human' => $m->created_at?->diffForHumans() ?? 'Recently',
                     ])
@@ -441,10 +459,18 @@ class DashboardController extends Controller
                 'audience_persona' => $r->audience_persona,
             ];
 
-            $parentGuides = EducationalResource::where('review_status', 'approved')
+            // Exclude guides already completed by this parent, and recommend just 1 uncompleted course per category
+            $uncompletedParentGuides = EducationalResource::where('review_status', 'approved')
                 ->whereIn('audience_persona', ['mother_guardian', 'hygiene_guide', 'disposal_guide', 'father_guardian'])
+                ->when(!empty($completedResourceIds), fn ($q) => $q->whereNotIn('id', $completedResourceIds))
                 ->orderBy('module_order')
                 ->get();
+
+            $allParentCounts = EducationalResource::where('review_status', 'approved')
+                ->whereIn('audience_persona', ['mother_guardian', 'hygiene_guide', 'disposal_guide', 'father_guardian'])
+                ->selectRaw('audience_persona, COUNT(*) as total')
+                ->groupBy('audience_persona')
+                ->pluck('total', 'audience_persona');
 
             $parentTopic = CommunityTopic::where('slug', 'parent-family-support')->first();
             $parentCommunityPostsCount = $parentTopic
@@ -454,10 +480,22 @@ class DashboardController extends Controller
             $parentDashboard = [
                 'persona' => $resolvedParentPersona,
                 'tracks' => [
-                    'mother_centre' => $parentGuides->where('audience_persona', 'mother_guardian')->map($mapResource)->values(),
-                    'hygiene_education' => $parentGuides->where('audience_persona', 'hygiene_guide')->map($mapResource)->values(),
-                    'disposal_education' => $parentGuides->where('audience_persona', 'disposal_guide')->map($mapResource)->values(),
-                    'father_centre' => $parentGuides->where('audience_persona', 'father_guardian')->map($mapResource)->values(),
+                    'mother_centre' => $uncompletedParentGuides->where('audience_persona', 'mother_guardian')->take(1)->map($mapResource)->values(),
+                    'hygiene_education' => $uncompletedParentGuides->where('audience_persona', 'hygiene_guide')->take(1)->map($mapResource)->values(),
+                    'disposal_education' => $uncompletedParentGuides->where('audience_persona', 'disposal_guide')->take(1)->map($mapResource)->values(),
+                    'father_centre' => $uncompletedParentGuides->where('audience_persona', 'father_guardian')->take(1)->map($mapResource)->values(),
+                ],
+                'track_totals' => [
+                    'mother_centre' => (int) ($allParentCounts['mother_guardian'] ?? 0),
+                    'hygiene_education' => (int) ($allParentCounts['hygiene_guide'] ?? 0),
+                    'disposal_education' => (int) ($allParentCounts['disposal_guide'] ?? 0),
+                    'father_centre' => (int) ($allParentCounts['father_guardian'] ?? 0),
+                ],
+                'track_uncompleted_counts' => [
+                    'mother_centre' => $uncompletedParentGuides->where('audience_persona', 'mother_guardian')->count(),
+                    'hygiene_education' => $uncompletedParentGuides->where('audience_persona', 'hygiene_guide')->count(),
+                    'disposal_education' => $uncompletedParentGuides->where('audience_persona', 'disposal_guide')->count(),
+                    'father_centre' => $uncompletedParentGuides->where('audience_persona', 'father_guardian')->count(),
                 ],
                 'parent_community_slug' => 'parent-family-support',
                 'parent_community_posts_count' => $parentCommunityPostsCount,

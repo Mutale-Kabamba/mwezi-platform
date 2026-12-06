@@ -27,10 +27,11 @@ export default function FatherDashboardView({
 }) {
     const [selectedIdx, setSelectedIdx] = useState(0);
     const [showCalendar, setShowCalendar] = useState(false);
+    const [learningExpanded, setLearningExpanded] = useState(false);
     const [sendingAction, setSendingAction] = useState(false);
 
     const activeChild = childrenSummaries[selectedIdx] || childrenSummaries[0] || null;
-    const fatherGuides = parentDashboard?.tracks?.father_centre || [];
+    const recommendedFatherGuide = (parentDashboard?.tracks?.father_centre || [])[0] || null;
 
     const sendSupportCheckIn = (text) => {
         if (!activeChild || sendingAction) return;
@@ -84,7 +85,7 @@ export default function FatherDashboardView({
     };
 
     return (
-        <div className="space-y-5 pb-4">
+        <div className="space-y-4 pb-4">
             {/* HEADER GREETING & DIGNITY GUARDRAIL BADGE */}
             <div className="flex items-end justify-between px-1 pt-1">
                 <div>
@@ -131,7 +132,7 @@ export default function FatherDashboardView({
                     <div className="space-y-1">
                         <h2 className="text-sm font-bold text-[#2D2638]">Support Your Daughter&apos;s Journey</h2>
                         <p className="text-xs text-[#6E637C] leading-relaxed">
-                            Link your daughter&apos;s account or create an under-15 profile to receive discreet supply requests, celebrate learning milestones, and stay prepared.
+                            Link your daughter&apos;s account or create an age 15 &amp; below profile to receive discreet supply requests, celebrate learning milestones, and stay prepared.
                         </p>
                     </div>
                     <Link
@@ -146,7 +147,7 @@ export default function FatherDashboardView({
 
             {activeChild && (
                 <>
-                    {/* SECTION D (PRIORITY): DISCREET SUPPORT REQUESTS FROM DAUGHTER */}
+                    {/* SECTION D (PRIORITY): DISCREET SUPPORT REQUESTS FROM DAUGHTER (Inline Response) */}
                     {activeChild.pending_support_requests?.length > 0 && (
                         <div className="bg-gradient-to-br from-purple-50 to-indigo-50 rounded-[24px] p-4 border border-purple-200/80 shadow-xs space-y-2.5">
                             <div className="flex items-center justify-between">
@@ -157,7 +158,7 @@ export default function FatherDashboardView({
                                     href={`/family-connect?connection=${activeChild.connection_id}`}
                                     className="text-[11px] font-bold text-[#7C3AED]"
                                 >
-                                    Open Connect →
+                                    View in Connect →
                                 </Link>
                             </div>
                             {activeChild.pending_support_requests.map((req) => (
@@ -169,6 +170,11 @@ export default function FatherDashboardView({
                                         <span className="text-[#8A7F99]">{req.created_at_human}</span>
                                     </div>
                                     <p className="text-xs text-[#2D2638] font-medium leading-relaxed">{req.body}</p>
+                                    {req.response_note && (
+                                        <div className="px-2.5 py-1.5 rounded-xl bg-purple-50 text-[11px] text-[#5B21B6] font-medium">
+                                            Your reply: &ldquo;{req.response_note}&rdquo;
+                                        </div>
+                                    )}
                                     <div className="flex items-center gap-2">
                                         {req.request_status === 'pending' && (
                                             <button
@@ -194,80 +200,98 @@ export default function FatherDashboardView({
                         </div>
                     )}
 
-                    {/* SECTION A: UNDERSTANDING WHAT HIS DAUGHTER IS LEARNING */}
-                    <div className="bg-white/85 backdrop-blur-xl rounded-[26px] p-5 shadow-[0_8px_28px_-12px_rgba(45,38,56,0.10)] border border-white space-y-4">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#7C3AED] block">
-                                    Educational Awareness
-                                </span>
-                                <h2 className="text-[15px] font-bold text-[#2D2638]">
-                                    {(activeChild.primary_name || 'Daughter').split(' ')[0]}&apos;s Learning Milestones
-                                </h2>
+                    {/* SECTION A: DAUGHTER'S LEARNING — COLLAPSIBLE WITH KEY DETAILS */}
+                    <div className="bg-white/85 backdrop-blur-xl rounded-[26px] p-4 shadow-[0_8px_28px_-12px_rgba(45,38,56,0.10)] border border-white space-y-3">
+                        <button
+                            type="button"
+                            onClick={() => setLearningExpanded((v) => !v)}
+                            className="w-full text-left space-y-2.5"
+                        >
+                            <div className="flex items-center justify-between gap-2">
+                                <div className="min-w-0">
+                                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#7C3AED] block">
+                                        Daughter&apos;s Learning
+                                    </span>
+                                    <h2 className="text-sm font-bold text-[#2D2638] truncate">
+                                        {(activeChild.primary_name || 'Daughter').split(' ')[0]}&apos;s Milestones
+                                    </h2>
+                                </div>
+                                <div className="flex items-center gap-2 shrink-0">
+                                    {activeChild.learning?.shared && (
+                                        <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-extrabold">
+                                            {activeChild.learning.completed_count} Done ({activeChild.learning.overall_percent}%)
+                                        </span>
+                                    )}
+                                    <ChevronDown
+                                        className={`w-4 h-4 text-[#6E637C] transition-transform duration-200 ${
+                                            learningExpanded ? 'rotate-180' : ''
+                                        }`}
+                                    />
+                                </div>
                             </div>
-                            {activeChild.learning?.shared && (
-                                <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-extrabold">
-                                    {activeChild.learning.completed_count} Completed
-                                </span>
-                            )}
-                        </div>
 
-                        {activeChild.learning?.shared ? (
-                            <>
-                                <div className="space-y-1.5">
-                                    <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                            {activeChild.learning?.shared && (
+                                <div className="space-y-1">
+                                    <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
                                         <div
                                             className="h-full bg-[#7C3AED] rounded-full transition-all"
-                                            style={{ width: `${Math.max(6, activeChild.learning.overall_percent || 0)}%` }}
+                                            style={{ width: `${Math.max(5, activeChild.learning.overall_percent || 0)}%` }}
                                         />
                                     </div>
                                     <div className="flex items-center justify-between text-[10.5px] text-[#7A6F8A]">
-                                        <span>General curriculum progress: {activeChild.learning.overall_percent}%</span>
                                         <span>{activeChild.learning.in_progress_count} active topic(s)</span>
+                                        <span className="font-semibold text-[#7C3AED]">
+                                            {learningExpanded ? 'Hide details' : 'Tap for details'}
+                                        </span>
                                     </div>
                                 </div>
+                            )}
+                        </button>
 
-                                {/* General Topics Overview */}
-                                {activeChild.learning.topics_overview?.length > 0 ? (
-                                    <div className="space-y-1.5">
-                                        <span className="text-[11px] font-bold text-[#2D2638] block">
-                                            General Topics Explored
-                                        </span>
-                                        <div className="grid grid-cols-1 gap-1.5">
-                                            {activeChild.learning.topics_overview.map((t, idx) => (
-                                                <div
-                                                    key={idx}
-                                                    className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50/90 border border-slate-100 text-xs"
-                                                >
-                                                    <span className="font-semibold text-[#2D2638] truncate pr-2">{t.topic}</span>
-                                                    <span className="text-[10.5px] font-bold text-[#7C3AED] shrink-0">
-                                                        {t.completed > 0 ? `${t.completed} done` : 'Exploring'}
-                                                    </span>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </div>
+                        {learningExpanded && (
+                            <div className="pt-2 border-t border-slate-100 space-y-2.5">
+                                {activeChild.learning?.shared ? (
+                                    <>
+                                        {activeChild.learning.topics_overview?.length > 0 ? (
+                                            <div className="space-y-1.5">
+                                                <span className="text-[10.5px] font-bold text-[#2D2638] block">
+                                                    General Topics Explored
+                                                </span>
+                                                {activeChild.learning.topics_overview.map((t, idx) => (
+                                                    <div
+                                                        key={idx}
+                                                        className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50/90 border border-slate-100 text-xs"
+                                                    >
+                                                        <span className="font-semibold text-[#2D2638] truncate pr-2">{t.topic}</span>
+                                                        <span className="text-[10.5px] font-bold text-[#7C3AED] shrink-0">
+                                                            {t.completed > 0 ? `${t.completed} done` : 'Exploring'}
+                                                        </span>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        ) : (
+                                            <p className="text-xs text-[#6E637C] bg-slate-50/90 rounded-xl p-3">
+                                                {(activeChild.primary_name || 'Your daughter').split(' ')[0]} is getting started with Mwezi&apos;s puberty and hygiene modules.
+                                            </p>
+                                        )}
+
+                                        {activeChild.learning.needs_attention_topics?.length > 0 && (
+                                            <div className="rounded-xl bg-amber-50/70 border border-amber-100 p-2.5 space-y-0.5">
+                                                <span className="text-[10px] font-bold text-amber-900 block">
+                                                    Topics Currently in Focus
+                                                </span>
+                                                <p className="text-[11px] text-amber-800">
+                                                    {activeChild.learning.needs_attention_topics.join(' · ')}
+                                                </p>
+                                            </div>
+                                        )}
+                                    </>
                                 ) : (
-                                    <p className="text-xs text-[#6E637C] bg-slate-50/90 rounded-xl p-3">
-                                        {(activeChild.primary_name || 'Your daughter').split(' ')[0]} is getting started with Mwezi&apos;s puberty and hygiene modules. You can send an encouraging note or share a starter guide below!
+                                    <p className="text-xs text-[#6E637C]">
+                                        General learning progress is currently set to private by your daughter.
                                     </p>
                                 )}
-
-                                {activeChild.learning.needs_attention_topics?.length > 0 && (
-                                    <div className="rounded-xl bg-amber-50/70 border border-amber-100 p-3 space-y-1">
-                                        <span className="text-[10.5px] font-bold text-amber-900 block">
-                                            Topics Currently in Focus
-                                        </span>
-                                        <p className="text-[11px] text-amber-800">
-                                            {activeChild.learning.needs_attention_topics.join(' · ')}
-                                        </p>
-                                    </div>
-                                )}
-                            </>
-                        ) : (
-                            <p className="text-xs text-[#6E637C]">
-                                General learning progress is currently set to private by your daughter.
-                            </p>
+                            </div>
                         )}
                     </div>
 
@@ -282,12 +306,11 @@ export default function FatherDashboardView({
                                     First-Year Cycle Awareness
                                 </h2>
                             </div>
-                            <span className="px-2.5 py-1 rounded-full bg-purple-50 text-[#7C3AED] text-[10.5px] font-bold">
+                            <span className="px-2.5 py-1 rounded-full bg-purple-50 text-[#7C3AED] text-[10.5px] font-bold shrink-0">
                                 {activeChild.cycle_shared ? activeChild.phase : 'Daughter-Controlled'}
                             </span>
                         </div>
 
-                        {/* General Support Reminder (Never exposes intimate details) */}
                         <div className="rounded-2xl bg-purple-50/70 border border-purple-100 p-3.5 space-y-1">
                             <span className="text-[10.5px] font-bold text-[#6D28D9] uppercase tracking-wide block">
                                 Practical Support Reminder
@@ -299,16 +322,14 @@ export default function FatherDashboardView({
                             </p>
                         </div>
 
-                        {/* First-Year Irregularity Education */}
                         <div className="rounded-2xl bg-slate-50/95 border border-slate-100 p-3.5 flex items-start gap-2.5">
                             <Info className="w-4 h-4 text-[#7C3AED] shrink-0 mt-0.5" />
                             <div className="text-[11.5px] text-[#4A4158] leading-relaxed">
                                 <strong className="text-[#2D2638] block mb-0.5">Why First-Year Cycles Vary</strong>
-                                During the first 1–2 years of menstruation, periods are naturally irregular—sometimes arriving 21 to 45 days apart or skipping a month while hormones settle. Steady household readiness matters far more than exact calendar dates.
+                                During the first 1–2 years of menstruation, periods are naturally irregular—sometimes arriving 21 to 45 days apart or skipping a month while hormones settle.
                             </div>
                         </div>
 
-                        {/* Optional Shared Start/End Calendar (ONLY if daughter enabled share_calendar_dates) */}
                         {activeChild.cycle_shared && activeChild.shared_calendar && (
                             <div className="space-y-2.5 pt-0.5">
                                 <button
@@ -333,25 +354,26 @@ export default function FatherDashboardView({
                         )}
                     </div>
 
-                    {/* SECTION D: LOW-AWKWARDNESS FATHER–DAUGHTER CHECK-IN BRIDGE */}
-                    <div className="bg-white/85 backdrop-blur-xl rounded-[26px] p-5 shadow-[0_8px_28px_-12px_rgba(45,38,56,0.10)] border border-white space-y-3">
-                        <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                                <div className="w-8 h-8 rounded-xl bg-purple-50 text-[#7C3AED] flex items-center justify-center">
+                    {/* SECTION D: CHECK IN WITH — COMPACT PROPORTIONED CONNECT BUTTON */}
+                    <div className="bg-white/85 backdrop-blur-xl rounded-[26px] p-4 shadow-[0_8px_28px_-12px_rgba(45,38,56,0.10)] border border-white space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                                <div className="w-8 h-8 rounded-xl bg-purple-50 text-[#7C3AED] flex items-center justify-center shrink-0">
                                     <MessageCircle className="w-4 h-4" />
                                 </div>
-                                <div>
-                                    <h3 className="text-xs font-bold text-[#2D2638]">
-                                        Support Check-Ins
+                                <div className="min-w-0">
+                                    <h3 className="text-xs font-bold text-[#2D2638] truncate">
+                                        Check In With {(activeChild.primary_name || '').split(' ')[0]}
                                     </h3>
-                                    <p className="text-[10.5px] text-[#8A7F99]">Easy, comfortable ways to ask if she needs anything</p>
+                                    <p className="text-[10px] text-[#8A7F99] truncate">Easy, comfortable support messages</p>
                                 </div>
                             </div>
                             <Link
                                 href={`/family-connect?connection=${activeChild.connection_id}`}
-                                className="px-3 py-1.5 rounded-full bg-[#7C3AED] text-white text-[11px] font-bold"
+                                className="inline-flex items-center gap-0.5 px-2.5 py-1 rounded-full bg-purple-50 hover:bg-purple-100 text-[#6D28D9] text-[10.5px] font-bold shrink-0 whitespace-nowrap transition"
                             >
-                                Open Connect
+                                <span>Connect</span>
+                                <ChevronRight className="w-3 h-3" />
                             </Link>
                         </div>
 
@@ -377,66 +399,80 @@ export default function FatherDashboardView({
                 </>
             )}
 
-            {/* SECTION C: FATHER'S PARENT LEARNING CENTRE */}
+            {/* SECTION C: FATHER'S LEARNING CENTRE — 1 UNCOMPLETED GUIDE + VIEW MORE */}
             <div className="bg-white/85 backdrop-blur-xl rounded-[26px] p-5 shadow-[0_8px_28px_-12px_rgba(45,38,56,0.10)] border border-white space-y-3.5">
-                <div className="flex items-center justify-between">
-                    <div>
+                <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
                         <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#7C3AED] block">
                             Parent Learning Centre
                         </span>
-                        <h2 className="text-[15px] font-bold text-[#2D2638]">
-                            Father &amp; Male Guardian Guides
+                        <h2 className="text-[15px] font-bold text-[#2D2638] truncate">
+                            Recommended Dad&apos;s Guide
                         </h2>
                     </div>
-                    <Link href="/learn?persona=father_guardian" className="text-[11px] font-bold text-[#7C3AED]">
-                        All Guides →
+                    <Link
+                        href="/learn?persona=father_guardian"
+                        className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#7C3AED] shrink-0 whitespace-nowrap"
+                    >
+                        <span>View more</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
                     </Link>
                 </div>
 
-                <div className="space-y-2.5">
-                    {fatherGuides.map((guide) => (
-                        <div
-                            key={guide.id}
-                            className="p-3.5 rounded-2xl bg-slate-50/90 border border-slate-100 space-y-2"
-                        >
-                            <Link href={`/learn/article/${guide.slug}`} className="block space-y-1">
-                                <div className="flex items-center justify-between">
-                                    <span className="px-2 py-0.5 rounded-full bg-purple-50 text-[#7C3AED] text-[10px] font-bold">
-                                        Dad&apos;s Guide
+                {recommendedFatherGuide ? (
+                    <div className="p-3.5 rounded-2xl bg-slate-50/90 border border-slate-100 space-y-2">
+                        <Link href={`/learn/article/${recommendedFatherGuide.slug}`} className="block space-y-1">
+                            <div className="flex items-center justify-between">
+                                <span className="px-2 py-0.5 rounded-full bg-purple-50 text-[#7C3AED] text-[10px] font-bold">
+                                    Next Lesson
+                                </span>
+                                {recommendedFatherGuide.read_time_minutes && (
+                                    <span className="text-[10px] text-[#8A7F99] inline-flex items-center gap-1">
+                                        <Clock className="w-3 h-3" />
+                                        <span>{recommendedFatherGuide.read_time_minutes} min</span>
                                     </span>
-                                    {guide.read_time_minutes && (
-                                        <span className="text-[10px] text-[#8A7F99] inline-flex items-center gap-1">
-                                            <Clock className="w-3 h-3" />
-                                            <span>{guide.read_time_minutes} min</span>
-                                        </span>
-                                    )}
-                                </div>
-                                <h3 className="text-xs font-bold text-[#2D2638] leading-snug">{guide.title}</h3>
-                                <p className="text-[11px] text-[#6E637C] line-clamp-2 leading-relaxed">{guide.summary}</p>
+                                )}
+                            </div>
+                            <h3 className="text-xs font-bold text-[#2D2638] leading-snug">{recommendedFatherGuide.title}</h3>
+                            <p className="text-[11px] text-[#6E637C] line-clamp-2 leading-relaxed">{recommendedFatherGuide.summary}</p>
+                        </Link>
+                        <div className="flex items-center justify-between pt-1.5 border-t border-slate-200/60">
+                            <Link
+                                href={`/learn/article/${recommendedFatherGuide.slug}`}
+                                className="text-[11px] font-bold text-[#7C3AED] inline-flex items-center gap-1"
+                            >
+                                <BookOpen className="w-3.5 h-3.5" />
+                                <span>Start Lesson</span>
                             </Link>
-                            <div className="flex items-center justify-between pt-1 border-t border-slate-200/60">
-                                <Link
-                                    href={`/learn/article/${guide.slug}`}
-                                    className="text-[11px] font-bold text-[#7C3AED] inline-flex items-center gap-1"
-                                >
-                                    <BookOpen className="w-3.5 h-3.5" />
-                                    <span>Read Guide</span>
-                                </Link>
+                            <div className="flex items-center gap-3">
                                 {activeChild && (
                                     <button
                                         type="button"
                                         disabled={sendingAction}
-                                        onClick={() => shareGuideWithDaughter(guide)}
+                                        onClick={() => shareGuideWithDaughter(recommendedFatherGuide)}
                                         className="text-[11px] font-bold text-[#5E546B] hover:text-[#2D2638] inline-flex items-center gap-1"
                                     >
                                         <Share2 className="w-3 h-3" />
                                         <span>Share</span>
                                     </button>
                                 )}
+                                <Link href="/learn?persona=father_guardian" className="text-[11px] font-semibold text-[#5E546B]">
+                                    View more →
+                                </Link>
                             </div>
                         </div>
-                    ))}
-                </div>
+                    </div>
+                ) : (
+                    <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-100 text-center space-y-1">
+                        <CheckCircle2 className="w-5 h-5 text-emerald-600 mx-auto" />
+                        <p className="text-xs font-bold text-emerald-900">
+                            All Father&apos;s Learning Centre guides completed!
+                        </p>
+                        <Link href="/learn?persona=father_guardian" className="inline-block text-[11px] font-bold text-[#7C3AED]">
+                            Browse all guides →
+                        </Link>
+                    </div>
+                )}
             </div>
 
             {/* COMMUNITY & PRIVACY SAFEGUARD FOOTER */}

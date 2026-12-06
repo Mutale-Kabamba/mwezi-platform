@@ -93,6 +93,11 @@ class TrustedCircleController extends Controller
                 $predictedDate = $predictedStart->format('M d, Y');
             }
             $perms = $conn->permissions ?? [];
+            $childAgeVal = isset($perms['child_age']) ? (int) $perms['child_age'] : null;
+            $is15OrBelow = (bool) (($perms['child_under_15'] ?? false)
+                || ($perms['child_15_or_below'] ?? false)
+                || (!is_null($childAgeVal) && $childAgeVal <= 15)
+                || in_array($perms['tier'] ?? '', ['tier_1_10_14', 'tier_1_10_13', 'tier_1_8_15'], true));
 
             return [
                 'connection_id' => $conn->id,
@@ -101,13 +106,20 @@ class TrustedCircleController extends Controller
                 'username' => $child?->username,
                 'relationship' => $conn->relationship,
                 'persona' => $conn->resolveParentPersona($user),
-                'child_age' => $perms['child_age'] ?? null,
-                'is_under_15' => (bool) ($perms['child_under_15'] ?? (($perms['tier'] ?? '') === 'tier_1_10_14' || ($perms['tier'] ?? '') === 'tier_1_10_13')),
+                'child_age' => $childAgeVal,
+                'is_under_15' => $is15OrBelow,
+                'is_15_or_below' => $is15OrBelow,
                 'has_started_period' => $hasStarted,
+                'is_first_year_menarche' => (bool) ($profile?->is_first_year_menarche ?? true),
+                'last_period_start' => $profile?->last_period_start?->format('Y-m-d'),
+                'average_cycle_length' => $profile?->average_cycle_length ?? 30,
+                'average_period_length' => $profile?->average_period_length ?? 5,
+                'preferred_product_type' => $profile?->preferred_product_type ?? 'disposable_pads',
                 'cycle_shared' => $normPerms['cycle_phase'],
                 'days_until_next' => $daysUntil,
                 'predicted_start_date' => $predictedDate,
                 'luna_ai_level' => $perms['luna_ai_level'] ?? 'guided',
+                'emergency_alerts' => (bool) ($perms['emergency_alerts'] ?? true),
                 'permissions' => $perms,
                 'normalized_permissions' => $normPerms,
             ];
@@ -567,10 +579,15 @@ class TrustedCircleController extends Controller
         }
 
         $validated = $request->validate([
-            'tier' => 'nullable|in:tier_1_10_14,tier_2_15_19',
+            'tier' => 'nullable|in:tier_1_10_14,tier_1_8_15,tier_2_15_19',
             'child_name' => 'required|string|max:120',
             'child_age' => 'nullable|integer|min:8|max:19',
             'has_started_period' => 'nullable|boolean',
+            'is_first_year_menarche' => 'nullable|boolean',
+            'last_period_start' => 'nullable|date',
+            'average_cycle_length' => 'nullable|integer|min:18|max:60',
+            'average_period_length' => 'nullable|integer|min:1|max:14',
+            'preferred_product_type' => 'nullable|in:reusable_pads,disposable_pads,cloth,both,need_supplies',
             'username' => 'nullable|string|max:50|unique:users,username',
             'pin_code' => 'nullable|string|min:4|max:12',
             'child_code' => 'nullable|string|min:4|max:12',
@@ -580,9 +597,9 @@ class TrustedCircleController extends Controller
             'tip_sharing' => 'nullable|boolean',
         ]);
 
-        $tier = $validated['tier'] ?? (((int) ($validated['child_age'] ?? 12) < 15) ? 'tier_1_10_14' : 'tier_2_15_19');
+        $tier = $validated['tier'] ?? (((int) ($validated['child_age'] ?? 12) <= 15) ? 'tier_1_10_14' : 'tier_2_15_19');
 
-        if ($tier === 'tier_1_10_14') {
+        if (in_array($tier, ['tier_1_10_14', 'tier_1_8_15'], true)) {
             $accessCode = trim((string) ($validated['child_code'] ?? $validated['pin_code'] ?? ''));
             if (strlen($accessCode) < 4) {
                 return back()->withErrors([
@@ -643,19 +660,29 @@ class TrustedCircleController extends Controller
                 'data_retention_consent_at' => now(),
             ]);
 
+            $avgCycleLen = (int) ($validated['average_cycle_length'] ?? 30);
+            $avgPeriodLen = (int) ($validated['average_period_length'] ?? 5);
+            $lastStart = !empty($validated['last_period_start'])
+                ? Carbon::parse($validated['last_period_start'])
+                : null;
+
             \App\Models\CycleProfile::create([
                 'user_id' => $child->id,
                 'age_band' => $childAge <= 13 ? '10_13_early_teen' : '14_17_secondary',
                 'has_started_period' => $hasStarted,
-                'average_cycle_length' => 30,
-                'average_period_length' => 5,
+                'is_first_year_menarche' => (bool) ($validated['is_first_year_menarche'] ?? true),
+                'preferred_product_type' => $validated['preferred_product_type'] ?? 'disposable_pads',
+                'last_period_start' => $lastStart?->toDateString(),
+                'average_cycle_length' => $avgCycleLen,
+                'average_period_length' => $avgPeriodLen,
             ]);
 
             if ($hasStarted) {
+                $predStart = $lastStart ? (clone $lastStart)->addDays($avgCycleLen) : Carbon::today()->addDays(14);
                 CyclePrediction::create([
                     'user_id' => $child->id,
-                    'predicted_start_date' => Carbon::today()->addDays(14)->toDateString(),
-                    'predicted_end_date' => Carbon::today()->addDays(19)->toDateString(),
+                    'predicted_start_date' => $predStart->toDateString(),
+                    'predicted_end_date' => (clone $predStart)->addDays(max(1, $avgPeriodLen - 1))->toDateString(),
                     'confidence_score' => 0.85,
                 ]);
             }
@@ -671,6 +698,7 @@ class TrustedCircleController extends Controller
                 'permissions' => [
                     'tier' => 'tier_1_10_14',
                     'child_under_15' => true,
+                    'child_15_or_below' => true,
                     'child_age' => $childAge,
                     'luna_ai_level' => $validated['luna_ai_level'] ?? 'guided',
                     'emergency_alerts' => (bool) ($validated['emergency_alerts'] ?? true),
@@ -710,5 +738,146 @@ class TrustedCircleController extends Controller
         ]);
 
         return back()->with('success', "Tier 2 consent invite generated for {$validated['child_name']} (Code: {$inviteCode}).");
+    }
+
+    /**
+     * Update details, access code, and first-cycle setup for a linked child aged 15 & below.
+     */
+    public function updateDependent(Request $request, TrustedConnection $connection)
+    {
+        $guardian = $request->user();
+        if ((int) $connection->trusted_user_id !== (int) $guardian->id || $connection->status !== 'active') {
+            abort(403, 'Unauthorized child account access.');
+        }
+
+        $perms = is_array($connection->permissions) ? $connection->permissions : [];
+        $currentAge = isset($perms['child_age']) ? (int) $perms['child_age'] : null;
+        $is15OrBelow = (bool) (($perms['child_under_15'] ?? false)
+            || ($perms['child_15_or_below'] ?? false)
+            || (!is_null($currentAge) && $currentAge <= 15)
+            || in_array($perms['tier'] ?? '', ['tier_1_10_14', 'tier_1_10_13', 'tier_1_8_15'], true));
+
+        if (!$is15OrBelow) {
+            abort(403, 'Direct parent profile & first-cycle management is restricted to children aged 15 and below.');
+        }
+
+        $validated = $request->validate([
+            'child_name' => 'required|string|max:120',
+            'child_age' => 'required|integer|min:8|max:15',
+            'child_code' => 'nullable|string|min:4|max:12',
+            'has_started_period' => 'required|boolean',
+            'is_first_year_menarche' => 'nullable|boolean',
+            'last_period_start' => 'nullable|date',
+            'average_cycle_length' => 'nullable|integer|min:18|max:60',
+            'average_period_length' => 'nullable|integer|min:1|max:14',
+            'preferred_product_type' => 'nullable|in:reusable_pads,disposable_pads,cloth,both,need_supplies',
+            'luna_ai_level' => 'nullable|in:guided,restricted,full',
+            'emergency_alerts' => 'nullable|boolean',
+            'share_calendar_dates' => 'nullable|boolean',
+        ]);
+
+        $child = $connection->primaryUser;
+        if (!$child) {
+            abort(404, 'Child profile not found.');
+        }
+
+        // Optional access code update (check uniqueness against parent & siblings)
+        $newCode = trim((string) ($validated['child_code'] ?? ''));
+        if ($newCode !== '') {
+            if (Hash::check($newCode, $guardian->password)) {
+                return back()->withErrors([
+                    'child_code' => 'Please choose a different code from your own parent password.',
+                ]);
+            }
+
+            $siblingConns = TrustedConnection::where('trusted_user_id', $guardian->id)
+                ->where('id', '!=', $connection->id)
+                ->where('status', 'active')
+                ->with('primaryUser')
+                ->get();
+
+            foreach ($siblingConns as $sibConn) {
+                $sib = $sibConn->primaryUser;
+                if ($sib && (Hash::check($newCode, $sib->password) || ($sib->pin_code_hash && Hash::check($newCode, $sib->pin_code_hash)))) {
+                    return back()->withErrors([
+                        'child_code' => 'Another child under your account already uses this code.',
+                    ]);
+                }
+            }
+
+            $child->password = Hash::make($newCode);
+            $child->pin_code_hash = Hash::make($newCode);
+        }
+
+        $hasStarted = (bool) $validated['has_started_period'];
+        $childAge = (int) $validated['child_age'];
+        $child->name = trim($validated['child_name']);
+        $child->has_personal_cycle = $hasStarted;
+        $child->save();
+
+        // Update or initialize child's CycleProfile & Prediction
+        $avgCycleLen = (int) ($validated['average_cycle_length'] ?? 30);
+        $avgPeriodLen = (int) ($validated['average_period_length'] ?? 5);
+        $lastStart = !empty($validated['last_period_start'])
+            ? Carbon::parse($validated['last_period_start'])
+            : null;
+
+        CycleProfile::updateOrCreate(
+            ['user_id' => $child->id],
+            [
+                'age_band' => $childAge <= 13 ? '10_13_early_teen' : '14_17_secondary',
+                'has_started_period' => $hasStarted,
+                'is_first_year_menarche' => (bool) ($validated['is_first_year_menarche'] ?? true),
+                'preferred_product_type' => $validated['preferred_product_type'] ?? 'disposable_pads',
+                'last_period_start' => $hasStarted ? $lastStart?->toDateString() : null,
+                'average_cycle_length' => $avgCycleLen,
+                'average_period_length' => $avgPeriodLen,
+            ]
+        );
+
+        if ($hasStarted) {
+            if ($lastStart) {
+                \App\Models\CycleLog::firstOrCreate(
+                    [
+                        'user_id' => $child->id,
+                        'logged_date' => $lastStart->toDateString(),
+                    ],
+                    [
+                        'flow_intensity' => 'medium',
+                    ]
+                );
+            }
+
+            $predStart = $lastStart ? (clone $lastStart)->addDays($avgCycleLen) : Carbon::today()->addDays(14);
+            CyclePrediction::updateOrCreate(
+                ['user_id' => $child->id],
+                [
+                    'predicted_start_date' => $predStart->toDateString(),
+                    'predicted_end_date' => (clone $predStart)->addDays(max(1, $avgPeriodLen - 1))->toDateString(),
+                    'confidence_score' => 0.85,
+                ]
+            );
+        }
+
+        $updatedPerms = array_merge($perms, [
+            'child_under_15' => true,
+            'child_15_or_below' => true,
+            'child_age' => $childAge,
+            'luna_ai_level' => $validated['luna_ai_level'] ?? ($perms['luna_ai_level'] ?? 'guided'),
+            'emergency_alerts' => array_key_exists('emergency_alerts', $validated)
+                ? (bool) $validated['emergency_alerts']
+                : (bool) ($perms['emergency_alerts'] ?? true),
+            'cycle_phase' => true,
+        ]);
+
+        if (array_key_exists('share_calendar_dates', $validated) && !is_null($validated['share_calendar_dates'])) {
+            $updatedPerms['share_calendar_dates'] = (bool) $validated['share_calendar_dates'];
+        }
+
+        $connection->update([
+            'permissions' => $updatedPerms,
+        ]);
+
+        return back()->with('success', "{$child->name}'s details and cycle settings have been updated.");
     }
 }

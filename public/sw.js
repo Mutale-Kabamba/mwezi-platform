@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'mwezi-static-v6';
-const PAGE_CACHE = 'mwezi-pages-v6';
+const STATIC_CACHE = 'mwezi-static-v7';
+const PAGE_CACHE = 'mwezi-pages-v7';
 const ACTIVE_CACHES = [STATIC_CACHE, PAGE_CACHE];
 const MAX_STATIC_ENTRIES = 45;
 const MAX_PAGE_ENTRIES = 25;
@@ -61,9 +61,73 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
+  if (!event.data) return;
+
+  if (event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
   }
+
+  if (event.data.type === 'SHOW_LOCAL_NOTIFICATION' && self.registration) {
+    const payload = event.data.payload || {};
+    event.waitUntil(
+      self.registration.showNotification(payload.title || 'Mwezi', {
+        body: payload.body || 'You have a new update in Mwezi.',
+        icon: '/icons/icon-192.png',
+        badge: '/icons/icon-72.png',
+        tag: payload.tag || 'mwezi-live',
+        renotify: false,
+        data: { url: payload.url || '/dashboard' },
+      }).catch(() => {})
+    );
+  }
+});
+
+self.addEventListener('push', (event) => {
+  let payload = {
+    title: 'Mwezi',
+    body: 'New family message or update — tap to open.',
+    url: '/family-connect',
+    tag: 'mwezi-push',
+  };
+
+  if (event.data) {
+    try {
+      const parsed = event.data.json();
+      payload = { ...payload, ...parsed };
+    } catch (_) {
+      const text = event.data.text();
+      if (text) payload.body = text;
+    }
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-72.png',
+      tag: payload.tag,
+      data: { url: payload.url || '/family-connect' },
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || '/dashboard';
+
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
+      for (const client of windowClients) {
+        if (client.url.includes(self.location.origin) && 'focus' in client) {
+          client.navigate(targetUrl);
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+    })
+  );
 });
 
 self.addEventListener('fetch', (event) => {
@@ -72,8 +136,14 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Never cache auth POST/logout/CSRF endpoints
-  if (url.pathname.startsWith('/logout') || url.pathname.startsWith('/sanctum')) {
+  // Never cache auth POST/logout/CSRF or realtime sync/heartbeat JSON endpoints
+  if (
+    url.pathname.startsWith('/logout') ||
+    url.pathname.startsWith('/sanctum') ||
+    url.pathname.endsWith('/sync') ||
+    url.pathname.startsWith('/notifications/') ||
+    url.pathname.startsWith('/family-connect/media/')
+  ) {
     return;
   }
 

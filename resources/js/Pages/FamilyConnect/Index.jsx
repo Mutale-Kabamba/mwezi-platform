@@ -1,20 +1,19 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import MobileAppLayout from '@/Layouts/MobileAppLayout';
+import ImageLightboxModal from '@/Components/ImageLightboxModal';
+import { enablePushNotifications, isPushSupported } from '@/utils/pushNotifications';
 import {
+    Bell,
     BookOpen,
     CheckCircle2,
     ChevronRight,
-    Heart,
     HeartHandshake,
+    Image as ImageIcon,
     Lock,
     MessageCircle,
-    Package,
     Send,
     Share2,
-    Sparkles,
-    Stethoscope,
-    Users,
     X,
 } from 'lucide-react';
 
@@ -47,92 +46,325 @@ const DAUGHTER_SUPPORT_REQUESTS = [
 ];
 
 const PARENT_CHECK_INS = [
-    'Checking in — do you have enough sanitary pads and school supplies for this week?',
-    'How are you feeling today? Let me know if you need anything at all 💜',
-    'So proud of your learning milestones on Mwezi! Always here whenever you want to chat.',
+    {
+        short: '✓ Pad & Supply Check-In',
+        body: 'Checking in — do you have enough sanitary pads and school supplies for this week?',
+    },
+    {
+        short: '💜 Wellbeing Check-In',
+        body: 'How are you feeling today? Let me know if you need anything at all 💜',
+    },
+    {
+        short: '🌟 Celebrate Progress',
+        body: 'So proud of your learning milestones on Mwezi! Always here whenever you want to chat.',
+    },
 ];
+
+function getCsrfToken() {
+    return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+}
 
 export default function FamilyConnectIndex({
     threads = [],
     activeThread = null,
-    messages = [],
+    messages: initialMessages = [],
     shareableResources = [],
 }) {
     const { auth, flash } = usePage().props;
     const isParentRole = auth?.user?.role === 'trusted_contact';
-    const [showResourceDrawer, setShowResourceDrawer] = useState(false);
-    const [busyAction, setBusyAction] = useState(false);
-    const bottomRef = useRef(null);
 
-    const form = useForm({
-        trusted_connection_id: activeThread?.connection_id || '',
-        message_type: 'text',
-        request_category: '',
-        shared_resource_id: '',
-        body: '',
+    const [liveMessages, setLiveMessages] = useState(initialMessages);
+    const [draftText, setDraftText] = useState('');
+    const [mediaFile, setMediaFile] = useState(null);
+    const [mediaPreview, setMediaPreview] = useState(null);
+    const [showResourceDrawer, setShowResourceDrawer] = useState(false);
+    const [busySend, setBusySend] = useState(false);
+    const [busyStatusId, setBusyStatusId] = useState(null);
+    const [replyDrafts, setReplyDrafts] = useState({});
+    const [partnerTyping, setPartnerTyping] = useState(false);
+    const [partnerTypingName, setPartnerTypingName] = useState(activeThread?.partner_name || 'Family member');
+    const [lightboxImage, setLightboxImage] = useState(null);
+    const [pushStatus, setPushStatus] = useState(() => {
+        if (typeof window === 'undefined' || !('Notification' in window)) return 'unsupported';
+        return Notification.permission;
     });
 
+    const bottomRef = useRef(null);
+    const fileInputRef = useRef(null);
+    const lastTypingPingRef = useRef(0);
+    const stopTypingTimeoutRef = useRef(null);
+
     useEffect(() => {
-        if (activeThread?.connection_id) {
-            form.setData('trusted_connection_id', activeThread.connection_id);
-        }
-    }, [activeThread?.connection_id]);
+        setLiveMessages(initialMessages);
+    }, [initialMessages, activeThread?.connection_id]);
 
     useEffect(() => {
         bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }, [messages.length]);
+    }, [liveMessages.length, partnerTyping]);
 
-    const switchThread = (connId) => {
-        router.get(route('family-connect.index'), { connection: connId }, { preserveState: false });
+    useEffect(() => {
+        return () => {
+            if (mediaPreview?.url) {
+                URL.revokeObjectURL(mediaPreview.url);
+            }
+        };
+    }, [mediaPreview]);
+
+    // REALTIME DELTA SYNC (New messages, inline request responses & live typing bubble — 0 reloads!)
+    useEffect(() => {
+        if (!activeThread?.connection_id) return;
+
+        let cancelled = false;
+        const connId = activeThread.connection_id;
+
+        const poll = async () => {
+            if (cancelled || (typeof document !== 'undefined' && document.visibilityState === 'hidden')) {
+                return;
+            }
+            try {
+                const lastId = liveMessages.reduce((max, m) => Math.max(max, Number(m.id) || 0), 0);
+                const res = await fetch(
+                    `/family-connect/sync?connection=${connId}&after_id=${lastId}`,
+                    {
+                        headers: {
+                            Accept: 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                    }
+                );
+                if (!res.ok || cancelled) return;
+                const data = await res.json();
+                if (cancelled) return;
+
+                setPartnerTyping(Boolean(data.partner_typing));
+                if (data.partner_name) {
+                    setPartnerTypingName(data.partner_name);
+                }
+
+                if (
+                    (Array.isArray(data.new_messages) && data.new_messages.length > 0) ||
+                    (Array.isArray(data.updated_requests) && data.updated_requests.length > 0)
+                ) {
+                    setLiveMessages((prev) => {
+                        const existingIds = new Set(prev.map((m) => Number(m.id)));
+                        const updatesMap = new Map(
+                            (data.updated_requests || []).map((u) => [Number(u.id), u])
+                        );
+
+                        const updatedExisting = prev.map((msg) => {
+                            const upd = updatesMap.get(Number(msg.id));
+                            if (!upd) return msg;
+                            if (
+                                msg.request_status === upd.request_status &&
+                                msg.response_note === upd.response_note
+                            ) {
+                                return msg;
+                            }
+                            return {
+                                ...msg,
+                                request_status: upd.request_status,
+                                response_note: upd.response_note,
+                                responded_at: upd.responded_at,
+                                responded_at_human: upd.responded_at_human,
+                                responder_name: upd.responder_name,
+                            };
+                        });
+
+                        const freshToAdd = (data.new_messages || []).filter(
+                            (m) => !existingIds.has(Number(m.id))
+                        );
+
+                        return freshToAdd.length > 0
+                            ? [...updatedExisting, ...freshToAdd]
+                            : updatedExisting;
+                    });
+                }
+            } catch {
+                // ignore transient offline errors
+            }
+        };
+
+        const interval = setInterval(poll, 1600);
+        return () => {
+            cancelled = true;
+            clearInterval(interval);
+        };
+    }, [activeThread?.connection_id, liveMessages]);
+
+    const notifyTyping = (isTyping) => {
+        if (!activeThread?.connection_id) return;
+        const now = Date.now();
+        if (isTyping && now - lastTypingPingRef.current < 2200) {
+            return;
+        }
+        lastTypingPingRef.current = now;
+
+        fetch('/family-connect/typing', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-TOKEN': getCsrfToken(),
+            },
+            body: JSON.stringify({
+                trusted_connection_id: activeThread.connection_id,
+                is_typing: isTyping,
+            }),
+        }).catch(() => {});
     };
 
-    const handleSendText = (e) => {
-        e.preventDefault();
-        if (!activeThread || !form.data.body.trim()) return;
-        form.transform((d) => ({
-            ...d,
-            trusted_connection_id: activeThread.connection_id,
-            message_type: 'text',
-            request_category: null,
-            shared_resource_id: null,
-        }));
-        form.post(route('family-connect.send'), {
-            preserveScroll: true,
-            onSuccess: () => form.reset('body'),
+    const handleDraftChange = (e) => {
+        const val = e.target.value;
+        setDraftText(val);
+
+        if (val.trim().length > 0) {
+            notifyTyping(true);
+            clearTimeout(stopTypingTimeoutRef.current);
+            stopTypingTimeoutRef.current = setTimeout(() => notifyTyping(false), 3200);
+        } else {
+            clearTimeout(stopTypingTimeoutRef.current);
+            notifyTyping(false);
+        }
+    };
+
+    const clearMediaSelection = () => {
+        if (mediaPreview?.url) {
+            URL.revokeObjectURL(mediaPreview.url);
+        }
+        setMediaFile(null);
+        setMediaPreview(null);
+        if (fileInputRef.current) {
+            fileInputRef.current.value = '';
+        }
+    };
+
+    const handlePickMedia = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        if (mediaPreview?.url) {
+            URL.revokeObjectURL(mediaPreview.url);
+        }
+        setMediaFile(file);
+        setMediaPreview({
+            url: URL.createObjectURL(file),
+            type: file.type.startsWith('video/') ? 'video' : 'image',
+            name: file.name,
         });
     };
 
-    const sendStructuredPayload = (payload) => {
-        if (!activeThread || busyAction) return;
-        setBusyAction(true);
-        router.post(
-            route('family-connect.send'),
-            {
-                trusted_connection_id: activeThread.connection_id,
-                ...payload,
-            },
-            {
-                preserveScroll: true,
-                onSuccess: () => setShowResourceDrawer(false),
-                onFinish: () => setBusyAction(false),
+    const postMessageAjax = async ({
+        messageType = 'text',
+        body = '',
+        requestCategory = null,
+        sharedResourceId = null,
+        file = null,
+    }) => {
+        if (!activeThread || busySend) return;
+        setBusySend(true);
+
+        try {
+            const fd = new FormData();
+            fd.append('trusted_connection_id', String(activeThread.connection_id));
+            fd.append('message_type', messageType);
+            if (body) fd.append('body', body);
+            if (requestCategory) fd.append('request_category', requestCategory);
+            if (sharedResourceId) fd.append('shared_resource_id', String(sharedResourceId));
+            if (file) fd.append('media', file);
+
+            const res = await fetch(route('family-connect.send'), {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': getCsrfToken(),
+                },
+                body: fd,
+            });
+
+            if (res.ok) {
+                const data = await res.json();
+                if (data?.message) {
+                    setLiveMessages((prev) =>
+                        prev.some((m) => Number(m.id) === Number(data.message.id))
+                            ? prev
+                            : [...prev, data.message]
+                    );
+                }
+                setDraftText('');
+                clearMediaSelection();
+                setShowResourceDrawer(false);
             }
+        } finally {
+            setBusySend(false);
+        }
+    };
+
+    const handleSendComposer = (e) => {
+        e.preventDefault();
+        if (!draftText.trim() && !mediaFile) return;
+        clearTimeout(stopTypingTimeoutRef.current);
+        postMessageAjax({
+            messageType: 'text',
+            body: draftText.trim(),
+            file: mediaFile,
+        });
+    };
+
+    // INLINE RESPONSE FOR RESPECTIVE SUPPORT REQUEST (No separate message created!)
+    const respondInlineToRequest = async (msgId, status, explicitNote = null) => {
+        if (busyStatusId) return;
+        setBusyStatusId(msgId);
+        const noteToUse =
+            explicitNote !== null
+                ? explicitNote
+                : (replyDrafts[msgId] || '').trim() ||
+                  (status === 'fulfilled' ? 'Sorted for you! ❤️' : 'On it — taking care of this! 👍');
+
+        try {
+            const res = await fetch(route('family-connect.status', msgId), {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': getCsrfToken(),
+                },
+                body: JSON.stringify({
+                    request_status: status,
+                    reply_note: noteToUse,
+                }),
+            });
+
+            if (res.ok) {
+                const data = await res.json();
+                if (data?.message) {
+                    setLiveMessages((prev) =>
+                        prev.map((m) => (Number(m.id) === Number(msgId) ? data.message : m))
+                    );
+                }
+                setReplyDrafts((prev) => ({ ...prev, [msgId]: '' }));
+            }
+        } finally {
+            setBusyStatusId(null);
+        }
+    };
+
+    const switchThread = (connId) => {
+        router.get(
+            route('family-connect.index'),
+            { connection: connId },
+            { preserveScroll: false, only: ['threads', 'activeThread', 'messages'] }
         );
     };
 
-    const updateRequestStatus = (msgId, status, replyNote) => {
-        if (busyAction) return;
-        setBusyAction(true);
-        router.patch(
-            route('family-connect.status', msgId),
-            {
-                request_status: status,
-                reply_note: replyNote,
-            },
-            {
-                preserveScroll: true,
-                onFinish: () => setBusyAction(false),
-            }
-        );
+    const handleEnablePush = async () => {
+        const res = await enablePushNotifications();
+        if (res.ok) {
+            setPushStatus('granted');
+        } else if (typeof Notification !== 'undefined') {
+            setPushStatus(Notification.permission);
+        }
     };
 
     return (
@@ -143,11 +375,30 @@ export default function FamilyConnectIndex({
         >
             <Head title="Family Connect - Mwezi" />
 
-            <div className="space-y-3.5 pb-6">
+            <div className="space-y-3 pb-6">
                 {flash?.success && (
-                    <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">
+                    <div className="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">
                         <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                         <span>{flash.success}</span>
+                    </div>
+                )}
+
+                {/* PUSH NOTIFICATION OPT-IN PILL (If browser supports notifications & not yet enabled) */}
+                {isPushSupported() && pushStatus === 'default' && threads.length > 0 && (
+                    <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-purple-50/90 border border-purple-200/70">
+                        <div className="flex items-center gap-2 min-w-0">
+                            <Bell className="w-4 h-4 text-[#7C3AED] shrink-0" />
+                            <span className="text-[11px] font-medium text-[#2D2638] truncate">
+                                Get instant alerts when messages arrive
+                            </span>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={handleEnablePush}
+                            className="px-3 py-1 rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[10.5px] font-bold shrink-0 transition"
+                        >
+                            Enable Alerts
+                        </button>
                     </div>
                 )}
 
@@ -161,7 +412,7 @@ export default function FamilyConnectIndex({
                             <h2 className="text-sm font-bold text-[#2D2638]">No Family Connections Linked Yet</h2>
                             <p className="text-xs text-[#6E637C] leading-relaxed">
                                 {isParentRole
-                                    ? 'Create an under-15 account for your child or link an existing share code in the Manage tab to start messaging, sharing guides, and receiving discreet support requests.'
+                                    ? 'Create an account for a child aged 15 & below or link a share code in Manage to start messaging, sharing guides, and receiving discreet support requests.'
                                     : 'Invite a trusted parent or guardian from your Trusted Circle to request pads discreetly, receive encouraging check-ins, and explore health guides together.'}
                             </p>
                         </div>
@@ -203,94 +454,84 @@ export default function FamilyConnectIndex({
                             </div>
                         )}
 
-                        {/* 2. QUICK SUPPORT REQUESTS (DAUGHTER) OR CHECK-INS + SHARE GUIDE (PARENT) */}
+                        {/* 2. 1-TAP SUPPORT & COMPACT FIXED SHARE GUIDE BUTTON */}
                         {activeThread && (
                             <div className="bg-white/85 backdrop-blur-xl rounded-[24px] p-3.5 border border-white space-y-2.5">
+                                <div className="flex items-center justify-between gap-2">
+                                    <span
+                                        className={`text-[10.5px] font-extrabold uppercase tracking-wider truncate ${
+                                            activeThread.is_parent_side ? 'text-[#7C3AED]' : 'text-rose-600'
+                                        }`}
+                                    >
+                                        {activeThread.is_parent_side ? '1-Tap Check-Ins' : '1-Tap Support Request'}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowResourceDrawer(true)}
+                                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F3E8FF] hover:bg-purple-100 text-[#6D28D9] text-[10.5px] font-bold shrink-0 whitespace-nowrap transition active:scale-95"
+                                    >
+                                        <BookOpen className="w-3 h-3 shrink-0" />
+                                        <span>Share a Guide</span>
+                                    </button>
+                                </div>
+
                                 {activeThread.is_parent_side ? (
-                                    <>
-                                        <div className="flex items-center justify-between">
-                                            <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#7C3AED]">
-                                                1-Tap Support Check-Ins &amp; Shared Guides
-                                            </span>
+                                    <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pb-0.5">
+                                        {PARENT_CHECK_INS.map((item, idx) => (
                                             <button
+                                                key={idx}
                                                 type="button"
-                                                onClick={() => setShowResourceDrawer(true)}
-                                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-purple-50 hover:bg-purple-100 text-[#6D28D9] text-[10.5px] font-bold transition"
+                                                disabled={busySend}
+                                                onClick={() =>
+                                                    postMessageAjax({ messageType: 'check_in', body: item.body })
+                                                }
+                                                className="px-3 py-1.5 rounded-full bg-slate-50 hover:bg-purple-50 border border-slate-200/80 text-[11px] font-medium text-[#3C334B] whitespace-nowrap shrink-0 transition"
                                             >
-                                                <Share2 className="w-3 h-3" />
-                                                <span>Share a Guide</span>
+                                                {item.short}
                                             </button>
-                                        </div>
-                                        <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pb-0.5">
-                                            {PARENT_CHECK_INS.map((text, idx) => (
-                                                <button
-                                                    key={idx}
-                                                    type="button"
-                                                    disabled={busyAction}
-                                                    onClick={() => sendStructuredPayload({ message_type: 'check_in', body: text })}
-                                                    className="px-3 py-1.5 rounded-full bg-slate-50 hover:bg-purple-50 border border-slate-200/80 text-[11px] font-medium text-[#3C334B] whitespace-nowrap shrink-0 transition"
-                                                >
-                                                    {idx === 0 ? '✓ Pad & Supply Check-In' : idx === 1 ? '💜 Wellbeing Check-In' : '🌟 Celebrate Progress'}
-                                                </button>
-                                            ))}
-                                        </div>
-                                    </>
+                                        ))}
+                                    </div>
                                 ) : (
-                                    <>
-                                        <div className="flex items-center justify-between">
-                                            <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-rose-600">
-                                                1-Tap Discreet Support Request
-                                            </span>
+                                    <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pb-0.5">
+                                        {DAUGHTER_SUPPORT_REQUESTS.map((item) => (
                                             <button
+                                                key={item.category}
                                                 type="button"
-                                                onClick={() => setShowResourceDrawer(true)}
-                                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-50 text-rose-600 text-[10.5px] font-bold"
+                                                disabled={busySend}
+                                                onClick={() =>
+                                                    postMessageAjax({
+                                                        messageType: 'support_request',
+                                                        requestCategory: item.category,
+                                                        body: item.body,
+                                                    })
+                                                }
+                                                className="px-3 py-1.5 rounded-full bg-rose-50/80 hover:bg-rose-100 border border-rose-200/70 text-[11px] font-semibold text-rose-800 whitespace-nowrap shrink-0 transition"
                                             >
-                                                <Share2 className="w-3 h-3" />
-                                                <span>Share Guide</span>
+                                                {item.label}
                                             </button>
-                                        </div>
-                                        <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pb-0.5">
-                                            {DAUGHTER_SUPPORT_REQUESTS.map((item) => (
-                                                <button
-                                                    key={item.category}
-                                                    type="button"
-                                                    disabled={busyAction}
-                                                    onClick={() =>
-                                                        sendStructuredPayload({
-                                                            message_type: 'support_request',
-                                                            request_category: item.category,
-                                                            body: item.body,
-                                                        })
-                                                    }
-                                                    className="px-3 py-1.5 rounded-full bg-rose-50/80 hover:bg-rose-100 border border-rose-200/70 text-[11px] font-semibold text-rose-800 whitespace-nowrap shrink-0 transition"
-                                                >
-                                                    {item.label}
-                                                </button>
-                                            ))}
-                                        </div>
-                                    </>
+                                        ))}
+                                    </div>
                                 )}
                             </div>
                         )}
 
-                        {/* 3. ENCRYPTED MESSAGE STREAM */}
-                        <div className="bg-white/80 backdrop-blur-xl rounded-[26px] p-4 border border-white min-h-[300px] max-h-[430px] overflow-y-auto space-y-3 hide-scrollbar">
+                        {/* 3. REALTIME ENCRYPTED MESSAGE STREAM + LIVE TYPING BUBBLE */}
+                        <div className="bg-white/80 backdrop-blur-xl rounded-[26px] p-4 border border-white min-h-[290px] max-h-[420px] overflow-y-auto space-y-3 hide-scrollbar">
                             <div className="flex items-center justify-center gap-1.5 text-[10px] text-[#8A7F99] pb-1">
                                 <Lock className="w-3 h-3 text-[#7C3AED]" />
-                                <span>Encrypted family messages · Private diary logs are never shared here</span>
+                                <span>Live encrypted family chat · Private diary logs stay hidden</span>
                             </div>
 
-                            {messages.length === 0 ? (
+                            {liveMessages.length === 0 ? (
                                 <div className="py-10 text-center space-y-1.5">
                                     <HeartHandshake className="w-7 h-7 text-[#C2B9CE] mx-auto" />
                                     <p className="text-xs font-semibold text-[#2D2638]">Start a supportive conversation</p>
                                     <p className="text-[11px] text-[#8A7F99] max-w-xs mx-auto">
-                                        Use the 1-tap buttons above or send a private message below.
+                                        Use the 1-tap chips above, share a photo, or send a private message below.
                                     </p>
                                 </div>
                             ) : (
-                                messages.map((msg) => {
+                                liveMessages.map((msg) => {
                                     const isSupportReq = msg.message_type === 'support_request';
                                     const isResource = Boolean(msg.shared_resource);
 
@@ -302,7 +543,7 @@ export default function FamilyConnectIndex({
                                             <div
                                                 className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-xs space-y-2 shadow-2xs ${
                                                     isSupportReq
-                                                        ? 'bg-gradient-to-br from-rose-50 to-purple-50 border border-rose-200 text-[#2D2638]'
+                                                        ? 'w-full bg-gradient-to-br from-rose-50 to-purple-50 border border-rose-200 text-[#2D2638]'
                                                         : msg.is_mine
                                                             ? 'bg-[#7C3AED] text-white rounded-br-md'
                                                             : 'bg-white border border-slate-100 text-[#2D2638] rounded-bl-md'
@@ -314,12 +555,12 @@ export default function FamilyConnectIndex({
                                                             {(msg.request_category || 'Support Request').replace(/_/g, ' ')}
                                                         </span>
                                                         <span
-                                                            className={`text-[10px] font-bold capitalize ${
+                                                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                                                                 msg.request_status === 'fulfilled'
-                                                                    ? 'text-emerald-700'
+                                                                    ? 'bg-emerald-100 text-emerald-800'
                                                                     : msg.request_status === 'acknowledged'
-                                                                        ? 'text-[#6D28D9]'
-                                                                        : 'text-amber-700'
+                                                                        ? 'bg-purple-100 text-[#6D28D9]'
+                                                                        : 'bg-amber-100 text-amber-800'
                                                             }`}
                                                         >
                                                             {msg.request_status === 'fulfilled'
@@ -331,7 +572,41 @@ export default function FamilyConnectIndex({
                                                     </div>
                                                 )}
 
-                                                <p className="leading-relaxed whitespace-pre-wrap">{msg.body}</p>
+                                                {/* Attached Photo / Video */}
+                                                {msg.media_url && (
+                                                    <div className="rounded-xl overflow-hidden bg-black/5">
+                                                        {msg.media_type === 'video' ? (
+                                                            <video
+                                                                controls
+                                                                playsInline
+                                                                preload="metadata"
+                                                                src={msg.media_url}
+                                                                className="w-full max-h-56 bg-slate-900 rounded-xl"
+                                                            />
+                                                        ) : (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    setLightboxImage({
+                                                                        src: msg.media_url,
+                                                                        caption: msg.body || 'Shared photo',
+                                                                    })
+                                                                }
+                                                                className="block w-full text-left focus:outline-none"
+                                                            >
+                                                                <img
+                                                                    src={msg.media_url}
+                                                                    alt="Attachment"
+                                                                    className="w-full max-h-56 object-cover rounded-xl hover:opacity-95 transition cursor-zoom-in"
+                                                                />
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                )}
+
+                                                {msg.body && (
+                                                    <p className="leading-relaxed whitespace-pre-wrap">{msg.body}</p>
+                                                )}
 
                                                 {isResource && (
                                                     <Link
@@ -355,30 +630,66 @@ export default function FamilyConnectIndex({
                                                     </Link>
                                                 )}
 
-                                                {/* Parent action buttons on incoming support request */}
+                                                {/* INLINE RESPONSE DISPLAYED DIRECTLY ON THE RESPECTIVE SUPPORT REQUEST */}
+                                                {isSupportReq && msg.response_note && (
+                                                    <div className="rounded-xl bg-white/90 border border-purple-200/80 px-3 py-2 space-y-0.5">
+                                                        <div className="flex items-center justify-between text-[10px] text-[#6D28D9] font-bold">
+                                                            <span>
+                                                                {msg.responder_name || 'Parent'}&apos;s Response
+                                                            </span>
+                                                            {msg.responded_at_human && (
+                                                                <span className="text-[#8A7F99] font-normal">
+                                                                    {msg.responded_at_human}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        <p className="text-[11.5px] text-[#2D2638] font-medium leading-snug">
+                                                            {msg.response_note}
+                                                        </p>
+                                                    </div>
+                                                )}
+
+                                                {/* PARENT INLINE REPLY CONTROLS FOR THIS SPECIFIC REQUEST */}
                                                 {isSupportReq && activeThread?.is_parent_side && msg.request_status !== 'fulfilled' && (
-                                                    <div className="flex items-center gap-1.5 pt-1">
-                                                        {msg.request_status === 'pending' && (
+                                                    <div className="pt-1.5 border-t border-rose-200/50 space-y-2">
+                                                        <div className="flex items-center gap-1.5">
+                                                            <input
+                                                                type="text"
+                                                                value={replyDrafts[msg.id] || ''}
+                                                                onChange={(e) =>
+                                                                    setReplyDrafts((prev) => ({
+                                                                        ...prev,
+                                                                        [msg.id]: e.target.value,
+                                                                    }))
+                                                                }
+                                                                placeholder="Write a reply to this request..."
+                                                                className="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-white border border-purple-200 text-[11px] text-[#2D2638] placeholder:text-[#9B90AB]"
+                                                            />
+                                                        </div>
+                                                        <div className="flex items-center gap-1.5">
+                                                            {msg.request_status === 'pending' && (
+                                                                <button
+                                                                    type="button"
+                                                                    disabled={busyStatusId === msg.id}
+                                                                    onClick={() => respondInlineToRequest(msg.id, 'acknowledged')}
+                                                                    className="flex-1 py-1.5 px-2.5 rounded-full bg-white border border-purple-200 text-[#6D28D9] text-[10.5px] font-bold hover:bg-purple-50 transition"
+                                                                >
+                                                                    On It 👍
+                                                                </button>
+                                                            )}
                                                             <button
                                                                 type="button"
-                                                                disabled={busyAction}
-                                                                onClick={() => updateRequestStatus(msg.id, 'acknowledged', "I saw your request — on it! 👍")}
-                                                                className="flex-1 py-1.5 px-2.5 rounded-full bg-white border border-purple-200 text-[#6D28D9] text-[10.5px] font-bold"
+                                                                disabled={busyStatusId === msg.id}
+                                                                onClick={() => respondInlineToRequest(msg.id, 'fulfilled')}
+                                                                className="flex-1 py-1.5 px-2.5 rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[10.5px] font-bold transition"
                                                             >
-                                                                On It 👍
+                                                                Reply &amp; Mark Sorted ✓
                                                             </button>
-                                                        )}
-                                                        <button
-                                                            type="button"
-                                                            disabled={busyAction}
-                                                            onClick={() => updateRequestStatus(msg.id, 'fulfilled', 'All sorted for you! ❤️')}
-                                                            className="flex-1 py-1.5 px-2.5 rounded-full bg-[#7C3AED] text-white text-[10.5px] font-bold"
-                                                        >
-                                                            Mark Sorted ✓
-                                                        </button>
+                                                        </div>
                                                     </div>
                                                 )}
                                             </div>
+
                                             <span className="text-[9.5px] text-[#8A7F99] mt-0.5 px-1">
                                                 {msg.is_mine ? 'You' : msg.sender_name} · {msg.created_at_human}
                                             </span>
@@ -386,22 +697,91 @@ export default function FamilyConnectIndex({
                                     );
                                 })
                             )}
+
+                            {/* LIVE ANIMATED TYPING BUBBLE */}
+                            {partnerTyping && (
+                                <div className="flex items-center gap-2 animate-fadeIn">
+                                    <div className="px-3.5 py-2 rounded-2xl rounded-bl-md bg-white border border-purple-100 shadow-2xs inline-flex items-center gap-2">
+                                        <div className="flex items-center gap-1">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-[#7C3AED] animate-bounce [animation-delay:-0.3s]" />
+                                            <span className="w-1.5 h-1.5 rounded-full bg-[#7C3AED] animate-bounce [animation-delay:-0.15s]" />
+                                            <span className="w-1.5 h-1.5 rounded-full bg-[#7C3AED] animate-bounce" />
+                                        </div>
+                                        <span className="text-[10.5px] text-[#6E637C] font-medium">
+                                            {partnerTypingName} is typing…
+                                        </span>
+                                    </div>
+                                </div>
+                            )}
+
                             <div ref={bottomRef} />
                         </div>
 
-                        {/* 4. DIRECT MESSAGE COMPOSER */}
+                        {/* 4. LIVE MEDIA PREVIEW STRIP (Before sending) */}
+                        {mediaPreview && (
+                            <div className="bg-white/90 rounded-2xl p-2.5 border border-purple-100 flex items-center justify-between gap-2.5">
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                    {mediaPreview.type === 'video' ? (
+                                        <video
+                                            src={mediaPreview.url}
+                                            className="w-12 h-12 rounded-xl object-cover bg-slate-900 shrink-0"
+                                        />
+                                    ) : (
+                                        <img
+                                            src={mediaPreview.url}
+                                            alt="Selected attachment"
+                                            className="w-12 h-12 rounded-xl object-cover shrink-0"
+                                        />
+                                    )}
+                                    <div className="min-w-0">
+                                        <p className="text-xs font-bold text-[#2D2638] truncate">{mediaPreview.name}</p>
+                                        <p className="text-[10px] text-[#7C3AED] font-medium capitalize">
+                                            Ready to send {mediaPreview.type}
+                                        </p>
+                                    </div>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={clearMediaSelection}
+                                    className="p-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-[#5E546B] shrink-0"
+                                    aria-label="Remove attachment"
+                                >
+                                    <X className="w-4 h-4" />
+                                </button>
+                            </div>
+                        )}
+
+                        {/* 5. COMPOSER WITH MEDIA UPLOAD BUTTON */}
                         {activeThread && (
-                            <form onSubmit={handleSendText} className="flex items-center gap-2">
+                            <form onSubmit={handleSendComposer} className="flex items-center gap-2">
+                                <input
+                                    ref={fileInputRef}
+                                    type="file"
+                                    accept="image/*,video/mp4,video/webm,video/quicktime"
+                                    onChange={handlePickMedia}
+                                    className="hidden"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => fileInputRef.current?.click()}
+                                    className="w-11 h-11 rounded-full bg-white/90 hover:bg-white border border-white text-[#7C3AED] flex items-center justify-center shrink-0 shadow-2xs transition active:scale-95"
+                                    title="Attach photo or video"
+                                    aria-label="Attach photo or video"
+                                >
+                                    <ImageIcon className="w-4 h-4" />
+                                </button>
+
                                 <input
                                     type="text"
-                                    value={form.data.body}
-                                    onChange={(e) => form.setData('body', e.target.value)}
+                                    value={draftText}
+                                    onChange={handleDraftChange}
                                     placeholder={`Message ${activeThread.partner_name}...`}
                                     className="flex-1 min-w-0 px-4 py-3 rounded-full bg-white/90 border border-white text-xs text-[#2D2638] placeholder:text-[#9B90AB] focus:outline-none focus:ring-2 focus:ring-purple-200 shadow-2xs"
                                 />
+
                                 <button
                                     type="submit"
-                                    disabled={form.processing || !form.data.body.trim()}
+                                    disabled={busySend || (!draftText.trim() && !mediaFile)}
                                     className="w-11 h-11 rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white flex items-center justify-center shrink-0 shadow-xs disabled:opacity-50 transition active:scale-95"
                                     aria-label="Send Message"
                                 >
@@ -443,15 +823,15 @@ export default function FamilyConnectIndex({
                                     </div>
                                     <button
                                         type="button"
-                                        disabled={busyAction}
+                                        disabled={busySend}
                                         onClick={() =>
-                                            sendStructuredPayload({
-                                                message_type: 'shared_resource',
-                                                shared_resource_id: res.id,
+                                            postMessageAjax({
+                                                messageType: 'shared_resource',
+                                                sharedResourceId: res.id,
                                                 body: `Shared a helpful Mwezi guide: "${res.title}"`,
                                             })
                                         }
-                                        className="px-3 py-1.5 rounded-full bg-[#7C3AED] text-white text-[11px] font-bold shrink-0"
+                                        className="px-3 py-1.5 rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[11px] font-bold shrink-0"
                                     >
                                         Send
                                     </button>
@@ -461,6 +841,13 @@ export default function FamilyConnectIndex({
                     </div>
                 </div>
             )}
+
+            {/* FULL-SIZE IMAGE LIGHTBOX */}
+            <ImageLightboxModal
+                src={lightboxImage?.src}
+                caption={lightboxImage?.caption}
+                onClose={() => setLightboxImage(null)}
+            />
         </MobileAppLayout>
     );
 }

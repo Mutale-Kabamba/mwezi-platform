@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Head, Link, useForm, usePage, router } from '@inertiajs/react';
 import MobileAppLayout from '@/Layouts/MobileAppLayout';
+import ImageLightboxModal from '@/Components/ImageLightboxModal';
 import { useTranslation } from '@/i18n/LanguageContext';
 import {
     MessageSquare,
@@ -124,6 +125,47 @@ export default function CommunityIndex({
     const [openMenuPostId, setOpenMenuPostId] = useState(null);
     const [copiedPostId, setCopiedPostId] = useState(null);
     const [mediaPreview, setMediaPreview] = useState(null); // { url, type, name }
+    const [livePosts, setLivePosts] = useState(posts);
+    const [lightboxImage, setLightboxImage] = useState(null); // { src, caption }
+    const [commentDrafts, setCommentDrafts] = useState({});
+    const [submittingCommentPostId, setSubmittingCommentPostId] = useState(null);
+
+    useEffect(() => {
+        setLivePosts(posts);
+    }, [posts]);
+
+    // REALTIME COMMUNITY FEED SYNC (New posts, comments, likes & deletions without reloading!)
+    useEffect(() => {
+        let cancelled = false;
+
+        const pollCommunity = async () => {
+            if (cancelled || (typeof document !== 'undefined' && document.visibilityState === 'hidden')) {
+                return;
+            }
+            try {
+                const url = `/community/sync${selectedTopicSlug ? `?topic=${encodeURIComponent(selectedTopicSlug)}` : ''}`;
+                const res = await fetch(url, {
+                    headers: {
+                        Accept: 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                });
+                if (!res.ok || cancelled) return;
+                const data = await res.json();
+                if (!cancelled && Array.isArray(data?.posts)) {
+                    setLivePosts(data.posts);
+                }
+            } catch {
+                // ignore offline errors
+            }
+        };
+
+        const timer = setInterval(pollCommunity, 4000);
+        return () => {
+            cancelled = true;
+            clearInterval(timer);
+        };
+    }, [selectedTopicSlug]);
 
     // Post creation form (always anonymous)
     const { data: postData, setData: setPostData, post: submitPost, processing: postProcessing, errors: postErrors, reset: resetPost } = useForm({
@@ -165,13 +207,13 @@ export default function CommunityIndex({
 
     const filteredPosts = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
-        if (!q) return posts;
-        return posts.filter((post) =>
+        if (!q) return livePosts;
+        return livePosts.filter((post) =>
             (post.title || '').toLowerCase().includes(q)
             || (post.body || '').toLowerCase().includes(q)
             || (post.topic?.name || '').toLowerCase().includes(q)
         );
-    }, [posts, searchQuery]);
+    }, [livePosts, searchQuery]);
 
     const clearMedia = () => {
         if (mediaPreview?.url) {
@@ -229,19 +271,82 @@ export default function CommunityIndex({
         setExpandedPostIds((prev) => ({ ...prev, [postId]: !prev[postId] }));
     };
 
-    const handleAddComment = (e, postId) => {
+    const handleAddComment = async (e, postId) => {
         e.preventDefault();
-        submitComment(route('community.comment.store', postId), {
-            preserveScroll: true,
-            onSuccess: () => {
+        const bodyText = (commentDrafts[postId] ?? commentData.body ?? '').trim();
+        if (!bodyText || submittingCommentPostId) return;
+
+        setSubmittingCommentPostId(postId);
+        try {
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const res = await fetch(route('community.comment.store', postId), {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': csrf,
+                },
+                body: JSON.stringify({
+                    body: bodyText,
+                    is_anonymous: true,
+                }),
+            });
+
+            if (res.ok) {
+                const data = await res.json();
+                if (data?.comment) {
+                    setLivePosts((prev) =>
+                        prev.map((p) =>
+                            p.id === postId
+                                ? {
+                                      ...p,
+                                      comments_count: data.comments_count ?? (p.comments_count || 0) + 1,
+                                      comments: [data.comment, ...(p.comments || [])],
+                                  }
+                                : p
+                        )
+                    );
+                }
                 setExpandedPostIds((prev) => ({ ...prev, [postId]: true }));
+                setCommentDrafts((prev) => ({ ...prev, [postId]: '' }));
                 resetComment();
-            },
-        });
+            }
+        } finally {
+            setSubmittingCommentPostId(null);
+        }
     };
 
-    const handleReact = (postId) => {
-        router.post(route('community.react', postId), {}, { preserveScroll: true });
+    const handleReact = async (postId) => {
+        const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        try {
+            const res = await fetch(route('community.react', postId), {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': csrf,
+                },
+                body: JSON.stringify({ reaction_type: 'heart' }),
+            });
+            if (res.ok) {
+                const data = await res.json();
+                setLivePosts((prev) =>
+                    prev.map((p) =>
+                        p.id === postId
+                            ? {
+                                  ...p,
+                                  likes_count: data.likes_count ?? p.likes_count,
+                                  reactions: data.reactions ?? p.reactions,
+                              }
+                            : p
+                    )
+                );
+            }
+        } catch {
+            router.post(route('community.react', postId), {}, { preserveScroll: true });
+        }
     };
 
     const handleShare = async (post) => {
@@ -375,6 +480,10 @@ export default function CommunityIndex({
                 <div className="w-full max-w-full flex items-center gap-2 overflow-x-auto hide-scrollbar py-0.5">
                     <Link
                         href="/community"
+                        prefetch="hover"
+                        preserveState
+                        preserveScroll
+                        only={['posts', 'selectedTopicSlug']}
                         className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition ${
                             !selectedTopicSlug
                                 ? 'bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white shadow-sm shadow-purple-300/60'
@@ -389,6 +498,10 @@ export default function CommunityIndex({
                             <Link
                                 key={topicItem.id}
                                 href={`/community?topic=${topicItem.slug}`}
+                                prefetch="hover"
+                                preserveState
+                                preserveScroll
+                                only={['posts', 'selectedTopicSlug']}
                                 className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition ${
                                     isActive
                                         ? 'bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white shadow-sm shadow-purple-300/60'
@@ -518,12 +631,27 @@ export default function CommunityIndex({
                                                     className="w-full max-h-64 bg-slate-900"
                                                 />
                                             ) : (
-                                                <img
-                                                    src={post.media_url}
-                                                    alt={post.title}
-                                                    loading="lazy"
-                                                    className="w-full max-h-72 object-cover"
-                                                />
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        setLightboxImage({
+                                                            src: post.media_url,
+                                                            caption: post.title,
+                                                        })
+                                                    }
+                                                    className="block w-full text-left relative group focus:outline-none"
+                                                    aria-label="Preview full size image"
+                                                >
+                                                    <img
+                                                        src={post.media_url}
+                                                        alt={post.title}
+                                                        loading="lazy"
+                                                        className="w-full max-h-72 object-cover group-hover:opacity-95 transition cursor-zoom-in"
+                                                    />
+                                                    <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-black/55 backdrop-blur-xs text-white text-[10px] font-medium">
+                                                        Tap to view full size
+                                                    </span>
+                                                </button>
                                             )}
                                         </div>
                                     )}
@@ -636,15 +764,20 @@ export default function CommunityIndex({
                                                 <div className="flex items-center gap-2 min-w-0">
                                                     <input
                                                         type="text"
-                                                        value={commentData.body}
-                                                        onChange={(e) => setCommentData('body', e.target.value)}
+                                                        value={commentDrafts[post.id] ?? ''}
+                                                        onChange={(e) =>
+                                                            setCommentDrafts((prev) => ({
+                                                                ...prev,
+                                                                [post.id]: e.target.value,
+                                                            }))
+                                                        }
                                                         placeholder="Write an anonymous supportive reply..."
                                                         className="flex-1 min-w-0 w-full px-3 py-2 bg-[#F8F5FD] border border-purple-100 rounded-2xl text-xs text-[#1E1433] placeholder-[#8A7F99] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
                                                         required
                                                     />
                                                     <button
                                                         type="submit"
-                                                        disabled={commentProcessing}
+                                                        disabled={submittingCommentPostId === post.id}
                                                         className="w-9 h-9 rounded-full bg-[#7C3AED] text-white flex items-center justify-center hover:opacity-95 active:scale-95 transition shrink-0 disabled:opacity-50"
                                                         aria-label="Send anonymous reply"
                                                     >
@@ -836,6 +969,13 @@ export default function CommunityIndex({
                     </div>
                 </div>
             )}
+
+            {/* FULL-SIZE COMMUNITY IMAGE LIGHTBOX */}
+            <ImageLightboxModal
+                src={lightboxImage?.src}
+                caption={lightboxImage?.caption}
+                onClose={() => setLightboxImage(null)}
+            />
         </MobileAppLayout>
     );
 }

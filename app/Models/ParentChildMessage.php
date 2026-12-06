@@ -17,8 +17,14 @@ class ParentChildMessage extends Model
         'message_type',
         'request_category',
         'request_status',
+        'response_note',
+        'responded_at',
+        'responded_by_id',
         'shared_resource_id',
         'body',
+        'media_path',
+        'media_type',
+        'media_url',
         'read_at',
     ];
 
@@ -26,6 +32,8 @@ class ParentChildMessage extends Model
     {
         return [
             'body' => 'encrypted',
+            'response_note' => 'encrypted',
+            'responded_at' => 'datetime',
             'read_at' => 'datetime',
         ];
     }
@@ -43,6 +51,11 @@ class ParentChildMessage extends Model
     public function recipient(): BelongsTo
     {
         return $this->belongsTo(User::class, 'recipient_id');
+    }
+
+    public function respondedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'responded_by_id');
     }
 
     public function sharedResource(): BelongsTo

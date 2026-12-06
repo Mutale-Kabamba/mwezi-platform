@@ -10,6 +10,7 @@ use App\Http\Controllers\LunaAiController;
 use App\Http\Controllers\SupportController;
 use App\Http\Controllers\CommunityController;
 use App\Http\Controllers\FamilyConnectController;
+use App\Http\Controllers\PushNotificationController;
 use App\Http\Controllers\TrustedCircleController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PortalController;
@@ -130,6 +131,7 @@ Route::middleware(['auth'])->group(function () {
     // 6. Community Forums
     Route::prefix('community')->name('community.')->group(function () {
         Route::get('/', [CommunityController::class, 'index'])->name('index');
+        Route::get('/sync', [CommunityController::class, 'sync'])->name('sync');
         Route::get('/media/{filename}', [CommunityController::class, 'streamMedia'])->name('media.stream');
         Route::post('/posts', [CommunityController::class, 'storePost'])->name('post.store');
         Route::patch('/posts/{post}', [CommunityController::class, 'updatePost'])->name('post.update');
@@ -153,6 +155,7 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('/{connection}', [TrustedCircleController::class, 'revoke'])->name('revoke');
         Route::get('/companion', [TrustedCircleController::class, 'companion'])->name('companion');
         Route::post('/dependents', [TrustedCircleController::class, 'storeDependent'])->name('dependents.store');
+        Route::patch('/dependents/{connection}', [TrustedCircleController::class, 'updateDependent'])->name('dependents.update');
         Route::patch('/companion/{connection}', [TrustedCircleController::class, 'updateCompanion'])->name('companion.update');
         Route::delete('/companion/{connection}', [TrustedCircleController::class, 'destroyCompanion'])->name('companion.destroy');
     });
@@ -160,8 +163,19 @@ Route::middleware(['auth'])->group(function () {
     // 7.5 Parent–Child Cross-Communication System (Family Connect)
     Route::prefix('family-connect')->name('family-connect.')->group(function () {
         Route::get('/', [FamilyConnectController::class, 'index'])->name('index');
+        Route::get('/sync', [FamilyConnectController::class, 'sync'])->name('sync');
+        Route::post('/typing', [FamilyConnectController::class, 'typing'])->name('typing');
+        Route::get('/media/{message}', [FamilyConnectController::class, 'streamMedia'])->name('media');
         Route::post('/messages', [FamilyConnectController::class, 'send'])->name('send');
         Route::patch('/messages/{message}/status', [FamilyConnectController::class, 'updateRequestStatus'])->name('status');
+    });
+
+    // 7.6 Live Heartbeat & Web Push Notifications
+    Route::prefix('notifications')->name('notifications.')->group(function () {
+        Route::get('/heartbeat', [PushNotificationController::class, 'heartbeat'])->name('heartbeat');
+        Route::get('/vapid-public-key', [PushNotificationController::class, 'vapidPublicKey'])->name('vapid');
+        Route::post('/push-subscribe', [PushNotificationController::class, 'subscribe'])->name('subscribe');
+        Route::delete('/push-subscribe', [PushNotificationController::class, 'unsubscribe'])->name('unsubscribe');
     });
 
     // 8. Profile & Privacy Center

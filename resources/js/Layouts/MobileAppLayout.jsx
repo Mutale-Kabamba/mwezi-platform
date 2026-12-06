@@ -35,6 +35,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { LunaFloralBackdrop } from '@/Components/LunaSideDrawer';
+import { enablePushNotifications, isPushSupported, showServiceWorkerNotification } from '@/utils/pushNotifications';
 
 export default function MobileAppLayout({
     children,
@@ -68,6 +69,60 @@ export default function MobileAppLayout({
     const [showLangMenu, setShowLangMenu] = useState(false);
     const [currentTime, setCurrentTime] = useState('09:41');
     const [quizAnswer, setQuizAnswer] = useState(null);
+    const [liveConnectUnread, setLiveConnectUnread] = useState(familyConnectUnreadCount);
+    const [liveToast, setLiveToast] = useState(null);
+    const [pushGranted, setPushGranted] = useState(() => {
+        if (typeof window === 'undefined' || !('Notification' in window)) return true;
+        return Notification.permission === 'granted';
+    });
+
+    useEffect(() => {
+        setLiveConnectUnread(familyConnectUnreadCount);
+    }, [familyConnectUnreadCount]);
+
+    // Global Live Notification Heartbeat (Unread badges + In-App Toast + Service Worker Push Alert)
+    useEffect(() => {
+        if (!user) return;
+        let cancelled = false;
+
+        const pollHeartbeat = async () => {
+            if (cancelled || (typeof document !== 'undefined' && document.visibilityState === 'hidden')) {
+                return;
+            }
+            try {
+                const res = await fetch('/notifications/heartbeat', {
+                    headers: {
+                        Accept: 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                });
+                if (!res.ok || cancelled) return;
+                const data = await res.json();
+                if (cancelled) return;
+
+                if (typeof data.unread_connect_count === 'number') {
+                    setLiveConnectUnread(data.unread_connect_count);
+                }
+
+                if (Array.isArray(data.notifications) && data.notifications.length > 0) {
+                    const latest = data.notifications[data.notifications.length - 1];
+                    setLiveToast(latest);
+                    showServiceWorkerNotification(latest);
+                    setTimeout(() => {
+                        setLiveToast((curr) => (curr?.id === latest.id ? null : curr));
+                    }, 5500);
+                }
+            } catch {
+                // ignore offline errors
+            }
+        };
+
+        const interval = setInterval(pollHeartbeat, 7500);
+        return () => {
+            cancelled = true;
+            clearInterval(interval);
+        };
+    }, [user?.id]);
 
     // Update digital clock for native status bar
     useEffect(() => {
@@ -258,7 +313,7 @@ export default function MobileAppLayout({
                     href: '/family-connect',
                     icon: MessageCircle,
                     match: '/family-connect',
-                    badge: familyConnectUnreadCount,
+                    badge: liveConnectUnread,
                 },
                 { name: t('nav_community', 'Community'), href: '/community', icon: Users, match: '/community' },
                 { name: 'Manage', href: '/trusted-circle/companion', icon: HeartHandshake, match: '/trusted-circle' },
@@ -380,11 +435,11 @@ export default function MobileAppLayout({
                     ...(trackerDrawerItem ? [trackerDrawerItem] : []),
                     ...(isTrustedContact
                         ? [
-                            { name: 'Family Connect & Check-Ins', href: '/family-connect', icon: MessageCircle, badge: familyConnectUnreadCount },
+                            { name: 'Family Connect & Check-Ins', href: '/family-connect', icon: MessageCircle, badge: liveConnectUnread },
                             { name: 'Manage Children & Sharing', href: '/trusted-circle/companion', icon: HeartHandshake },
                         ]
                         : [
-                            { name: 'Family Connect & Support', href: '/family-connect', icon: MessageCircle, badge: familyConnectUnreadCount },
+                            { name: 'Family Connect & Support', href: '/family-connect', icon: MessageCircle, badge: liveConnectUnread },
                         ]),
                 ],
             },
@@ -632,7 +687,34 @@ export default function MobileAppLayout({
                         </header>
                         )}
 
-                        {/* 3. NATIVE SCROLLABLE APP BODY */}
+                        {/* LIVE REALTIME IN-APP NOTIFICATION TOAST */}
+                        {liveToast && !currentUrl.startsWith('/family-connect') && (
+                            <div className="px-4 pt-2 z-50 shrink-0 animate-fadeIn">
+                                <div className="bg-[#2D2638] text-white rounded-2xl px-3.5 py-2.5 shadow-lg flex items-center justify-between gap-2.5">
+                                    <Link
+                                        href={liveToast.url || '/family-connect'}
+                                        onClick={() => setLiveToast(null)}
+                                        className="flex items-center gap-2.5 min-w-0 flex-1"
+                                    >
+                                        <Bell className="w-4 h-4 text-purple-300 shrink-0" />
+                                        <div className="min-w-0">
+                                            <p className="text-[11px] font-bold leading-tight truncate">{liveToast.title}</p>
+                                            <p className="text-[10.5px] text-purple-100/90 truncate">{liveToast.body}</p>
+                                        </div>
+                                    </Link>
+                                    <button
+                                        type="button"
+                                        onClick={() => setLiveToast(null)}
+                                        className="p-1 text-white/70 hover:text-white shrink-0"
+                                        aria-label="Dismiss notification"
+                                    >
+                                        <X className="w-3.5 h-3.5" />
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* 3. NATIVE SCROLLABLE APP BODY (Smooth Page & Tab Transitions) */}
                         <main className={`flex-1 min-h-0 w-full min-w-0 overflow-x-hidden ${
                             fullHeight
                                 ? hideHeader
@@ -640,7 +722,9 @@ export default function MobileAppLayout({
                                     : `flex flex-col overflow-hidden safe-x pt-2 ${showNav ? 'pb-safe-nav' : 'safe-bottom'}`
                                 : `overflow-y-auto safe-x pt-4 hide-scrollbar ${showNav ? 'pb-safe-nav' : 'safe-bottom'}`
                         }`}>
-                            {children}
+                            <div key={currentUrl} className={fullHeight ? 'flex-1 min-h-0 flex flex-col mwezi-page-enter' : 'mwezi-page-enter'}>
+                                {children}
+                            </div>
                         </main>
 
                         {/* 4. MINIMAL FLOATING FROSTED TAB BAR (Curved-edge safe + 48x48px touch targets) */}
@@ -657,6 +741,8 @@ export default function MobileAppLayout({
                                             <Link
                                                 key={item.name}
                                                 href={item.href}
+                                                prefetch={['mount', 'hover']}
+                                                cacheFor="15s"
                                                 className={`min-w-[48px] min-h-[48px] flex flex-col items-center justify-center py-1 px-2 rounded-full transition-all duration-200 active:scale-90 ${isActive
                                                     ? 'text-[#2D2638] font-bold'
                                                     : 'text-[#7C718B] hover:text-[#2D2638] font-medium'
@@ -717,12 +803,27 @@ export default function MobileAppLayout({
                                 {isTrustedContact && (
                                     <Link
                                         href="/luna"
+                                        prefetch="hover"
                                         onClick={() => setDrawerOpen(false)}
                                         className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-full bg-purple-50 hover:bg-purple-100 text-[#6D28D9] text-xs font-bold transition"
                                     >
                                         <Sparkles className="w-3.5 h-3.5" />
                                         <span>Luna AI</span>
                                     </Link>
+                                )}
+                                {isPushSupported() && !pushGranted && (
+                                    <button
+                                        type="button"
+                                        onClick={async () => {
+                                            const r = await enablePushNotifications();
+                                            if (r.ok) setPushGranted(true);
+                                        }}
+                                        className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition"
+                                        title="Enable Push Notifications"
+                                    >
+                                        <Bell className="w-3.5 h-3.5" />
+                                        <span>Alerts</span>
+                                    </button>
                                 )}
                                 <button
                                     type="button"
@@ -756,6 +857,7 @@ export default function MobileAppLayout({
                                                 <Link
                                                     key={item.name}
                                                     href={item.href}
+                                                    prefetch="hover"
                                                     onClick={() => setDrawerOpen(false)}
                                                     className={`flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-[15px] transition active:scale-[0.98] ${
                                                         isActive

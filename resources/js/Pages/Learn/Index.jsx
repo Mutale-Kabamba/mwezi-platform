@@ -120,7 +120,7 @@ export default function LearnIndex({
                 search: searchTerm,
                 locale: locale || currentLocale,
             },
-            { preserveState: true }
+            { preserveState: true, preserveScroll: true, only: ['resources', 'selectedCategory', 'selectedPersona'] }
         );
     };
 
@@ -134,7 +134,7 @@ export default function LearnIndex({
                 search: searchTerm,
                 locale: locale || currentLocale,
             },
-            { preserveState: true }
+            { preserveState: true, preserveScroll: true, only: ['resources', 'selectedCategory', 'selectedPersona'] }
         );
     };
 

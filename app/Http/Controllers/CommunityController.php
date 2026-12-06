@@ -77,7 +77,7 @@ class CommunityController extends Controller
             $mediaUrl = '/community/media/' . basename($mediaPath);
         }
 
-        CommunityPost::create([
+        $post = CommunityPost::create([
             'topic_id' => $validated['topic_id'],
             'user_id' => $user->id,
             'title' => $validated['title'],
@@ -89,6 +89,11 @@ class CommunityController extends Controller
             'audience_scope' => $validated['audience_scope'] ?? 'open_community',
             'moderation_status' => 'approved',
         ]);
+
+        if ($request->expectsJson() && !$request->header('X-Inertia')) {
+            $post->load(['topic', 'user:id,name,role', 'comments.user:id,name,role', 'reactions']);
+            return response()->json(['success' => true, 'post' => $post]);
+        }
 
         return back()->with('success', 'Your anonymous post has been published to the community.');
     }
@@ -105,7 +110,7 @@ class CommunityController extends Controller
             abort(403, 'Community forum commenting is restricted for this account tier.');
         }
 
-        CommunityComment::create([
+        $comment = CommunityComment::create([
             'post_id' => $post->id,
             'user_id' => $user->id,
             'body' => $validated['body'],
@@ -114,6 +119,15 @@ class CommunityController extends Controller
         ]);
 
         $post->increment('comments_count');
+
+        if ($request->expectsJson() && !$request->header('X-Inertia')) {
+            $comment->load('user:id,name,role');
+            return response()->json([
+                'success' => true,
+                'comment' => $comment,
+                'comments_count' => $post->fresh()->comments_count,
+            ]);
+        }
 
         return back()->with('success', 'Anonymous reply posted.');
     }
@@ -154,6 +168,15 @@ class CommunityController extends Controller
                 'reaction_type' => $reactionType,
             ]);
             $post->increment('likes_count');
+        }
+
+        if ($request->expectsJson() && !$request->header('X-Inertia')) {
+            $freshPost = $post->fresh()->load('reactions');
+            return response()->json([
+                'success' => true,
+                'likes_count' => $freshPost->likes_count,
+                'reactions' => $freshPost->reactions,
+            ]);
         }
 
         return back();
@@ -237,6 +260,43 @@ class CommunityController extends Controller
         }
 
         return back()->with('success', 'Reply deleted.');
+    }
+
+    /**
+     * Realtime JSON sync endpoint for Community feed (new posts, comments, likes & deletions without reload).
+     */
+    public function sync(Request $request)
+    {
+        $user = $request->user();
+        if ($user && !$user->tierPolicy()['can_access_community']) {
+            return response()->json(['posts' => []]);
+        }
+
+        $selectedTopicSlug = $request->query('topic');
+        $query = CommunityPost::where('moderation_status', 'approved')
+            ->with([
+                'topic',
+                'user:id,name,role',
+                'comments' => function ($q) {
+                    $q->where('moderation_status', 'approved')
+                      ->with('user:id,name,role')
+                      ->latest();
+                },
+                'reactions',
+            ]);
+
+        if ($selectedTopicSlug) {
+            $query->whereHas('topic', function ($q) use ($selectedTopicSlug) {
+                $q->where('slug', $selectedTopicSlug);
+            });
+        }
+
+        $posts = $query->latest()->take(40)->get();
+
+        return response()->json([
+            'posts' => $posts,
+            'server_time' => now()->toIso8601String(),
+        ]);
     }
 }
 

@@ -93,12 +93,16 @@ class TrustedConnection extends Model
         }
 
         $persona = $this->resolveParentPersona();
-        $isUnder15 = (bool) ($perms['child_under_15'] ?? in_array($perms['tier'] ?? '', ['tier_1_10_14', 'tier_1_10_13'], true));
+        $childAge = isset($perms['child_age']) ? (int) $perms['child_age'] : null;
+        $isUnderOr15 = (bool) (($perms['child_under_15'] ?? false)
+            || ($perms['child_15_or_below'] ?? false)
+            || (!is_null($childAge) && $childAge <= 15)
+            || in_array($perms['tier'] ?? '', ['tier_1_10_14', 'tier_1_10_13', 'tier_1_8_15'], true));
 
         return match ($key) {
             'share_learning_progress' => in_array($persona, ['female_parent', 'male_parent'], true),
-            'cycle_phase' => $isUnder15,
-            'share_calendar_dates' => $persona === 'female_parent' && $isUnder15 && $this->hasPermission('cycle_phase', true),
+            'cycle_phase' => $isUnderOr15,
+            'share_calendar_dates' => $persona === 'female_parent' && $isUnderOr15 && $this->hasPermission('cycle_phase', true),
             'share_cycle_history' => false,
             'support_tips' => true,
             default => false,
@@ -111,11 +115,14 @@ class TrustedConnection extends Model
     public function normalizedPermissions(?User $companionUser = null): array
     {
         $persona = $this->resolveParentPersona($companionUser);
-        $isUnder15 = (bool) (($this->permissions['child_under_15'] ?? false)
-            || in_array($this->permissions['tier'] ?? '', ['tier_1_10_14', 'tier_1_10_13'], true));
+        $childAge = isset($this->permissions['child_age']) ? (int) $this->permissions['child_age'] : null;
+        $isUnderOr15 = (bool) (($this->permissions['child_under_15'] ?? false)
+            || ($this->permissions['child_15_or_below'] ?? false)
+            || (!is_null($childAge) && $childAge <= 15)
+            || in_array($this->permissions['tier'] ?? '', ['tier_1_10_14', 'tier_1_10_13', 'tier_1_8_15'], true));
 
-        $cyclePhase = $this->hasPermission('cycle_phase', $isUnder15);
-        $defaultCalendar = $persona === 'female_parent' && $isUnder15 && $cyclePhase;
+        $cyclePhase = $this->hasPermission('cycle_phase', $isUnderOr15);
+        $defaultCalendar = $persona === 'female_parent' && $isUnderOr15 && $cyclePhase;
 
         return [
             'persona' => $persona,
