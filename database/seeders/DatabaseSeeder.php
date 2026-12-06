@@ -705,6 +705,8 @@ class DatabaseSeeder extends Seeder
         ]);
 
         // 15. M&E TELEMETRY EVENTS
+        \App\Services\ParentEducationCatalog::ensureSeeded();
+
         $eventTypes = [
             'information_found', 
             'emergency_request_fulfilled', 

@@ -10,6 +10,7 @@ import {
     CheckCircle2,
     Lock,
     Sparkles,
+    MessageCircle,
 } from 'lucide-react';
 
 export default function CompanionDashboard({
@@ -101,20 +102,31 @@ export default function CompanionDashboard({
                                             {child.child_age ? ` · Age ${child.child_age}` : ''}
                                         </p>
                                         <p className="text-[11px] text-[#7A6F8A]">
-                                            {child.has_started_period
-                                                ? `Next cycle ~${child.days_until_next} days (${child.predicted_start_date})`
-                                                : 'Pre-menarche · Puberty & Learn mode'}
+                                            {!child.cycle_shared
+                                                ? 'Cycle dates set to private · Learning & Connect active'
+                                                : child.has_started_period
+                                                    ? `Next cycle ~${child.days_until_next} days (${child.predicted_start_date})`
+                                                    : 'Pre-menarche · Puberty & Learn mode'}
                                         </p>
                                     </div>
-                                    <span
-                                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
-                                            child.has_started_period
-                                                ? 'bg-purple-50 text-[#7C3AED]'
-                                                : 'bg-slate-100 text-[#5E546B]'
-                                        }`}
-                                    >
-                                        {child.has_started_period ? 'On Cycles' : 'Learning'}
-                                    </span>
+                                    <div className="flex items-center gap-1.5 shrink-0">
+                                        <Link
+                                            href={`/family-connect?connection=${child.connection_id}`}
+                                            className="px-2.5 py-1 rounded-full bg-[#7C3AED] text-white text-[10px] font-bold inline-flex items-center gap-1"
+                                        >
+                                            <MessageCircle className="w-3 h-3" />
+                                            <span>Connect</span>
+                                        </Link>
+                                        <span
+                                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                                                child.has_started_period
+                                                    ? 'bg-purple-50 text-[#7C3AED]'
+                                                    : 'bg-slate-100 text-[#5E546B]'
+                                            }`}
+                                        >
+                                            {child.has_started_period ? 'On Cycles' : 'Learning'}
+                                        </span>
+                                    </div>
                                 </div>
 
                                 {child.is_under_15 && parentLoginIdentifier && (
@@ -285,7 +297,7 @@ export default function CompanionDashboard({
                         {allyArticles.slice(0, 3).map((art) => (
                             <Link
                                 key={art.id}
-                                href={`/learn/${art.slug}`}
+                                href={`/learn/article/${art.slug}`}
                                 className="block bg-white/85 rounded-[20px] p-3.5"
                             >
                                 <p className="text-xs font-bold text-[#2D2638] truncate">{art.title}</p>

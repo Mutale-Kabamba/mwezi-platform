@@ -9,6 +9,7 @@ use App\Http\Controllers\EducatorController;
 use App\Http\Controllers\LunaAiController;
 use App\Http\Controllers\SupportController;
 use App\Http\Controllers\CommunityController;
+use App\Http\Controllers\FamilyConnectController;
 use App\Http\Controllers\TrustedCircleController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PortalController;
@@ -154,6 +155,13 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/dependents', [TrustedCircleController::class, 'storeDependent'])->name('dependents.store');
         Route::patch('/companion/{connection}', [TrustedCircleController::class, 'updateCompanion'])->name('companion.update');
         Route::delete('/companion/{connection}', [TrustedCircleController::class, 'destroyCompanion'])->name('companion.destroy');
+    });
+
+    // 7.5 Parent–Child Cross-Communication System (Family Connect)
+    Route::prefix('family-connect')->name('family-connect.')->group(function () {
+        Route::get('/', [FamilyConnectController::class, 'index'])->name('index');
+        Route::post('/messages', [FamilyConnectController::class, 'send'])->name('send');
+        Route::patch('/messages/{message}/status', [FamilyConnectController::class, 'updateRequestStatus'])->name('status');
     });
 
     // 8. Profile & Privacy Center

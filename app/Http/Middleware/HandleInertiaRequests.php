@@ -29,14 +29,24 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $user = $request->user();
+
+        $familyConnectUnreadCount = 0;
+        if ($user && \Illuminate\Support\Facades\Schema::hasTable('parent_child_messages')) {
+            $familyConnectUnreadCount = \App\Models\ParentChildMessage::where('recipient_id', $user->id)
+                ->whereNull('read_at')
+                ->count();
+        }
+
         return [
             ...parent::share($request),
             'auth' => [
-                'user' => $request->user() ? array_merge(
-                    $request->user()->load('privacySettings')->toArray(),
-                    ['has_pin' => !is_null($request->user()->pin_code_hash)]
+                'user' => $user ? array_merge(
+                    $user->load('privacySettings')->toArray(),
+                    ['has_pin' => !is_null($user->pin_code_hash)]
                 ) : null,
-                'tierPolicy' => $request->user() ? $request->user()->tierPolicy() : null,
+                'tierPolicy' => $user ? $user->tierPolicy() : null,
+                'familyConnectUnreadCount' => $familyConnectUnreadCount,
             ],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),

@@ -183,7 +183,7 @@ class User extends Authenticatable
         if ($isTier1) {
             $guardianConn = $this->trustedConnections()
                 ->where('status', 'active')
-                ->where('relationship', 'guardian')
+                ->whereIn('relationship', ['guardian', 'mother', 'father', 'aunt', 'uncle'])
                 ->latest()
                 ->first();
             $lunaAiLevel = $guardianConn?->permissions['luna_ai_level'] ?? 'restricted';
@@ -202,15 +202,27 @@ class User extends Authenticatable
         }
 
         // Shared Child / Partner Tracker (when child or partner explicitly allows cycle_phase access)
-        $sharedConn = $this->companionConnections()
+        $activeCompanionConns = $this->companionConnections()
             ->where('status', 'active')
-            ->get()
-            ->first(fn ($c) => (bool) ($c->permissions['cycle_phase'] ?? false));
+            ->get();
+
+        $sharedConn = $activeCompanionConns
+            ->first(fn ($c) => $c->hasPermission('cycle_phase'));
+
+        $parentPersona = null;
+        if ($this->role === 'trusted_contact') {
+            $firstParentConn = $activeCompanionConns->first(fn ($c) => in_array($c->resolveParentPersona($this), ['female_parent', 'male_parent'], true));
+            if ($firstParentConn) {
+                $parentPersona = $firstParentConn->resolveParentPersona($this);
+            } elseif (($this->children_count ?? 0) > 0 || in_array($this->gender, ['female', 'male'], true)) {
+                $parentPersona = $this->gender === 'male' ? 'male_parent' : 'female_parent';
+            }
+        }
 
         $sharedLabel = null;
         if ($sharedConn) {
             $rel = $sharedConn->relationship;
-            $sharedLabel = in_array($rel, ['guardian', 'mother', 'father'], true)
+            $sharedLabel = in_array($rel, ['guardian', 'mother', 'father', 'aunt', 'uncle'], true)
                 ? "Your Child's Tracker"
                 : ($rel === 'partner' ? "Your Partner's Tracker" : 'Shared Tracker');
         }
@@ -220,6 +232,7 @@ class User extends Authenticatable
             'has_started_period' => $hasStartedPeriod,
             'is_tier_1' => $isTier1,
             'is_minor' => $isMinor,
+            'parent_persona' => $parentPersona,
             'can_use_personal_tracker' => $canUsePersonalTracker,
             'can_view_shared_tracker' => !is_null($sharedConn),
             'shared_tracker_label' => $sharedLabel,

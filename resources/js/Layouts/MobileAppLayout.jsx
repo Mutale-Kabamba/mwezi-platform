@@ -31,6 +31,7 @@ import {
     GraduationCap,
     BriefcaseMedical,
     Phone,
+    MessageCircle,
 } from 'lucide-react';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { LunaFloralBackdrop } from '@/Components/LunaSideDrawer';
@@ -47,6 +48,7 @@ export default function MobileAppLayout({
 }) {
     const { auth } = usePage().props;
     const user = auth?.user;
+    const familyConnectUnreadCount = Number(auth?.familyConnectUnreadCount ?? 0);
     const isTier1 = Boolean(auth?.tierPolicy?.is_tier_1);
     const canViewSponsor = auth?.tierPolicy?.can_view_sponsor_portal ?? true;
     const canUsePersonalTracker = auth?.tierPolicy?.can_use_personal_tracker ?? true;
@@ -251,7 +253,13 @@ export default function MobileAppLayout({
             return [
                 { name: t('nav_home', 'Home'), href: '/dashboard', icon: Home, match: '/dashboard', exact: true },
                 { name: t('nav_learn', 'Learn'), href: '/learn', icon: BookOpen, match: '/learn' },
-                { name: t('nav_luna', 'Luna AI'), href: '/luna', icon: Sparkles, match: '/luna' },
+                {
+                    name: 'Connect',
+                    href: '/family-connect',
+                    icon: MessageCircle,
+                    match: '/family-connect',
+                    badge: familyConnectUnreadCount,
+                },
                 { name: t('nav_community', 'Community'), href: '/community', icon: Users, match: '/community' },
                 { name: 'Manage', href: '/trusted-circle/companion', icon: HeartHandshake, match: '/trusted-circle' },
             ];
@@ -370,7 +378,14 @@ export default function MobileAppLayout({
                 items: [
                     { name: t('drawer_home', 'Home Dashboard'), href: '/dashboard', icon: Home, exact: true },
                     ...(trackerDrawerItem ? [trackerDrawerItem] : []),
-                    ...(isTrustedContact ? [{ name: 'Companion Care Hub', href: '/trusted-circle/companion', icon: HeartHandshake }] : []),
+                    ...(isTrustedContact
+                        ? [
+                            { name: 'Family Connect & Check-Ins', href: '/family-connect', icon: MessageCircle, badge: familyConnectUnreadCount },
+                            { name: 'Manage Children & Sharing', href: '/trusted-circle/companion', icon: HeartHandshake },
+                        ]
+                        : [
+                            { name: 'Family Connect & Support', href: '/family-connect', icon: MessageCircle, badge: familyConnectUnreadCount },
+                        ]),
                 ],
             },
             {
@@ -576,9 +591,24 @@ export default function MobileAppLayout({
                                 </div>
                             </div>
 
-                            {/* Right: Action Button, Quick Exit & Menu Trigger */}
+                            {/* Right: Action Button, Parent Luna AI Quick Trigger, Quick Exit & Menu Trigger */}
                             <div className="flex items-center space-x-2 shrink-0">
                                 {actionButton}
+
+                                {isTrustedContact && (
+                                    <Link
+                                        href="/luna"
+                                        title="Ask Luna AI Assistant"
+                                        aria-label="Ask Luna AI Assistant"
+                                        className={`w-10 h-10 rounded-full border border-white flex items-center justify-center shadow-2xs transition active:scale-90 ${
+                                            currentUrl.startsWith('/luna')
+                                                ? 'bg-[#7C3AED] text-white'
+                                                : 'bg-white/80 hover:bg-white text-[#7C3AED]'
+                                        }`}
+                                    >
+                                        <Sparkles className="w-4 h-4" />
+                                    </Link>
+                                )}
 
                                 {/* Discreet Safety Mode Trigger */}
                                 <button
@@ -632,9 +662,14 @@ export default function MobileAppLayout({
                                                     : 'text-[#7C718B] hover:text-[#2D2638] font-medium'
                                                     }`}
                                             >
-                                                <div className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${isActive ? 'bg-gradient-to-tr from-rose-100 to-purple-100 text-rose-600 shadow-2xs scale-105' : ''
+                                                <div className={`relative w-8 h-8 rounded-full flex items-center justify-center transition-all ${isActive ? 'bg-gradient-to-tr from-rose-100 to-purple-100 text-rose-600 shadow-2xs scale-105' : ''
                                                     }`}>
                                                     <Icon className={`w-4 h-4 ${isActive ? 'stroke-[2.4]' : 'stroke-[1.8]'}`} />
+                                                    {Number(item.badge) > 0 && (
+                                                        <span className="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center leading-none shadow-xs">
+                                                            {item.badge > 9 ? '9+' : item.badge}
+                                                        </span>
+                                                    )}
                                                 </div>
                                                 <span className="text-[10px] tracking-tight mt-0.5 leading-none">
                                                     {item.name}
@@ -678,14 +713,26 @@ export default function MobileAppLayout({
                                     {user?.name || t('drawer_title', 'Mwezi Member')}
                                 </h3>
                             </Link>
-                            <button
-                                type="button"
-                                onClick={() => setDrawerOpen(false)}
-                                className="p-2 -mr-1 rounded-full hover:bg-slate-100 text-[#5E546B] transition"
-                                aria-label="Close Drawer"
-                            >
-                                <X className="w-5 h-5" />
-                            </button>
+                            <div className="flex items-center space-x-1.5 shrink-0">
+                                {isTrustedContact && (
+                                    <Link
+                                        href="/luna"
+                                        onClick={() => setDrawerOpen(false)}
+                                        className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-full bg-purple-50 hover:bg-purple-100 text-[#6D28D9] text-xs font-bold transition"
+                                    >
+                                        <Sparkles className="w-3.5 h-3.5" />
+                                        <span>Luna AI</span>
+                                    </Link>
+                                )}
+                                <button
+                                    type="button"
+                                    onClick={() => setDrawerOpen(false)}
+                                    className="p-2 -mr-1 rounded-full hover:bg-slate-100 text-[#5E546B] transition"
+                                    aria-label="Close Drawer"
+                                >
+                                    <X className="w-5 h-5" />
+                                </button>
+                            </div>
                         </div>
 
                         {/* Middle Scrollable: Categorized Sections + 24/7 Crisis Helpline Card */}
@@ -725,11 +772,18 @@ export default function MobileAppLayout({
                                                         />
                                                         <span className="truncate">{item.name}</span>
                                                     </div>
-                                                    <ChevronRight
-                                                        className={`w-4 h-4 shrink-0 ${
-                                                            isActive ? 'text-[#6D28D9]' : 'text-[#5E546B]'
-                                                        }`}
-                                                    />
+                                                    <div className="flex items-center space-x-2 shrink-0">
+                                                        {Number(item.badge) > 0 && (
+                                                            <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">
+                                                                {item.badge > 9 ? '9+' : item.badge}
+                                                            </span>
+                                                        )}
+                                                        <ChevronRight
+                                                            className={`w-4 h-4 shrink-0 ${
+                                                                isActive ? 'text-[#6D28D9]' : 'text-[#5E546B]'
+                                                            }`}
+                                                        />
+                                                    </div>
                                                 </Link>
                                             );
                                         })}

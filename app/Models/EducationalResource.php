@@ -17,6 +17,7 @@ class EducationalResource extends Model
         'reviewed_by_health_pro_id',
         'review_status',
         'format',
+        'audience_persona',
         'title',
         'slug',
         'course_group_slug',

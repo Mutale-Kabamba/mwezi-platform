@@ -74,6 +74,8 @@ export default function LearnIndex({
     resources = [],
     userProgress = {},
     selectedCategory = null,
+    selectedPersona = null,
+    parentPersona = null,
     search = '',
     currentLocale = 'en',
     mythsCount = 4,
@@ -114,6 +116,21 @@ export default function LearnIndex({
             route('learn.index'),
             {
                 category: newCategory,
+                persona: selectedPersona,
+                search: searchTerm,
+                locale: locale || currentLocale,
+            },
+            { preserveState: true }
+        );
+    };
+
+    const handlePersonaClick = (personaValue) => {
+        const nextPersona = selectedPersona === personaValue ? null : personaValue;
+        router.get(
+            route('learn.index'),
+            {
+                persona: nextPersona,
+                category: null,
                 search: searchTerm,
                 locale: locale || currentLocale,
             },
@@ -166,6 +183,79 @@ export default function LearnIndex({
                         <ChevronRight className="w-4 h-4 text-white" />
                     </div>
                 </Link>
+
+                {/* 2.5 DEDICATED PARENT LEARNING CENTRE TRACK PILLS */}
+                {parentPersona && (
+                    <div className="bg-white/85 backdrop-blur-xl rounded-[22px] p-3.5 border border-white space-y-2">
+                        <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#7C3AED] block">
+                            {parentPersona === 'male_parent'
+                                ? "Father's Learning Centre"
+                                : "Mother's Learning, Hygiene & Disposal Centre"}
+                        </span>
+                        <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar">
+                            <button
+                                type="button"
+                                onClick={() => handlePersonaClick(null)}
+                                className={`px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition ${
+                                    !selectedPersona
+                                        ? 'bg-[#7C3AED] text-white'
+                                        : 'bg-slate-100 text-[#5E546B] hover:bg-slate-200/70'
+                                }`}
+                            >
+                                All Guides
+                            </button>
+                            {parentPersona === 'male_parent' ? (
+                                <button
+                                    type="button"
+                                    onClick={() => handlePersonaClick('father_guardian')}
+                                    className={`px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition ${
+                                        selectedPersona === 'father_guardian'
+                                            ? 'bg-[#7C3AED] text-white'
+                                            : 'bg-purple-50 text-[#6D28D9]'
+                                    }`}
+                                >
+                                    Father&apos;s Guides
+                                </button>
+                            ) : (
+                                <>
+                                    <button
+                                        type="button"
+                                        onClick={() => handlePersonaClick('mother_guardian')}
+                                        className={`px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition ${
+                                            selectedPersona === 'mother_guardian'
+                                                ? 'bg-[#7C3AED] text-white'
+                                                : 'bg-purple-50 text-[#6D28D9]'
+                                        }`}
+                                    >
+                                        Mother&apos;s Coaching
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => handlePersonaClick('hygiene_guide')}
+                                        className={`px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition ${
+                                            selectedPersona === 'hygiene_guide'
+                                                ? 'bg-emerald-600 text-white'
+                                                : 'bg-emerald-50 text-emerald-700'
+                                        }`}
+                                    >
+                                        Hygiene Coaching
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => handlePersonaClick('disposal_guide')}
+                                        className={`px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition ${
+                                            selectedPersona === 'disposal_guide'
+                                                ? 'bg-rose-600 text-white'
+                                                : 'bg-rose-50 text-rose-700'
+                                        }`}
+                                    >
+                                        Safe Disposal
+                                    </button>
+                                </>
+                            )}
+                        </div>
+                    </div>
+                )}
 
                 {/* 3. SUBTLE CATEGORY PILLS */}
                 <div className="flex items-center space-x-1.5 overflow-x-auto hide-scrollbar py-0.5">

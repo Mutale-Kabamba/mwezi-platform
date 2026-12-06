@@ -27,9 +27,18 @@ class TrustedCircleController extends Controller
 
         // 1. Companions invited or linked by this user
         $connections = TrustedConnection::where('primary_user_id', $user->id)
-            ->with('trustedUser:id,name,email,phone')
+            ->with('trustedUser:id,name,email,phone,gender')
             ->latest()
-            ->get();
+            ->get()
+            ->map(function (TrustedConnection $conn) {
+                $arr = $conn->toArray();
+                $arr['normalized_permissions'] = $conn->normalizedPermissions($conn->trustedUser);
+                $arr['unread_messages_count'] = \App\Models\ParentChildMessage::where('trusted_connection_id', $conn->id)
+                    ->where('recipient_id', $conn->primary_user_id)
+                    ->whereNull('read_at')
+                    ->count();
+                return $arr;
+            });
 
         // 2. Incoming connection requests sent to this user (if this user was added by someone else)
         $incomingRequests = TrustedConnection::where('trusted_user_id', $user->id)
@@ -70,14 +79,15 @@ class TrustedCircleController extends Controller
 
         $connection = $activeConnections->first();
 
-        $managedChildren = $activeConnections->map(function ($conn) {
+        $managedChildren = $activeConnections->map(function ($conn) use ($user) {
             $child = $conn->primaryUser;
             $profile = $child?->cycleProfile;
             $prediction = $child ? CyclePrediction::where('user_id', $child->id)->latest()->first() : null;
             $hasStarted = (bool) ($profile?->has_started_period ?? false);
+            $normPerms = $conn->normalizedPermissions($user);
             $daysUntil = 14;
-            $predictedDate = 'Upcoming';
-            if ($prediction) {
+            $predictedDate = $normPerms['cycle_phase'] ? 'Upcoming' : 'Private';
+            if ($prediction && $normPerms['cycle_phase']) {
                 $predictedStart = Carbon::parse($prediction->predicted_start_date);
                 $daysUntil = max(0, (int) Carbon::now()->diffInDays($predictedStart, false));
                 $predictedDate = $predictedStart->format('M d, Y');
@@ -90,13 +100,16 @@ class TrustedCircleController extends Controller
                 'name' => $child?->name ?: ($conn->contact_name ?: 'Child'),
                 'username' => $child?->username,
                 'relationship' => $conn->relationship,
+                'persona' => $conn->resolveParentPersona($user),
                 'child_age' => $perms['child_age'] ?? null,
                 'is_under_15' => (bool) ($perms['child_under_15'] ?? (($perms['tier'] ?? '') === 'tier_1_10_14' || ($perms['tier'] ?? '') === 'tier_1_10_13')),
                 'has_started_period' => $hasStarted,
+                'cycle_shared' => $normPerms['cycle_phase'],
                 'days_until_next' => $daysUntil,
                 'predicted_start_date' => $predictedDate,
                 'luna_ai_level' => $perms['luna_ai_level'] ?? 'guided',
                 'permissions' => $perms,
+                'normalized_permissions' => $normPerms,
             ];
         })->values();
 
@@ -119,10 +132,15 @@ class TrustedCircleController extends Controller
         }
 
         // Ally educational guides for parents/partners
-        $allyArticles = EducationalResource::whereHas('category', function ($q) {
-                $q->where('slug', 'family-partner-support');
+        \App\Services\ParentEducationCatalog::ensureSeeded();
+        $targetPersona = ($user->gender === 'male') ? 'father_guardian' : 'mother_guardian';
+        $allyArticles = EducationalResource::where('review_status', 'approved')
+            ->where(function ($q) use ($targetPersona) {
+                $q->where('audience_persona', $targetPersona)
+                  ->orWhereHas('category', function ($cq) {
+                      $cq->where('slug', 'family-partner-support');
+                  });
             })
-            ->where('review_status', 'approved')
             ->get();
 
         return Inertia::render('TrustedCircle/CompanionDashboard', [
@@ -456,7 +474,14 @@ class TrustedCircleController extends Controller
             'permissions' => 'required|array',
         ]);
 
-        $connection->update(['permissions' => $validated['permissions']]);
+        // Merge with existing metadata (such as tier / child_age / luna_ai_level) so dependent metadata is preserved
+        $existingPerms = is_array($connection->permissions) ? $connection->permissions : [];
+        $isAssocExisting = array_keys($existingPerms) !== range(0, count($existingPerms) - 1);
+        $mergedPerms = $isAssocExisting
+            ? array_merge($existingPerms, $validated['permissions'])
+            : $validated['permissions'];
+
+        $connection->update(['permissions' => $mergedPerms]);
 
         return back()->with('success', 'Sharing permissions updated.');
     }
@@ -650,7 +675,10 @@ class TrustedCircleController extends Controller
                     'luna_ai_level' => $validated['luna_ai_level'] ?? 'guided',
                     'emergency_alerts' => (bool) ($validated['emergency_alerts'] ?? true),
                     'tip_sharing' => (bool) ($validated['tip_sharing'] ?? true),
+                    'share_learning_progress' => true,
                     'cycle_phase' => true,
+                    'share_calendar_dates' => $guardian->gender !== 'male',
+                    'share_cycle_history' => $guardian->gender !== 'male',
                     'tips' => true,
                     'care_reminders' => true,
                 ],

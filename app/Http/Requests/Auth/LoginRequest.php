@@ -66,7 +66,7 @@ class LoginRequest extends FormRequest
         } elseif ($user) {
             // Support under-15 child login using the parent's same email/phone + the child's access code as password
             $guardianConnections = \App\Models\TrustedConnection::where('trusted_user_id', $user->id)
-                ->where('relationship', 'guardian')
+                ->whereIn('relationship', ['guardian', 'mother', 'father', 'aunt', 'uncle'])
                 ->where('status', 'active')
                 ->with('primaryUser')
                 ->get();

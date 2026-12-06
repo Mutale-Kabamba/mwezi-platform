@@ -17,7 +17,8 @@ import {
     Clock,
     CheckCircle2,
     ExternalLink,
-    AlertCircle
+    AlertCircle,
+    MessageCircle
 } from 'lucide-react';
 
 export default function TrustedCircleManage({ 
@@ -75,6 +76,25 @@ export default function TrustedCircleManage({
         navigator.clipboard.writeText(link);
         setCopiedLink(code);
         setTimeout(() => setCopiedLink(null), 2500);
+    };
+
+    const toggleConnectionPermission = (conn, key) => {
+        const current = conn.normalized_permissions || {};
+        const nextValue = !Boolean(current[key]);
+        router.patch(
+            route('trusted-circle.permissions', conn.id),
+            {
+                permissions: {
+                    share_learning_progress: current.share_learning_progress ?? true,
+                    cycle_phase: current.cycle_phase ?? false,
+                    share_calendar_dates: current.share_calendar_dates ?? false,
+                    share_cycle_history: current.share_cycle_history ?? false,
+                    support_tips: current.support_tips ?? true,
+                    [key]: nextValue,
+                },
+            },
+            { preserveScroll: true }
+        );
     };
 
     return (
@@ -200,19 +220,48 @@ export default function TrustedCircleManage({
                                     </button>
                                 </div>
 
-                                {/* Permissions Badges */}
-                                <div className="p-2.5 rounded-xl bg-gray-50 text-[10px] text-gray-600 space-y-1">
-                                    <span className="font-bold block text-gray-700">What they can see:</span>
-                                    <div className="flex flex-wrap gap-1">
-                                        <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-medium">
-                                            Arrival Window Forecast
-                                        </span>
-                                        <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-medium">
-                                            Partner Allyship Tips
-                                        </span>
-                                        <span className="px-2 py-0.5 rounded-full bg-red-50 text-red-700 font-semibold flex items-center space-x-0.5">
+                                {/* Granular Daughter-Controlled Permissions & Connect Action */}
+                                <div className="p-3 rounded-xl bg-gray-50 text-[10.5px] text-gray-600 space-y-2">
+                                    <div className="flex items-center justify-between">
+                                        <span className="font-bold text-gray-800">Sharing Permissions (Tap to toggle):</span>
+                                        {conn.status === 'active' && (
+                                            <Link
+                                                href={`/family-connect?connection=${conn.id}`}
+                                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#7C3AED] text-white text-[10px] font-bold"
+                                            >
+                                                <MessageCircle className="w-3 h-3" />
+                                                <span>
+                                                    Connect{conn.unread_messages_count > 0 ? ` (${conn.unread_messages_count})` : ''}
+                                                </span>
+                                            </Link>
+                                        )}
+                                    </div>
+                                    <div className="flex flex-wrap gap-1.5">
+                                        {[
+                                            { key: 'share_learning_progress', label: 'Learning Milestones' },
+                                            { key: 'cycle_phase', label: 'Cycle Readiness' },
+                                            { key: 'share_calendar_dates', label: 'Period Start & End Calendar' },
+                                            { key: 'share_cycle_history', label: 'Cycle History' },
+                                        ].map((perm) => {
+                                            const enabled = Boolean(conn.normalized_permissions?.[perm.key]);
+                                            return (
+                                                <button
+                                                    key={perm.key}
+                                                    type="button"
+                                                    onClick={() => toggleConnectionPermission(conn, perm.key)}
+                                                    className={`px-2.5 py-1 rounded-full font-semibold transition border ${
+                                                        enabled
+                                                            ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                                                            : 'bg-white border-gray-200 text-gray-500'
+                                                    }`}
+                                                >
+                                                    {enabled ? '✓ ' : '+ '}{perm.label}
+                                                </button>
+                                            );
+                                        })}
+                                        <span className="px-2.5 py-1 rounded-full bg-red-50 text-red-700 font-semibold inline-flex items-center space-x-1">
                                             <Lock className="w-2.5 h-2.5" />
-                                            <span>Private Notes Hidden</span>
+                                            <span>Private Notes Always Locked</span>
                                         </span>
                                     </div>
                                 </div>

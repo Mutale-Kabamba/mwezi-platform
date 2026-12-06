@@ -19,10 +19,16 @@ class LearnController extends Controller
     {
         $user = $request->user();
         $selectedCategory = $request->query('category');
+        $selectedPersona = $request->query('persona');
         $search = $request->query('search');
         $locale = $request->query('locale', $user->preferred_language ?? 'en');
 
         $isTier1 = $user->tierPolicy()['is_tier_1'] ?? false;
+        $parentPersona = $user->tierPolicy()['parent_persona'] ?? null;
+
+        if ($user->role === 'trusted_contact') {
+            \App\Services\ParentEducationCatalog::ensureSeeded();
+        }
 
         if (EducationalCategory::count() === 0) {
             EducationalCategory::ensureDefaults();
@@ -46,6 +52,18 @@ class LearnController extends Controller
                 $q->where('title', 'not like', '%contracept%')
                   ->where('title', 'not like', '%family planning%')
                   ->where('title', 'not like', '%STI%');
+            })->where(function ($q) {
+                $q->whereNull('audience_persona')
+                  ->orWhereNotIn('audience_persona', ['mother_guardian', 'father_guardian']);
+            });
+        }
+
+        if ($selectedPersona) {
+            $query->where('audience_persona', $selectedPersona);
+        } elseif ($user->role === 'primary_user') {
+            $query->where(function ($q) {
+                $q->whereNull('audience_persona')
+                  ->orWhereNotIn('audience_persona', ['mother_guardian', 'father_guardian']);
             });
         }
 
@@ -77,6 +95,8 @@ class LearnController extends Controller
             'resources' => $resources,
             'userProgress' => $userProgress,
             'selectedCategory' => $selectedCategory,
+            'selectedPersona' => $selectedPersona,
+            'parentPersona' => $parentPersona,
             'search' => $search,
             'currentLocale' => $locale,
             'mythsCount' => $mythsCount,

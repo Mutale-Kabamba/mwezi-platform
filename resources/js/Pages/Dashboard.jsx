@@ -2,6 +2,8 @@ import React, { useState, useRef } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import MobileAppLayout from '@/Layouts/MobileAppLayout';
 import DailyCheckInModal from '@/Components/DailyCheckInModal';
+import MotherDashboardView from '@/Components/Parent/MotherDashboardView';
+import FatherDashboardView from '@/Components/Parent/FatherDashboardView';
 import {
     Calendar,
     Sparkles,
@@ -23,6 +25,7 @@ import {
     Stethoscope,
     FileText,
     Settings,
+    MessageCircle,
 } from 'lucide-react';
 import { useTranslation } from '@/i18n/LanguageContext';
 
@@ -36,6 +39,8 @@ export default function Dashboard({
     dailyTip = '',
     pendingCompanionRequests = [],
     companionCareSummaries = [],
+    parentDashboard = null,
+    familyConnectSummary = null,
     partnerManagement = null,
     reviewerManagement = null,
 }) {
@@ -48,6 +53,7 @@ export default function Dashboard({
     const isReviewer = role === 'health_reviewer';
     const isSponsor = role === 'donor_sponsor';
     const isAdmin = role === 'admin';
+    const isParentAccount = role === 'trusted_contact' && Boolean(parentDashboard?.persona);
     const canUsePersonalTracker = auth?.tierPolicy?.can_use_personal_tracker ?? true;
     const canViewSharedTracker = Boolean(auth?.tierPolicy?.can_view_shared_tracker);
     const isTier1 = Boolean(auth?.tierPolicy?.is_tier_1);
@@ -169,6 +175,72 @@ export default function Dashboard({
         <MobileAppLayout title={t('app_title', 'Mwezi')}>
             <Head title="Home - Mwezi" />
 
+            {isParentAccount ? (
+                <div className="space-y-4">
+                    {pendingCompanionRequests && pendingCompanionRequests.length > 0 && (
+                        <div className="space-y-2">
+                            {pendingCompanionRequests.map((req) => (
+                                <div
+                                    key={req.id}
+                                    className="bg-white/90 backdrop-blur-xl border border-amber-200/80 rounded-[24px] p-4 shadow-2xs space-y-2.5"
+                                >
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-[11px] font-semibold text-amber-800 flex items-center space-x-1.5">
+                                            <HeartHandshake className="w-3.5 h-3.5 text-amber-600" />
+                                            <span>Companion Request</span>
+                                        </span>
+                                        <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 capitalize">
+                                            {req.relationship}
+                                        </span>
+                                    </div>
+                                    <p className="text-xs text-[#5E546B] leading-relaxed">
+                                        <strong className="text-[#2D2638]">{req.primary_user?.name || 'A family member'}</strong> invited you to their Trusted Circle.
+                                    </p>
+                                    <div className="flex items-center space-x-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => router.post(route('trusted-circle.request.accept', req.id))}
+                                            className="flex-1 py-2 bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-semibold text-xs rounded-full transition active:scale-95"
+                                        >
+                                            Accept
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => router.post(route('trusted-circle.request.decline', req.id))}
+                                            className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-[#5E546B] font-semibold text-xs rounded-full transition active:scale-95"
+                                        >
+                                            Decline
+                                        </button>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+
+                    {parentDashboard.persona === 'male_parent' ? (
+                        <FatherDashboardView
+                            firstName={firstName}
+                            formattedToday={formattedToday}
+                            childrenSummaries={companionCareSummaries}
+                            parentDashboard={parentDashboard}
+                        />
+                    ) : (
+                        <MotherDashboardView
+                            firstName={firstName}
+                            formattedToday={formattedToday}
+                            canUsePersonalTracker={canUsePersonalTracker}
+                            cycleInfo={cycleInfo}
+                            activeFlow={activeFlow}
+                            isSubmittingQuickLog={isSubmittingQuickLog}
+                            quickLogStatus={quickLogStatus}
+                            onQuickLog={(flowId) => handleQuickLog(flowId, activeSymptoms)}
+                            onOpenSelfCheckIn={() => setShowCheckInModal(true)}
+                            childrenSummaries={companionCareSummaries}
+                            parentDashboard={parentDashboard}
+                        />
+                    )}
+                </div>
+            ) : (
             <div className="space-y-5 pb-4">
                 {/* 1. OPEN-AIR GREETING HEADER */}
                 <div className="flex items-end justify-between px-1 pt-1">
@@ -669,6 +741,34 @@ export default function Dashboard({
                     </div>
                 )}
 
+                {/* 4.5 DAUGHTER'S FAMILY CONNECT CARD (If linked to a parent/guardian) */}
+                {familyConnectSummary && familyConnectSummary.active_connections_count > 0 && (
+                    <Link
+                        href={`/family-connect?connection=${familyConnectSummary.first_connection_id}`}
+                        className="flex items-center justify-between bg-white/85 backdrop-blur-xl rounded-[24px] p-4 shadow-[0_6px_24px_-12px_rgba(45,38,56,0.08)] border border-white hover:bg-white transition group"
+                    >
+                        <div className="flex items-center space-x-3 min-w-0">
+                            <div className="relative w-10 h-10 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                                <MessageCircle className="w-5 h-5" />
+                                {familyConnectSummary.unread_count > 0 && (
+                                    <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">
+                                        {familyConnectSummary.unread_count}
+                                    </span>
+                                )}
+                            </div>
+                            <div className="min-w-0">
+                                <h2 className="text-xs font-semibold text-[#2D2638]">Family Connect &amp; Support</h2>
+                                <p className="text-[11px] text-[#7A6F8A] truncate">
+                                    {familyConnectSummary.unread_count > 0
+                                        ? `${familyConnectSummary.unread_count} new message(s) or shared guides`
+                                        : '1-tap pad requests & private family messages'}
+                                </p>
+                            </div>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-[#C2B9CE] group-hover:text-[#7C3AED] shrink-0" />
+                    </Link>
+                )}
+
                 {/* 5. ORG LIVE STOCK & PENDING QUEUE */}
                 {isPartner && partnerManagement && (
                     <div className="space-y-3">
@@ -771,6 +871,7 @@ export default function Dashboard({
                     )}
                 </div>
             </div>
+            )}
 
             <DailyCheckInModal
                 open={showCheckInModal}
