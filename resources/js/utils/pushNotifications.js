@@ -23,6 +23,12 @@ function csrfToken() {
     return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 }
 
+function getVapidPublicKeySync(explicitKey = '') {
+    if (explicitKey) return explicitKey;
+    if (typeof document === 'undefined') return '';
+    return document.querySelector('meta[name="vapid-public-key"]')?.getAttribute('content') || '';
+}
+
 export function isPushSupported() {
     return (
         typeof window !== 'undefined' &&
@@ -31,45 +37,7 @@ export function isPushSupported() {
     );
 }
 
-async function registerPushManagerSubscription() {
-    const reg = await navigator.serviceWorker.ready;
-    try {
-        await reg.update();
-    } catch {}
-
-    if (!('PushManager' in window) || !reg.pushManager) {
-        return { ok: true, localOnly: true };
-    }
-
-    const keyRes = await fetch('/notifications/vapid-public-key', {
-        headers: { Accept: 'application/json' },
-    });
-    if (!keyRes.ok) {
-        return { ok: true, localOnly: true };
-    }
-    const keyData = await keyRes.json();
-    if (!keyData?.public_key) {
-        return { ok: true, localOnly: true };
-    }
-
-    const serverKeyBytes = urlBase64ToUint8Array(keyData.public_key);
-    let sub = await reg.pushManager.getSubscription();
-
-    // If an old subscription exists with a different VAPID applicationServerKey, replace it cleanly
-    if (sub && sub.options?.applicationServerKey && !uint8Equal(sub.options.applicationServerKey, serverKeyBytes)) {
-        try {
-            await sub.unsubscribe();
-        } catch {}
-        sub = null;
-    }
-
-    if (!sub) {
-        sub = await reg.pushManager.subscribe({
-            userVisibleOnly: true,
-            applicationServerKey: serverKeyBytes,
-        });
-    }
-
+async function postSubscriptionToServer(sub) {
     const subJson = sub.toJSON();
     const res = await fetch('/notifications/push-subscribe', {
         method: 'POST',
@@ -89,15 +57,22 @@ async function registerPushManagerSubscription() {
                 'aes128gcm',
         }),
     });
-
-    return { ok: res.ok, subscribed: res.ok };
+    return res.ok;
 }
 
-export async function enablePushNotifications() {
+/**
+ * Must be called directly inside a user tap/click handler so iOS Safari WebKit
+ * preserves transient user activation when calling pushManager.subscribe().
+ * Zero pre-subscribe network fetches are performed before subscribe()!
+ */
+export async function enablePushNotifications(explicitVapidKey = '') {
     if (!isPushSupported()) {
         return { ok: false, reason: 'unsupported' };
     }
 
+    const vapidKey = getVapidPublicKeySync(explicitVapidKey);
+
+    // 1. Request permission immediately inside user gesture
     const permission =
         Notification.permission === 'granted'
             ? 'granted'
@@ -108,53 +83,192 @@ export async function enablePushNotifications() {
     }
 
     try {
-        const result = await registerPushManagerSubscription();
-        try {
-            window.localStorage.setItem('mwezi_push_enabled', '1');
-            window.sessionStorage.setItem('mwezi_push_synced_v2', '1');
-        } catch {}
-        return { ok: true, ...result };
-    } catch {
-        try {
-            window.localStorage.setItem('mwezi_push_enabled', '1');
-        } catch {}
-        return { ok: true, localOnly: true };
+        const reg =
+            (await navigator.serviceWorker.getRegistration('/')) ||
+            (await navigator.serviceWorker.ready);
+
+        if (!('PushManager' in window) || !reg?.pushManager) {
+            return { ok: false, reason: 'push_manager_unavailable' };
+        }
+
+        let keyToUse = vapidKey;
+        if (!keyToUse) {
+            const keyRes = await fetch('/notifications/vapid-public-key', {
+                headers: { Accept: 'application/json' },
+            });
+            const keyData = keyRes.ok ? await keyRes.json() : null;
+            keyToUse = keyData?.public_key || '';
+        }
+
+        if (!keyToUse) {
+            return { ok: false, reason: 'missing_vapid_key' };
+        }
+
+        const serverKeyBytes = urlBase64ToUint8Array(keyToUse);
+        let sub = await reg.pushManager.getSubscription();
+
+        if (
+            sub &&
+            sub.options?.applicationServerKey &&
+            !uint8Equal(sub.options.applicationServerKey, serverKeyBytes)
+        ) {
+            try {
+                await sub.unsubscribe();
+            } catch {}
+            sub = null;
+        }
+
+        if (!sub) {
+            sub = await reg.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: serverKeyBytes,
+            });
+        }
+
+        const saved = await postSubscriptionToServer(sub);
+        if (saved) {
+            try {
+                window.localStorage.setItem('mwezi_push_enabled', '1');
+                window.sessionStorage.setItem('mwezi_push_synced_v3', '1');
+            } catch {}
+            return { ok: true, subscribed: true };
+        }
+
+        return { ok: false, reason: 'server_save_failed' };
+    } catch (err) {
+        return {
+            ok: false,
+            reason: 'subscribe_error',
+            message: err?.message || 'Tap again in the installed Home Screen app to activate alerts.',
+        };
     }
 }
 
 /**
- * Automatically register/refresh PushManager subscription for installed PWA users
- * who have already granted Notification permission (so closed-app push alerts work immediately).
+ * Inspects & syncs this device's real PushManager subscription on mount.
+ * Returns:
+ * - 'subscribed': Device has an active PushManager endpoint synced to server
+ * - 'needs_gesture': OS permission is 'granted', but iOS Safari requires 1 user tap to create PushSubscription
+ * - 'default' | 'denied' | 'unsupported'
  */
-export async function syncExistingPushSubscription(userId, force = false) {
-    if (!userId || !isPushSupported()) return false;
-    if (Notification.permission !== 'granted') return false;
+export async function syncExistingPushSubscription(userId, force = false, explicitVapidKey = '') {
+    if (!userId || !isPushSupported()) return 'unsupported';
 
-    const sessionKey = `mwezi_push_synced_v2_${userId}`;
-    if (!force) {
-        try {
-            if (window.sessionStorage.getItem(sessionKey) === '1') {
-                return true;
-            }
-        } catch {}
+    const perm = Notification.permission;
+    if (perm !== 'granted') {
+        return perm; // 'default' or 'denied'
     }
 
     try {
-        const res = await registerPushManagerSubscription();
-        if (res.subscribed) {
-            try {
-                window.sessionStorage.setItem(sessionKey, '1');
-            } catch {}
-            return true;
+        const reg =
+            (await navigator.serviceWorker.getRegistration('/')) ||
+            (await navigator.serviceWorker.ready);
+
+        // Trigger background SW script update check without blocking
+        reg?.update?.().catch(() => {});
+
+        if (!('PushManager' in window) || !reg?.pushManager) {
+            return 'unsupported';
         }
+
+        const vapidKey = getVapidPublicKeySync(explicitVapidKey);
+        if (!vapidKey) return 'subscribed';
+
+        const serverKeyBytes = urlBase64ToUint8Array(vapidKey);
+        let sub = await reg.pushManager.getSubscription();
+
+        if (
+            sub &&
+            sub.options?.applicationServerKey &&
+            !uint8Equal(sub.options.applicationServerKey, serverKeyBytes)
+        ) {
+            try {
+                await sub.unsubscribe();
+            } catch {}
+            sub = null;
+        }
+
+        if (!sub) {
+            // Works silently on Android Chrome; throws NotAllowedError on iOS Safari until user taps once
+            try {
+                sub = await reg.pushManager.subscribe({
+                    userVisibleOnly: true,
+                    applicationServerKey: serverKeyBytes,
+                });
+            } catch {
+                return 'needs_gesture';
+            }
+        }
+
+        const sessionKey = `mwezi_push_synced_v3_${userId}`;
+        let alreadySynced = false;
+        if (!force) {
+            try {
+                alreadySynced = window.sessionStorage.getItem(sessionKey) === '1';
+            } catch {}
+        }
+
+        if (!alreadySynced) {
+            const ok = await postSubscriptionToServer(sub);
+            if (ok) {
+                try {
+                    window.sessionStorage.setItem(sessionKey, '1');
+                } catch {}
+            }
+        }
+
+        return 'subscribed';
     } catch {
-        // Ignore transient offline errors
+        return 'needs_gesture';
     }
-    return false;
 }
 
-export async function sendTestPushAlert() {
-    const synced = await enablePushNotifications();
+/**
+ * Updates or clears the installed PWA Home Screen number badge (iOS & Android)
+ * AND closes read notifications in the OS notification tray so Android launcher badges clear immediately.
+ */
+export async function syncAppBadgeAndNotifications(unreadCount = 0, connectionGroup = null) {
+    if (typeof window === 'undefined' || typeof navigator === 'undefined') return;
+
+    const count = Math.max(0, Number(unreadCount) || 0);
+
+    // 1. Update/clear Home Screen app icon badge via W3C Badging API (iOS 16.4+ & Android)
+    try {
+        if (count === 0 && 'clearAppBadge' in navigator) {
+            await navigator.clearAppBadge();
+        } else if (count > 0 && 'setAppBadge' in navigator) {
+            await navigator.setAppBadge(count);
+        }
+    } catch {}
+
+    // 2. Dismiss read notifications from OS tray & sync SW badge state
+    try {
+        if ('serviceWorker' in navigator) {
+            const reg = await navigator.serviceWorker.getRegistration('/');
+            if (reg) {
+                if ('getNotifications' in reg) {
+                    const activeNotifs = await reg.getNotifications();
+                    for (const n of activeNotifs) {
+                        const nGroup = n.data?.connectionGroup || '';
+                        if (count === 0 || (connectionGroup && nGroup === connectionGroup)) {
+                            n.close();
+                        }
+                    }
+                }
+                if (reg.active) {
+                    reg.active.postMessage({
+                        type: 'SYNC_APP_BADGE',
+                        count,
+                        connectionGroup,
+                    });
+                }
+            }
+        }
+    } catch {}
+}
+
+export async function sendTestPushAlert(explicitVapidKey = '') {
+    const synced = await enablePushNotifications(explicitVapidKey);
     if (!synced.ok) return synced;
 
     const res = await fetch('/notifications/test-push', {

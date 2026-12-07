@@ -39,6 +39,7 @@ import {
     enablePushNotifications,
     isPushSupported,
     showServiceWorkerNotification,
+    syncAppBadgeAndNotifications,
     syncExistingPushSubscription,
 } from '@/utils/pushNotifications';
 
@@ -76,6 +77,7 @@ export default function MobileAppLayout({
     const [quizAnswer, setQuizAnswer] = useState(null);
     const [liveConnectUnread, setLiveConnectUnread] = useState(familyConnectUnreadCount);
     const [liveToast, setLiveToast] = useState(null);
+    const [devicePushState, setDevicePushState] = useState('checking');
     const [pushGranted, setPushGranted] = useState(() => {
         if (typeof window === 'undefined' || !('Notification' in window)) return true;
         return Notification.permission === 'granted';
@@ -85,11 +87,33 @@ export default function MobileAppLayout({
         setLiveConnectUnread(familyConnectUnreadCount);
     }, [familyConnectUnreadCount]);
 
-    // Auto-sync closed-app Web Push subscription whenever OS notification permission is already granted
+    // Keep the installed PWA Home Screen number badge & OS notification tray synced with unread count
     useEffect(() => {
         if (!user?.id) return;
-        syncExistingPushSubscription(user.id);
-    }, [user?.id]);
+        syncAppBadgeAndNotifications(liveConnectUnread);
+
+        const onVisibilityChange = () => {
+            if (document.visibilityState === 'visible') {
+                syncAppBadgeAndNotifications(liveConnectUnread);
+            }
+        };
+        document.addEventListener('visibilitychange', onVisibilityChange);
+        return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+    }, [user?.id, liveConnectUnread]);
+
+    // Auto-sync closed-app Web Push subscription & detect iOS user-gesture requirement
+    useEffect(() => {
+        if (!user?.id) return;
+        let active = true;
+        syncExistingPushSubscription(user.id, false, auth?.vapidPublicKey).then((state) => {
+            if (!active) return;
+            setDevicePushState(state);
+            setPushGranted(state === 'subscribed');
+        });
+        return () => {
+            active = false;
+        };
+    }, [user?.id, auth?.vapidPublicKey]);
 
     // Global Live Notification Heartbeat (Unread badges + In-App Toast + Service Worker Push Alert)
     useEffect(() => {
@@ -113,21 +137,25 @@ export default function MobileAppLayout({
 
                 if (typeof data.unread_connect_count === 'number') {
                     setLiveConnectUnread(data.unread_connect_count);
+                    syncAppBadgeAndNotifications(data.unread_connect_count);
                 }
 
-                // If browser permission is granted but server lacks PushSubscription, sync it automatically
+                // If browser permission is granted but server lacks PushSubscription, sync or prompt 1-tap gesture
                 if (
                     !data.has_push_subscription &&
                     typeof Notification !== 'undefined' &&
                     Notification.permission === 'granted'
                 ) {
-                    syncExistingPushSubscription(user.id, true);
+                    const state = await syncExistingPushSubscription(user.id, true, auth?.vapidPublicKey);
+                    if (!cancelled) {
+                        setDevicePushState(state);
+                        setPushGranted(state === 'subscribed');
+                    }
                 }
 
                 if (Array.isArray(data.notifications) && data.notifications.length > 0) {
                     const latest = data.notifications[data.notifications.length - 1];
                     setLiveToast(latest);
-                    // Only trigger local SW notification if server Web Push didn't already fire an OS push alert
                     if (!data.has_push_subscription) {
                         showServiceWorkerNotification(latest);
                     }
@@ -145,7 +173,7 @@ export default function MobileAppLayout({
             cancelled = true;
             clearInterval(interval);
         };
-    }, [user?.id]);
+    }, [user?.id, auth?.vapidPublicKey]);
 
     // Update digital clock for native status bar
     useEffect(() => {
@@ -710,6 +738,30 @@ export default function MobileAppLayout({
                         </header>
                         )}
 
+                        {/* iOS / PWA 1-TAP CLOSED-APP PUSH ACTIVATION STRIP (Shown when OS permission is granted but WebKit needs 1 user tap to bind PushManager) */}
+                        {user && devicePushState === 'needs_gesture' && !currentUrl.startsWith('/family-connect') && (
+                            <div className="px-4 pt-2 z-40 shrink-0">
+                                <div className="bg-[#F5EEFF] border border-purple-200 rounded-2xl px-3.5 py-2 flex items-center justify-between gap-2 shadow-2xs">
+                                    <span className="text-[11px] font-medium text-[#2D2638] truncate">
+                                        🔔 Tap once to activate closed-app alerts on this phone
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={async () => {
+                                            const res = await enablePushNotifications(auth?.vapidPublicKey);
+                                            if (res.ok) {
+                                                setDevicePushState('subscribed');
+                                                setPushGranted(true);
+                                            }
+                                        }}
+                                        className="px-3 py-1 rounded-full bg-[#7C3AED] text-white text-[10.5px] font-bold shrink-0 active:scale-95 transition"
+                                    >
+                                        Activate
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
                         {/* LIVE REALTIME IN-APP NOTIFICATION TOAST */}
                         {liveToast && !currentUrl.startsWith('/family-connect') && (
                             <div className="px-4 pt-2 z-50 shrink-0 animate-fadeIn">
@@ -838,8 +890,11 @@ export default function MobileAppLayout({
                                     <button
                                         type="button"
                                         onClick={async () => {
-                                            const r = await enablePushNotifications();
-                                            if (r.ok) setPushGranted(true);
+                                            const r = await enablePushNotifications(auth?.vapidPublicKey);
+                                            if (r.ok) {
+                                                setPushGranted(true);
+                                                setDevicePushState('subscribed');
+                                            }
                                         }}
                                         className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition"
                                         title="Enable Push Notifications"

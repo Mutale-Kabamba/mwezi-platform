@@ -494,10 +494,15 @@ class FamilyConnectController extends Controller
             ->whereNotNull('read_at')
             ->max('id') ?? 0);
 
+        $totalUnreadCount = ParentChildMessage::where('recipient_id', $user->id)
+            ->whereNull('read_at')
+            ->count();
+
         return response()->json([
             'new_messages' => $newMessages,
             'updated_requests' => $updatedRequests,
             'read_up_to_id' => $readUpToId,
+            'total_unread_count' => $totalUnreadCount,
             'partner_typing' => $partnerTyping,
             'partner_name' => $partnerUser ? explode(' ', trim($partnerUser->name))[0] : 'Family member',
         ]);

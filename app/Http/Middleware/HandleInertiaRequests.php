@@ -29,25 +29,28 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
-        $user = $request->user();
-
-        $familyConnectUnreadCount = 0;
-        if ($user && \Illuminate\Support\Facades\Schema::hasTable('parent_child_messages')) {
-            $familyConnectUnreadCount = \App\Models\ParentChildMessage::where('recipient_id', $user->id)
-                ->whereNull('read_at')
-                ->count();
-        }
-
         return [
             ...parent::share($request),
-            'auth' => [
-                'user' => $user ? array_merge(
-                    $user->load('privacySettings')->toArray(),
-                    ['has_pin' => !is_null($user->pin_code_hash)]
-                ) : null,
-                'tierPolicy' => $user ? $user->tierPolicy() : null,
-                'familyConnectUnreadCount' => $familyConnectUnreadCount,
-            ],
+            'auth' => function () use ($request) {
+                $user = $request->user();
+                $familyConnectUnreadCount = 0;
+
+                if ($user && \Illuminate\Support\Facades\Schema::hasTable('parent_child_messages')) {
+                    $familyConnectUnreadCount = \App\Models\ParentChildMessage::where('recipient_id', $user->id)
+                        ->whereNull('read_at')
+                        ->count();
+                }
+
+                return [
+                    'user' => $user ? array_merge(
+                        $user->load('privacySettings')->toArray(),
+                        ['has_pin' => !is_null($user->pin_code_hash)]
+                    ) : null,
+                    'tierPolicy' => $user ? $user->tierPolicy() : null,
+                    'familyConnectUnreadCount' => $familyConnectUnreadCount,
+                    'vapidPublicKey' => $user ? \App\Services\WebPushService::getPublicKey() : '',
+                ];
+            },
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),

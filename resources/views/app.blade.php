@@ -19,6 +19,7 @@
         <meta name="msapplication-TileColor" content="#7C3AED">
         <meta name="msapplication-TileImage" content="/icons/icon-144.png">
         <meta name="csrf-token" content="{{ csrf_token() }}">
+        <meta name="vapid-public-key" content="{{ \App\Services\WebPushService::getPublicKey() }}">
 
         <title inertia>{{ config('app.name', 'Mwezi Platform') }}</title>
 

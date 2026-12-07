@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'mwezi-static-v8';
-const PAGE_CACHE = 'mwezi-pages-v8';
+const STATIC_CACHE = 'mwezi-static-v9';
+const PAGE_CACHE = 'mwezi-pages-v9';
 const ACTIVE_CACHES = [STATIC_CACHE, PAGE_CACHE];
 const MAX_STATIC_ENTRIES = 45;
 const MAX_PAGE_ENTRIES = 25;
@@ -18,6 +18,60 @@ const PRECACHE_PAGES = [
   '/learn/myths-facts',
 ];
 
+function isAppleTouchDevice() {
+  const ua = (self.navigator && self.navigator.userAgent) || '';
+  return /iPad|iPhone|iPod/i.test(ua);
+}
+
+async function applySwAppBadge(count) {
+  if (!self.navigator) return;
+  const n = Math.max(0, Number(count) || 0);
+  try {
+    if (n === 0 && 'clearAppBadge' in self.navigator) {
+      await self.navigator.clearAppBadge();
+    } else if (n > 0 && 'setAppBadge' in self.navigator) {
+      await self.navigator.setAppBadge(n);
+    }
+  } catch (_) {}
+}
+
+function buildNotificationOptions(payload) {
+  const connectionGroup = payload.tag || 'mwezi-connect';
+  // Unique tag per message so Android pops a fresh heads-up banner instead of silently updating an old shade item
+  const uniqueTag = payload.id || `mwezi-msg-${Date.now()}`;
+  const targetUrl = payload.url || '/family-connect';
+
+  if (isAppleTouchDevice()) {
+    // Clean Apple WebKit-native options for iOS Lock Screen & Banner popups
+    return {
+      body: payload.body || 'New family message or update — tap to open.',
+      icon: '/icons/icon-192.png',
+      data: {
+        url: targetUrl,
+        connectionGroup,
+      },
+    };
+  }
+
+  // Android / Desktop high-attention heads-up popup options
+  return {
+    body: payload.body || 'New family message or update — tap to open.',
+    icon: '/icons/icon-192.png',
+    badge: '/icons/icon-96.png',
+    tag: uniqueTag,
+    renotify: true,
+    silent: false,
+    requireInteraction: true,
+    vibrate: [300, 120, 300],
+    timestamp: payload.created_at ? payload.created_at * 1000 : Date.now(),
+    actions: [{ action: 'open', title: 'Open Chat' }],
+    data: {
+      url: targetUrl,
+      connectionGroup,
+    },
+  };
+}
+
 // Trim cache to protect constrained 3-4GB RAM / 64GB budget handsets (Itel, Infinix Smart, Tecno Pop)
 async function trimCache(cacheName, maxEntries) {
   try {
@@ -28,9 +82,7 @@ async function trimCache(cacheName, maxEntries) {
         keys.slice(0, keys.length - maxEntries).map((key) => cache.delete(key))
       );
     }
-  } catch (e) {
-    // Ignore storage quota errors gracefully
-  }
+  } catch (_) {}
 }
 
 self.addEventListener('install', (event) => {
@@ -70,14 +122,35 @@ self.addEventListener('message', (event) => {
   if (event.data.type === 'SHOW_LOCAL_NOTIFICATION' && self.registration) {
     const payload = event.data.payload || {};
     event.waitUntil(
-      self.registration.showNotification(payload.title || 'Mwezi', {
-        body: payload.body || 'You have a new update in Mwezi.',
-        icon: '/icons/icon-192.png',
-        badge: '/icons/icon-72.png',
-        tag: payload.tag || 'mwezi-live',
-        renotify: false,
-        data: { url: payload.url || '/dashboard' },
-      }).catch(() => {})
+      Promise.all([
+        self.registration.showNotification(
+          payload.title || 'Mwezi',
+          buildNotificationOptions(payload)
+        ).catch(() => {}),
+        payload.badge_count !== undefined
+          ? applySwAppBadge(payload.badge_count)
+          : Promise.resolve(),
+      ])
+    );
+  }
+
+  if (event.data.type === 'SYNC_APP_BADGE' && self.registration) {
+    const count = Math.max(0, Number(event.data.count) || 0);
+    const group = event.data.connectionGroup || null;
+
+    event.waitUntil(
+      (async () => {
+        await applySwAppBadge(count);
+        if ('getNotifications' in self.registration) {
+          const notifications = await self.registration.getNotifications();
+          for (const n of notifications) {
+            const nGroup = n.data && n.data.connectionGroup;
+            if (count === 0 || (group && nGroup === group)) {
+              n.close();
+            }
+          }
+        }
+      })()
     );
   }
 });
@@ -85,10 +158,12 @@ self.addEventListener('message', (event) => {
 self.addEventListener('push', (event) => {
   const handlePush = async () => {
     let payload = {
+      id: `mwezi-msg-${Date.now()}`,
       title: 'Mwezi',
       body: 'New family message or update — tap to open.',
       url: '/family-connect',
-      tag: 'mwezi-push',
+      tag: 'mwezi-connect',
+      badge_count: 1,
     };
 
     let hasExplicitPayload = false;
@@ -121,32 +196,53 @@ self.addEventListener('push', (event) => {
             payload = { ...payload, ...data.notification };
           }
         }
-      } catch (_) {
-        // Offline or logged out — keep discreet default notification
-      }
+      } catch (_) {}
     }
 
-    await self.registration.showNotification(payload.title || 'Mwezi', {
-      body: payload.body || 'New family message or update — tap to open.',
-      icon: '/icons/icon-192.png',
-      badge: '/icons/icon-96.png',
-      tag: payload.tag || 'mwezi-push',
-      renotify: true,
-      vibrate: [200, 100, 200],
-      data: { url: payload.url || '/family-connect' },
-    });
+    await Promise.all([
+      self.registration.showNotification(
+        payload.title || 'Mwezi',
+        buildNotificationOptions(payload)
+      ),
+      applySwAppBadge(payload.badge_count ?? 1),
+    ]);
   };
 
   event.waitUntil(handlePush());
 });
 
 self.addEventListener('notificationclick', (event) => {
+  const clickedGroup = event.notification.data && event.notification.data.connectionGroup;
   event.notification.close();
+
   const rawUrl = (event.notification.data && event.notification.data.url) || '/family-connect';
   const targetUrl = new URL(rawUrl, self.location.origin).href;
 
   event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (windowClients) => {
+    (async () => {
+      // Dismiss sibling notifications in the same conversation & clear app icon badge immediately
+      try {
+        if (self.registration && 'getNotifications' in self.registration) {
+          const all = await self.registration.getNotifications();
+          let remaining = 0;
+          for (const n of all) {
+            if (!clickedGroup || (n.data && n.data.connectionGroup === clickedGroup)) {
+              n.close();
+            } else {
+              remaining++;
+            }
+          }
+          await applySwAppBadge(remaining);
+        } else {
+          await applySwAppBadge(0);
+        }
+      } catch (_) {}
+
+      const windowClients = await self.clients.matchAll({
+        type: 'window',
+        includeUncontrolled: true,
+      });
+
       for (const client of windowClients) {
         if (client.url.startsWith(self.location.origin) && 'focus' in client) {
           if ('navigate' in client) {
@@ -160,7 +256,7 @@ self.addEventListener('notificationclick', (event) => {
       if (self.clients.openWindow) {
         return self.clients.openWindow(targetUrl);
       }
-    })
+    })()
   );
 });
 
@@ -170,7 +266,6 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Never cache auth POST/logout/CSRF or realtime sync/heartbeat JSON endpoints
   if (
     url.pathname.startsWith('/logout') ||
     url.pathname.startsWith('/sanctum') ||
@@ -181,7 +276,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 1. Cache-First for immutable hashed Vite build assets & static icons
   if (
     url.pathname.startsWith('/build/assets/') ||
     url.pathname.startsWith('/icons/') ||
@@ -206,7 +300,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 2. Network-First with Cache & Offline Page Fallback for HTML / Inertia navigation
   event.respondWith(
     fetch(event.request)
       .then((networkResponse) => {

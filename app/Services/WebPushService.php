@@ -2,9 +2,13 @@
 
 namespace App\Services;
 
+use App\Models\ParentChildMessage;
 use App\Models\PushSubscription;
+use App\Models\TrustedConnection;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 class WebPushService
@@ -66,12 +70,26 @@ class WebPushService
                 : 'You have a new update waiting in Mwezi.')
             : $body;
 
+        $unreadCount = 0;
+        if (Schema::hasTable('parent_child_messages')) {
+            $unreadCount += ParentChildMessage::where('recipient_id', $recipient->id)
+                ->whereNull('read_at')
+                ->count();
+        }
+        if (Schema::hasTable('trusted_connections')) {
+            $unreadCount += TrustedConnection::where('trusted_user_id', $recipient->id)
+                ->where('status', 'pending')
+                ->count();
+        }
+        $badgeCount = max(1, $unreadCount);
+
         $payload = [
             'id' => uniqid('notif_', true),
             'title' => $safeTitle,
             'body' => $safeBody,
             'url' => $url,
             'tag' => $tag,
+            'badge_count' => $badgeCount,
             'created_at' => now()->timestamp,
         ];
 
@@ -126,15 +144,13 @@ class WebPushService
                     continue;
                 }
 
-                $topic = substr(preg_replace('/[^A-Za-z0-9\-_]/', '', (string) ($payload['tag'] ?? 'mwezi')), 0, 32);
+                // Omit Topic header so Apple APNs (web.push.apple.com) never rejects with 400 BadWebPushTopic
+                // and Android FCM treats each message as a fresh heads-up alert instead of silently replacing in shade
                 $headers = [
                     'TTL: 86400',
                     'Urgency: high',
                     'Authorization: vapid t=' . $jwt . ', k=' . $keys['publicKey'],
                 ];
-                if ($topic !== '') {
-                    $headers[] = 'Topic: ' . $topic;
-                }
 
                 $bodyBytes = '';
                 if (!empty($sub->public_key) && !empty($sub->auth_token) && $payloadJson !== false) {
@@ -148,13 +164,19 @@ class WebPushService
 
                 $headers[] = 'Content-Length: ' . strlen($bodyBytes);
 
-                $status = self::sendCurlPush($sub->endpoint, $headers, $bodyBytes);
+                [$status, $responseBody] = self::sendCurlPush($sub->endpoint, $headers, $bodyBytes);
 
                 if (in_array($status, [404, 410], true)) {
                     $sub->delete();
                 } elseif ($status >= 200 && $status < 300) {
                     $sub->update(['last_notified_at' => now()]);
                     $delivered++;
+                } elseif ($status >= 400) {
+                    Log::warning('WebPush endpoint rejected push', [
+                        'status' => $status,
+                        'host' => $parsed['host'],
+                        'body' => substr((string) $responseBody, 0, 250),
+                    ]);
                 }
             } catch (\Throwable $e) {
                 // Gracefully ignore transient network failures
@@ -275,10 +297,10 @@ class WebPushService
         return is_array($latest) ? $latest : null;
     }
 
-    private static function sendCurlPush(string $endpoint, array $headers, string $body): int
+    private static function sendCurlPush(string $endpoint, array $headers, string $body): array
     {
         if (!function_exists('curl_init')) {
-            return 0;
+            return [0, ''];
         }
 
         $attempt = function (bool $verifyTls) use ($endpoint, $headers, $body): array {
@@ -287,8 +309,13 @@ class WebPushService
             curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
             curl_setopt($ch, CURLOPT_POSTFIELDS, $body);
             curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-            curl_setopt($ch, CURLOPT_TIMEOUT, 4);
+            curl_setopt($ch, CURLOPT_TIMEOUT, 5);
             curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 3);
+
+            // Negotiate HTTP/2 over TLS (required by Apple APNs web.push.apple.com)
+            if (defined('CURL_HTTP_VERSION_2TLS')) {
+                @curl_setopt($ch, CURLOPT_HTTP_VERSION, CURL_HTTP_VERSION_2TLS);
+            }
 
             if ($verifyTls) {
                 if (defined('CURLSSLOPT_NATIVE_CA')) {
@@ -299,22 +326,22 @@ class WebPushService
                 curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 0);
             }
 
-            curl_exec($ch);
+            $resp = curl_exec($ch);
             $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
             $errno = curl_errno($ch);
             curl_close($ch);
 
-            return [$status, $errno];
+            return [$status, $errno, is_string($resp) ? $resp : ''];
         };
 
-        [$status, $errno] = $attempt(true);
+        [$status, $errno, $resp] = $attempt(true);
 
         // Local Windows dev fallback when a corporate/antivirus root CA triggers CURLE_SSL_CACERT (60)
         if ($status === 0 && $errno === 60 && app()->environment(['local', 'development'])) {
-            [$status] = $attempt(false);
+            [$status, , $resp] = $attempt(false);
         }
 
-        return $status;
+        return [$status, $resp];
     }
 
     private static function generateVapidKeys(): array
@@ -353,11 +380,21 @@ class WebPushService
 
     private static function createVapidJwt(string $audience, string $privatePem): ?string
     {
+        $rawSubject = trim((string) env('VAPID_SUBJECT', 'mailto:support@mwezi.org'));
+        if (
+            $rawSubject === '' ||
+            str_contains($rawSubject, 'localhost') ||
+            str_contains($rawSubject, '.local') ||
+            (!str_starts_with($rawSubject, 'mailto:') && !str_starts_with($rawSubject, 'https://'))
+        ) {
+            $rawSubject = 'mailto:support@mwezi.org';
+        }
+
         $header = self::base64UrlEncode(json_encode(['typ' => 'JWT', 'alg' => 'ES256']));
         $claims = self::base64UrlEncode(json_encode([
             'aud' => $audience,
-            'exp' => time() + 43200,
-            'sub' => env('VAPID_SUBJECT', 'mailto:support@mwezi.org'),
+            'exp' => time() + 36000, // 10h (< 24h APNs strict limit)
+            'sub' => $rawSubject,
         ]));
 
         $signingInput = $header . '.' . $claims;

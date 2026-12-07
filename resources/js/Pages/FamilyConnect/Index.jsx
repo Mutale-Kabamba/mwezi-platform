@@ -6,6 +6,8 @@ import {
     enablePushNotifications,
     isPushSupported,
     sendTestPushAlert,
+    syncAppBadgeAndNotifications,
+    syncExistingPushSubscription,
 } from '@/utils/pushNotifications';
 import {
     ArrowLeft,
@@ -139,6 +141,39 @@ export default function FamilyConnectIndex({
         setLiveMessages(initialMessages);
     }, [initialMessages, activeThread?.connection_id]);
 
+    // Check real device PushManager subscription state (catches iOS Safari 'needs_gesture' state!)
+    useEffect(() => {
+        if (!auth?.user?.id) return;
+        let active = true;
+        syncExistingPushSubscription(auth.user.id, false, auth?.vapidPublicKey).then((state) => {
+            if (!active) return;
+            setPushStatus(state);
+        });
+        return () => {
+            active = false;
+        };
+    }, [auth?.user?.id, auth?.vapidPublicKey]);
+
+    // Immediately clear installed PWA Home Screen number badge & OS tray notifications when reading chat
+    useEffect(() => {
+        if (viewMode !== 'chat' || !activeThread?.connection_id) return;
+
+        const otherThreadsUnread = threads
+            .filter((t) => t.connection_id !== activeThread.connection_id)
+            .reduce((sum, t) => sum + (Number(t.unread_count) || 0), 0);
+        const groupTag = `family-conn-${activeThread.connection_id}`;
+
+        syncAppBadgeAndNotifications(otherThreadsUnread, groupTag);
+
+        const onVisible = () => {
+            if (document.visibilityState === 'visible') {
+                syncAppBadgeAndNotifications(otherThreadsUnread, groupTag);
+            }
+        };
+        document.addEventListener('visibilitychange', onVisible);
+        return () => document.removeEventListener('visibilitychange', onVisible);
+    }, [viewMode, activeThread?.connection_id, threads]);
+
     useEffect(() => {
         if (hasExplicitThread) {
             setViewMode('chat');
@@ -192,6 +227,10 @@ export default function FamilyConnectIndex({
                 const readUpToId = Number(data.read_up_to_id || 0);
                 const hasNew = Array.isArray(data.new_messages) && data.new_messages.length > 0;
                 const hasUpdatedReqs = Array.isArray(data.updated_requests) && data.updated_requests.length > 0;
+
+                if (typeof data.total_unread_count === 'number') {
+                    syncAppBadgeAndNotifications(data.total_unread_count, `family-conn-${connId}`);
+                }
 
                 if (hasNew || hasUpdatedReqs || readUpToId > 0) {
                     setLiveMessages((prev) => {
@@ -426,22 +465,25 @@ export default function FamilyConnectIndex({
     };
 
     const handleEnablePush = async () => {
-        const res = await enablePushNotifications();
+        const res = await enablePushNotifications(auth?.vapidPublicKey);
         if (res.ok) {
-            setPushStatus('granted');
-            setPushBannerFeedback('Background push alerts enabled — works even when Mwezi is closed!');
+            setPushStatus('subscribed');
+            setPushBannerFeedback('Closed-app push alerts activated on this phone!');
             setTimeout(() => setPushBannerFeedback(''), 4000);
+        } else if (res.message) {
+            setPushBannerFeedback(res.message);
+            setTimeout(() => setPushBannerFeedback(''), 5000);
         } else if (typeof Notification !== 'undefined') {
             setPushStatus(Notification.permission);
         }
     };
 
     const handleTestClosedPush = async () => {
-        const res = await sendTestPushAlert();
+        const res = await sendTestPushAlert(auth?.vapidPublicKey);
         setShowPlusTray(false);
         if (res.ok) {
-            setPushStatus('granted');
-            setPushBannerFeedback('Test push sent! Minimize or close the app to see background OS alerts.');
+            setPushStatus('subscribed');
+            setPushBannerFeedback('Test push sent! Close or lock the app to verify popup & badge.');
             setTimeout(() => setPushBannerFeedback(''), 4500);
         }
     };
@@ -510,13 +552,15 @@ export default function FamilyConnectIndex({
                         />
                     </div>
 
-                    {/* Push Opt-In Banner */}
-                    {isPushSupported() && pushStatus === 'default' && (
+                    {/* Push Opt-In / iOS Gesture Activation Banner */}
+                    {isPushSupported() && (pushStatus === 'default' || pushStatus === 'needs_gesture') && (
                         <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-[#F5EEFF] border border-purple-200/70">
                             <div className="flex items-center gap-2 min-w-0">
                                 <BellRing className="w-4 h-4 text-[#7C3AED] shrink-0" />
                                 <span className="text-[11px] font-medium text-[#2D2638] truncate">
-                                    Turn on notifications for closed-app alerts
+                                    {pushStatus === 'needs_gesture'
+                                        ? 'Tap once to activate closed-app alerts on this phone'
+                                        : 'Turn on notifications for closed-app alerts'}
                                 </span>
                             </div>
                             <button
@@ -524,7 +568,7 @@ export default function FamilyConnectIndex({
                                 onClick={handleEnablePush}
                                 className="px-3 py-1 rounded-full bg-[#7C3AED] text-white text-[10.5px] font-bold shrink-0"
                             >
-                                Turn On
+                                {pushStatus === 'needs_gesture' ? 'Activate' : 'Turn On'}
                             </button>
                         </div>
                     )}
@@ -693,19 +737,19 @@ export default function FamilyConnectIndex({
                         {isPushSupported() && (
                             <button
                                 type="button"
-                                onClick={pushStatus === 'granted' ? handleTestClosedPush : handleEnablePush}
+                                onClick={pushStatus === 'subscribed' ? handleTestClosedPush : handleEnablePush}
                                 title={
-                                    pushStatus === 'granted'
+                                    pushStatus === 'subscribed'
                                         ? 'Push Alerts Active (Tap to send test alert)'
-                                        : 'Enable Background Push Notifications'
+                                        : 'Activate Closed-App Push Notifications'
                                 }
                                 className={`w-9 h-9 rounded-full flex items-center justify-center transition active:scale-90 ${
-                                    pushStatus === 'granted'
+                                    pushStatus === 'subscribed'
                                         ? 'text-[#16A34A] bg-emerald-50/70 hover:bg-emerald-100/70'
                                         : 'text-[#7C3AED] bg-purple-50 hover:bg-purple-100'
                                 }`}
                             >
-                                {pushStatus === 'granted' ? (
+                                {pushStatus === 'subscribed' ? (
                                     <BellRing className="w-[18px] h-[18px]" />
                                 ) : (
                                     <Bell className="w-[18px] h-[18px]" />
@@ -734,17 +778,19 @@ export default function FamilyConnectIndex({
                     </div>
                 )}
 
-                {isPushSupported() && pushStatus === 'default' && (
+                {isPushSupported() && (pushStatus === 'default' || pushStatus === 'needs_gesture') && (
                     <div className="bg-[#F5EEFF] border-b border-purple-200/70 px-3 py-1.5 flex items-center justify-between gap-2 z-20 shrink-0">
                         <span className="text-[11px] text-[#2D2638] font-medium truncate">
-                            🔔 Get alerts even when Mwezi is closed
+                            {pushStatus === 'needs_gesture'
+                                ? '🔔 Tap once to finish activating closed-app alerts'
+                                : '🔔 Get alerts even when Mwezi is closed'}
                         </span>
                         <button
                             type="button"
                             onClick={handleEnablePush}
                             className="px-2.5 py-0.5 rounded-full bg-[#7C3AED] text-white text-[10.5px] font-bold shrink-0"
                         >
-                            Enable
+                            {pushStatus === 'needs_gesture' ? 'Activate' : 'Enable'}
                         </button>
                     </div>
                 )}

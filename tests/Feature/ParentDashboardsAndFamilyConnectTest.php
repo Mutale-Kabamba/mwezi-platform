@@ -467,29 +467,39 @@ class ParentDashboardsAndFamilyConnectTest extends TestCase
             ->assertOk()
             ->assertJsonPath('message.created_date_label', 'Today');
 
-        // Mother opens Family Connect -> marks message read & exposes WhatsApp preview + date label
+        // Mother has 1 unread badge before opening Family Connect
+        $this->actingAs($mother)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('auth.familyConnectUnreadCount', 1)
+            );
+
+        // Mother opens Family Connect -> marks message read AND immediately clears auth.familyConnectUnreadCount to 0!
         $this->actingAs($mother)
             ->get(route('family-connect.index', ['connection' => $conn->id]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('FamilyConnect/Index')
+                ->where('auth.familyConnectUnreadCount', 0)
                 ->where('hasExplicitThread', true)
                 ->where('threads.0.last_message_preview', 'Hi Mom, home safely!')
                 ->where('messages.0.created_date_label', 'Today')
             );
 
-        // Daughter syncs -> read_up_to_id confirms double-blue-tick read receipt!
+        // Daughter syncs -> read_up_to_id confirms double-blue-tick read receipt & total_unread_count is 0!
         $msgId = ParentChildMessage::firstOrFail()->id;
         $this->actingAs($daughter)
             ->getJson(route('family-connect.sync', ['connection' => $conn->id, 'after_id' => $msgId]))
             ->assertOk()
-            ->assertJsonPath('read_up_to_id', $msgId);
+            ->assertJsonPath('read_up_to_id', $msgId)
+            ->assertJsonPath('total_unread_count', 0);
 
-        // Closed-app SW fallback & test push endpoints respond cleanly
+        // Closed-app SW fallback & test push endpoints include badge_count cleanly
         $this->actingAs($mother)->postJson(route('notifications.test-push'))->assertOk();
         $this->actingAs($mother)
             ->getJson(route('notifications.pull-latest'))
             ->assertOk()
-            ->assertJsonStructure(['notification' => ['title', 'body', 'url', 'tag']]);
+            ->assertJsonStructure(['notification' => ['title', 'body', 'url', 'tag', 'badge_count']]);
     }
 }
