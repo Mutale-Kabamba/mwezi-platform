@@ -90,4 +90,42 @@ class PushNotificationController extends Controller
             'server_time' => now()->toIso8601String(),
         ]);
     }
+
+    /**
+     * Service Worker fallback endpoint when a 0-byte push wakes the SW while the app is closed.
+     */
+    public function pullLatest(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $latest = WebPushService::peekLatestNotification($user->id);
+
+        return response()->json([
+            'notification' => $latest ?: [
+                'title' => 'Mwezi',
+                'body' => 'New family message or update — tap to open.',
+                'url' => '/family-connect',
+                'tag' => 'mwezi-push',
+            ],
+        ]);
+    }
+
+    /**
+     * Send an immediate real Web Push test alert (useful after closing/minimizing the installed PWA).
+     */
+    public function testPush(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        WebPushService::notifyUser(
+            $user,
+            'Mwezi Push Ready',
+            'Background alerts are active even when Mwezi is closed.',
+            '/family-connect',
+            'mwezi-test-push'
+        );
+
+        return response()->json([
+            'success' => true,
+            'subscriptions_count' => PushSubscription::where('user_id', $user->id)->count(),
+        ]);
+    }
 }

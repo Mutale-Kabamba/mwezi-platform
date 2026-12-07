@@ -9,6 +9,7 @@ use App\Models\ParentChildMessage;
 use App\Models\TrustedConnection;
 use App\Models\User;
 use App\Models\UserLearningProgress;
+use App\Services\WebPushService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -370,5 +371,125 @@ class ParentDashboardsAndFamilyConnectTest extends TestCase
             ->getJson(route('community.sync'))
             ->assertOk()
             ->assertJsonStructure(['posts', 'server_time']);
+    }
+
+    public function test_rfc8291_aes128gcm_web_push_encryption_roundtrip_and_whatsapp_connect_metadata(): void
+    {
+        // 1. Simulate a real browser PushManager P-256 client keypair + 16-byte auth secret
+        $config = [
+            'curve_name' => 'prime256v1',
+            'private_key_type' => OPENSSL_KEYTYPE_EC,
+        ];
+        if (PHP_OS_FAMILY === 'Windows' && is_file('C:\\php-8.4.25\\extras\\ssl\\openssl.cnf')) {
+            $config['config'] = 'C:\\php-8.4.25\\extras\\ssl\\openssl.cnf';
+        }
+
+        $uaPrivKey = openssl_pkey_new($config);
+        $this->assertNotFalse($uaPrivKey);
+        $uaDetails = openssl_pkey_get_details($uaPrivKey);
+
+        $uaPublicRaw = "\x04"
+            . str_pad($uaDetails['ec']['x'], 32, "\x00", STR_PAD_LEFT)
+            . str_pad($uaDetails['ec']['y'], 32, "\x00", STR_PAD_LEFT);
+        $authSecretRaw = random_bytes(16);
+
+        $p256dh = WebPushService::base64UrlEncode($uaPublicRaw);
+        $auth = WebPushService::base64UrlEncode($authSecretRaw);
+
+        $originalJson = json_encode([
+            'title' => 'Mwezi',
+            'body' => 'New family message or update — tap to open.',
+            'url' => '/family-connect?connection=7',
+            'tag' => 'family-conn-7',
+        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+
+        $packet = WebPushService::encryptPayload($originalJson, $p256dh, $auth);
+        $this->assertNotNull($packet);
+        $this->assertGreaterThan(86 + 16, strlen($packet));
+
+        // 2. Parse RFC 8188 86-byte aes128gcm header & decrypt as the closed PWA browser would
+        $salt = substr($packet, 0, 16);
+        $rs = unpack('N', substr($packet, 16, 4))[1];
+        $idLen = ord($packet[20]);
+        $asPublicRaw = substr($packet, 21, $idLen);
+        $ciphertextAndTag = substr($packet, 21 + $idLen);
+        $ciphertext = substr($ciphertextAndTag, 0, -16);
+        $gcmTag = substr($ciphertextAndTag, -16);
+
+        $this->assertSame(4096, $rs);
+        $this->assertSame(65, $idLen);
+        $this->assertSame("\x04", $asPublicRaw[0]);
+
+        $asSpkiDer = hex2bin('3059301306072a8648ce3d020106082a8648ce3d030107034200') . $asPublicRaw;
+        $asPem = "-----BEGIN PUBLIC KEY-----\n" . chunk_split(base64_encode($asSpkiDer), 64, "\n") . "-----END PUBLIC KEY-----\n";
+        $asPubKey = openssl_pkey_get_public($asPem);
+
+        $sharedSecret = str_pad(openssl_pkey_derive($asPubKey, $uaPrivKey, 32), 32, "\x00", STR_PAD_LEFT);
+        $ikm = hash_hkdf('sha256', $sharedSecret, 32, "WebPush: info\x00" . $uaPublicRaw . $asPublicRaw, $authSecretRaw);
+        $cek = hash_hkdf('sha256', $ikm, 16, "Content-Encoding: aes128gcm\x00", $salt);
+        $nonce = hash_hkdf('sha256', $ikm, 12, "Content-Encoding: nonce\x00", $salt);
+
+        $decryptedPadded = openssl_decrypt($ciphertext, 'aes-128-gcm', $cek, OPENSSL_RAW_DATA, $nonce, $gcmTag);
+        $this->assertNotFalse($decryptedPadded);
+        $this->assertSame("\x02", substr($decryptedPadded, -1));
+        $this->assertSame($originalJson, substr($decryptedPadded, 0, -1));
+
+        // 3. Verify pull-latest, test-push & WhatsApp FamilyConnect props
+        $mother = User::factory()->create([
+            'name' => 'Mama Mutale',
+            'role' => 'trusted_contact',
+            'gender' => 'female',
+            'onboarding_completed_at' => now(),
+        ]);
+        $daughter = User::factory()->create([
+            'name' => 'Bupe Mutale',
+            'role' => 'primary_user',
+            'gender' => 'female',
+            'onboarding_completed_at' => now(),
+        ]);
+        $conn = TrustedConnection::create([
+            'primary_user_id' => $daughter->id,
+            'trusted_user_id' => $mother->id,
+            'invite_code' => 'MWZ-WA999',
+            'contact_name' => 'Mama Mutale',
+            'contact_channel' => $mother->email,
+            'relationship' => 'mother',
+            'status' => 'active',
+            'permissions' => ['cycle_phase' => true, 'share_learning_progress' => true],
+        ]);
+
+        $this->actingAs($daughter)
+            ->postJson(route('family-connect.send'), [
+                'trusted_connection_id' => $conn->id,
+                'message_type' => 'text',
+                'body' => 'Hi Mom, home safely!',
+            ])
+            ->assertOk()
+            ->assertJsonPath('message.created_date_label', 'Today');
+
+        // Mother opens Family Connect -> marks message read & exposes WhatsApp preview + date label
+        $this->actingAs($mother)
+            ->get(route('family-connect.index', ['connection' => $conn->id]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('FamilyConnect/Index')
+                ->where('hasExplicitThread', true)
+                ->where('threads.0.last_message_preview', 'Hi Mom, home safely!')
+                ->where('messages.0.created_date_label', 'Today')
+            );
+
+        // Daughter syncs -> read_up_to_id confirms double-blue-tick read receipt!
+        $msgId = ParentChildMessage::firstOrFail()->id;
+        $this->actingAs($daughter)
+            ->getJson(route('family-connect.sync', ['connection' => $conn->id, 'after_id' => $msgId]))
+            ->assertOk()
+            ->assertJsonPath('read_up_to_id', $msgId);
+
+        // Closed-app SW fallback & test push endpoints respond cleanly
+        $this->actingAs($mother)->postJson(route('notifications.test-push'))->assertOk();
+        $this->actingAs($mother)
+            ->getJson(route('notifications.pull-latest'))
+            ->assertOk()
+            ->assertJsonStructure(['notification' => ['title', 'body', 'url', 'tag']]);
     }
 }

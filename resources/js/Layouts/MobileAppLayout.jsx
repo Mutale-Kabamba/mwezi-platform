@@ -35,7 +35,12 @@ import {
 } from 'lucide-react';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { LunaFloralBackdrop } from '@/Components/LunaSideDrawer';
-import { enablePushNotifications, isPushSupported, showServiceWorkerNotification } from '@/utils/pushNotifications';
+import {
+    enablePushNotifications,
+    isPushSupported,
+    showServiceWorkerNotification,
+    syncExistingPushSubscription,
+} from '@/utils/pushNotifications';
 
 export default function MobileAppLayout({
     children,
@@ -80,6 +85,12 @@ export default function MobileAppLayout({
         setLiveConnectUnread(familyConnectUnreadCount);
     }, [familyConnectUnreadCount]);
 
+    // Auto-sync closed-app Web Push subscription whenever OS notification permission is already granted
+    useEffect(() => {
+        if (!user?.id) return;
+        syncExistingPushSubscription(user.id);
+    }, [user?.id]);
+
     // Global Live Notification Heartbeat (Unread badges + In-App Toast + Service Worker Push Alert)
     useEffect(() => {
         if (!user) return;
@@ -104,10 +115,22 @@ export default function MobileAppLayout({
                     setLiveConnectUnread(data.unread_connect_count);
                 }
 
+                // If browser permission is granted but server lacks PushSubscription, sync it automatically
+                if (
+                    !data.has_push_subscription &&
+                    typeof Notification !== 'undefined' &&
+                    Notification.permission === 'granted'
+                ) {
+                    syncExistingPushSubscription(user.id, true);
+                }
+
                 if (Array.isArray(data.notifications) && data.notifications.length > 0) {
                     const latest = data.notifications[data.notifications.length - 1];
                     setLiveToast(latest);
-                    showServiceWorkerNotification(latest);
+                    // Only trigger local SW notification if server Web Push didn't already fire an OS push alert
+                    if (!data.has_push_subscription) {
+                        showServiceWorkerNotification(latest);
+                    }
                     setTimeout(() => {
                         setLiveToast((curr) => (curr?.id === latest.id ? null : curr));
                     }, 5500);

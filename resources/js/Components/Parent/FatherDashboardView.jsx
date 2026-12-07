@@ -1,15 +1,13 @@
 import React, { useState } from 'react';
 import { Link, router } from '@inertiajs/react';
-import SharedMonthlyCalendar from '@/Components/Parent/SharedMonthlyCalendar';
+import ChildCycleCard from '@/Components/Parent/ChildCycleCard';
 import {
     BookOpen,
-    Calendar,
     CheckCircle2,
     ChevronDown,
     ChevronRight,
     Clock,
     HeartHandshake,
-    Info,
     Lock,
     MapPin,
     MessageCircle,
@@ -26,7 +24,6 @@ export default function FatherDashboardView({
     parentDashboard = {},
 }) {
     const [selectedIdx, setSelectedIdx] = useState(0);
-    const [showCalendar, setShowCalendar] = useState(false);
     const [learningExpanded, setLearningExpanded] = useState(false);
     const [sendingAction, setSendingAction] = useState(false);
 
@@ -200,6 +197,9 @@ export default function FatherDashboardView({
                         </div>
                     )}
 
+                    {/* SECTION B: DECLUTTERED DAUGHTER CYCLE CARD (Non-Intrusive Father Mode) */}
+                    <ChildCycleCard child={activeChild} fatherMode={true} />
+
                     {/* SECTION A: DAUGHTER'S LEARNING — COLLAPSIBLE WITH KEY DETAILS */}
                     <div className="bg-white/85 backdrop-blur-xl rounded-[26px] p-4 shadow-[0_8px_28px_-12px_rgba(45,38,56,0.10)] border border-white space-y-3">
                         <button
@@ -290,65 +290,6 @@ export default function FatherDashboardView({
                                     <p className="text-xs text-[#6E637C]">
                                         General learning progress is currently set to private by your daughter.
                                     </p>
-                                )}
-                            </div>
-                        )}
-                    </div>
-
-                    {/* SECTION B: FIRST-YEAR MENSTRUAL CYCLE AWARENESS (NON-INTRUSIVE) */}
-                    <div className="bg-white/85 backdrop-blur-xl rounded-[26px] p-5 shadow-[0_8px_28px_-12px_rgba(45,38,56,0.10)] border border-white space-y-3.5">
-                        <div className="flex items-center justify-between gap-2">
-                            <div>
-                                <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#7C3AED] block">
-                                    Readiness &amp; Preparation
-                                </span>
-                                <h2 className="text-[15px] font-bold text-[#2D2638]">
-                                    First-Year Cycle Awareness
-                                </h2>
-                            </div>
-                            <span className="px-2.5 py-1 rounded-full bg-purple-50 text-[#7C3AED] text-[10.5px] font-bold shrink-0">
-                                {activeChild.cycle_shared ? activeChild.phase : 'Daughter-Controlled'}
-                            </span>
-                        </div>
-
-                        <div className="rounded-2xl bg-purple-50/70 border border-purple-100 p-3.5 space-y-1">
-                            <span className="text-[10.5px] font-bold text-[#6D28D9] uppercase tracking-wide block">
-                                Practical Support Reminder
-                            </span>
-                            <p className="text-xs text-[#2D2638] leading-relaxed">
-                                {activeChild.cycle_shared
-                                    ? activeChild.support_reminder
-                                    : 'Keep sanitary pads and basic pain relief stocked as normal household essentials so your daughter never has to worry.'}
-                            </p>
-                        </div>
-
-                        <div className="rounded-2xl bg-slate-50/95 border border-slate-100 p-3.5 flex items-start gap-2.5">
-                            <Info className="w-4 h-4 text-[#7C3AED] shrink-0 mt-0.5" />
-                            <div className="text-[11.5px] text-[#4A4158] leading-relaxed">
-                                <strong className="text-[#2D2638] block mb-0.5">Why First-Year Cycles Vary</strong>
-                                During the first 1–2 years of menstruation, periods are naturally irregular—sometimes arriving 21 to 45 days apart or skipping a month while hormones settle.
-                            </div>
-                        </div>
-
-                        {activeChild.cycle_shared && activeChild.shared_calendar && (
-                            <div className="space-y-2.5 pt-0.5">
-                                <button
-                                    type="button"
-                                    onClick={() => setShowCalendar((v) => !v)}
-                                    className="w-full py-2 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200/70 text-xs font-bold text-[#2D2638] flex items-center justify-between transition"
-                                >
-                                    <span className="flex items-center gap-2">
-                                        <Calendar className="w-4 h-4 text-[#7C3AED]" />
-                                        <span>Shared Monthly Start &amp; End Overview</span>
-                                    </span>
-                                    <ChevronDown className={`w-4 h-4 transition-transform ${showCalendar ? 'rotate-180' : ''}`} />
-                                </button>
-                                {showCalendar && (
-                                    <SharedMonthlyCalendar
-                                        sharedCalendar={activeChild.shared_calendar}
-                                        isFirstYearMenarche={true}
-                                        fatherMode={true}
-                                    />
                                 )}
                             </div>
                         )}

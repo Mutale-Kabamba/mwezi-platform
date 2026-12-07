@@ -173,9 +173,11 @@ Route::middleware(['auth'])->group(function () {
     // 7.6 Live Heartbeat & Web Push Notifications
     Route::prefix('notifications')->name('notifications.')->group(function () {
         Route::get('/heartbeat', [PushNotificationController::class, 'heartbeat'])->name('heartbeat');
+        Route::get('/pull-latest', [PushNotificationController::class, 'pullLatest'])->name('pull-latest');
         Route::get('/vapid-public-key', [PushNotificationController::class, 'vapidPublicKey'])->name('vapid');
         Route::post('/push-subscribe', [PushNotificationController::class, 'subscribe'])->name('subscribe');
         Route::delete('/push-subscribe', [PushNotificationController::class, 'unsubscribe'])->name('unsubscribe');
+        Route::post('/test-push', [PushNotificationController::class, 'testPush'])->name('test-push');
     });
 
     // 8. Profile & Privacy Center

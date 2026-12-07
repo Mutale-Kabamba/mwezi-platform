@@ -20,6 +20,7 @@ export default defineConfig({
         target: 'es2020',
         cssCodeSplit: true,
         rollupOptions: {
+            maxParallelFileOps: 4,
             output: {
                 manualChunks(id) {
                     if (id.includes('node_modules/react-dom') || id.includes('node_modules/react/') || id.includes('node_modules/scheduler')) {
@@ -30,6 +31,9 @@ export default defineConfig({
                     }
                     if (id.includes('node_modules/leaflet')) {
                         return 'vendor-leaflet';
+                    }
+                    if (id.includes('node_modules/lucide-react')) {
+                        return 'vendor-icons';
                     }
                 },
             },

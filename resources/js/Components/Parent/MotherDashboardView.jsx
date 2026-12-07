@@ -1,16 +1,13 @@
 import React, { useState } from 'react';
 import { Link, router } from '@inertiajs/react';
-import SharedMonthlyCalendar from '@/Components/Parent/SharedMonthlyCalendar';
+import ChildCycleCard from '@/Components/Parent/ChildCycleCard';
 import {
     BookOpen,
-    Calendar,
     CheckCircle2,
     ChevronDown,
     ChevronRight,
     Clock,
-    Droplet,
     HeartHandshake,
-    Lock,
     MapPin,
     MessageCircle,
     Plus,
@@ -34,7 +31,6 @@ export default function MotherDashboardView({
     const [selectedTab, setSelectedTab] = useState(
         childrenSummaries.length > 0 ? `child-${childrenSummaries[0].connection_id}` : (canUsePersonalTracker ? 'self' : 'none')
     );
-    const [showCalendarDrawer, setShowCalendarDrawer] = useState(false);
     const [learningExpanded, setLearningExpanded] = useState(false);
     const [activeEducationHub, setActiveEducationHub] = useState('mother_centre');
     const [sendingAction, setSendingAction] = useState(false);
@@ -343,131 +339,8 @@ export default function MotherDashboardView({
                         </div>
                     )}
 
-                    {/* PILLAR 2: MENSTRUAL HEALTH AWARENESS & CYCLE MONITORING */}
-                    <div className="bg-white/85 backdrop-blur-xl rounded-[26px] p-5 shadow-[0_8px_28px_-12px_rgba(45,38,56,0.10)] border border-white space-y-4">
-                        <div className="flex items-center justify-between gap-2">
-                            <div className="min-w-0">
-                                <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-rose-600 block">
-                                    Cycle Awareness &amp; Readiness
-                                </span>
-                                <h2 className="text-[15px] font-bold text-[#2D2638] truncate">
-                                    {activeChild.primary_name}
-                                    {activeChild.child_age ? ` · Age ${activeChild.child_age}` : ''}
-                                </h2>
-                            </div>
-                            <span className="px-2.5 py-1 rounded-full bg-rose-50 text-rose-600 text-[10.5px] font-bold shrink-0">
-                                {activeChild.cycle_shared
-                                    ? (activeChild.has_started_period ? activeChild.phase : 'Pre-Menarche')
-                                    : 'Private Mode'}
-                            </span>
-                        </div>
-
-                        {activeChild.cycle_shared ? (
-                            <>
-                                {activeChild.has_started_period ? (
-                                    <div className="grid grid-cols-2 gap-2.5">
-                                        <div className="rounded-2xl bg-rose-50/70 border border-rose-100 p-3">
-                                            <span className="text-[10px] font-semibold text-rose-700 uppercase block">
-                                                Next Expected Start
-                                            </span>
-                                            <span className="text-sm font-extrabold text-[#2D2638] mt-0.5 block">
-                                                {activeChild.predicted_start_date}
-                                            </span>
-                                            <span className="text-[10.5px] text-[#6E637C]">
-                                                In ~{activeChild.days_until_next} {activeChild.days_until_next === 1 ? 'day' : 'days'}
-                                                {activeChild.predicted_end_date ? ` (ends ~${activeChild.predicted_end_date})` : ''}
-                                            </span>
-                                        </div>
-                                        <div className="rounded-2xl bg-purple-50/70 border border-purple-100 p-3">
-                                            <span className="text-[10px] font-semibold text-[#7C3AED] uppercase block">
-                                                General Pattern
-                                            </span>
-                                            <span className="text-sm font-extrabold text-[#2D2638] mt-0.5 block">
-                                                ~{activeChild.average_cycle_length}d Cycle
-                                            </span>
-                                            <span className="text-[10.5px] text-[#6E637C]">
-                                                ~{activeChild.average_period_length} period days
-                                            </span>
-                                        </div>
-                                    </div>
-                                ) : (
-                                    <div className="rounded-2xl bg-purple-50/70 border border-purple-100 p-3.5 text-xs text-[#3C334B] leading-relaxed">
-                                        <strong>Preparing for First Period:</strong> Focus on puberty confidence, hygiene basics, and packing a starter pouch together before menarche begins.
-                                    </div>
-                                )}
-
-                                {/* Support & Supply Reminder */}
-                                <div className="rounded-2xl bg-amber-50/80 border border-amber-200/70 p-3 flex items-start gap-2.5">
-                                    <Droplet className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                                    <div className="text-xs text-[#3C334B] leading-snug">
-                                        <span className="font-bold text-amber-900 block text-[11px]">Mother&apos;s Support Reminder</span>
-                                        {activeChild.support_reminder}
-                                    </div>
-                                </div>
-
-                                {/* Optional Shared Monthly Calendar & Cycle History Toggle */}
-                                {(activeChild.shared_calendar || (activeChild.cycle_history?.length > 0)) && (
-                                    <div className="space-y-3 pt-1">
-                                        <button
-                                            type="button"
-                                            onClick={() => setShowCalendarDrawer((v) => !v)}
-                                            className="w-full py-2 px-3.5 rounded-xl bg-slate-100/90 hover:bg-slate-200/70 text-xs font-bold text-[#2D2638] flex items-center justify-between transition"
-                                        >
-                                            <span className="flex items-center gap-2">
-                                                <Calendar className="w-4 h-4 text-rose-500" />
-                                                <span>Monthly Overview &amp; Shared Cycle History</span>
-                                            </span>
-                                            <ChevronDown className={`w-4 h-4 transition-transform ${showCalendarDrawer ? 'rotate-180' : ''}`} />
-                                        </button>
-
-                                        {showCalendarDrawer && (
-                                            <div className="space-y-3">
-                                                {activeChild.shared_calendar && (
-                                                    <SharedMonthlyCalendar
-                                                        sharedCalendar={activeChild.shared_calendar}
-                                                        isFirstYearMenarche={activeChild.is_first_year_menarche}
-                                                        fatherMode={false}
-                                                    />
-                                                )}
-
-                                                {activeChild.cycle_history?.length > 0 && (
-                                                    <div className="rounded-2xl bg-slate-50/90 border border-slate-100 p-3.5 space-y-2">
-                                                        <span className="text-[11px] font-bold text-[#2D2638] block">
-                                                            Previously Shared Cycle Windows
-                                                        </span>
-                                                        <div className="space-y-1.5">
-                                                            {activeChild.cycle_history.map((ep, idx) => (
-                                                                <div key={idx} className="flex items-center justify-between text-[11px] bg-white px-3 py-2 rounded-xl border border-slate-100">
-                                                                    <span className="font-semibold text-[#2D2638]">
-                                                                        {ep.start_date} – {ep.end_date} ({ep.month_label})
-                                                                    </span>
-                                                                    <span className="text-[#7C3AED] font-bold">
-                                                                        {ep.duration_days}d{ep.cycle_length_days ? ` · ${ep.cycle_length_days}d cycle` : ''}
-                                                                    </span>
-                                                                </div>
-                                                            ))}
-                                                        </div>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        )}
-                                    </div>
-                                )}
-                            </>
-                        ) : (
-                            <div className="rounded-2xl bg-slate-50 p-3.5 text-xs text-[#5E546B] leading-relaxed flex items-start gap-2.5">
-                                <Lock className="w-4 h-4 text-[#7C3AED] shrink-0 mt-0.5" />
-                                <span>
-                                    Cycle dates are currently kept private by {activeChild.primary_name}. You can still support her learning journey and check in warmly via <strong>Connect</strong>.
-                                </span>
-                            </div>
-                        )}
-
-                        <p className="flex items-center gap-1.5 text-[10.5px] text-[#8A7F99] pt-1 border-t border-slate-100">
-                            <Lock className="w-3 h-3 text-[#7C3AED] shrink-0" />
-                            <span>Private diary notes and sensitive symptoms remain confidential.</span>
-                        </p>
-                    </div>
+                    {/* PILLAR 2: DECLUTTERED DAUGHTER CYCLE CARD */}
+                    <ChildCycleCard child={activeChild} fatherMode={false} />
 
                     {/* PILLAR 1: DAUGHTER'S LEARNING — COLLAPSIBLE WITH KEY DETAILS */}
                     <div className="bg-white/85 backdrop-blur-xl rounded-[26px] p-4 shadow-[0_8px_28px_-12px_rgba(45,38,56,0.10)] border border-white space-y-3">

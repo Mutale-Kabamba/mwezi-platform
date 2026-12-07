@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'mwezi-static-v7';
-const PAGE_CACHE = 'mwezi-pages-v7';
+const STATIC_CACHE = 'mwezi-static-v8';
+const PAGE_CACHE = 'mwezi-pages-v8';
 const ACTIVE_CACHES = [STATIC_CACHE, PAGE_CACHE];
 const MAX_STATIC_ENTRIES = 45;
 const MAX_PAGE_ENTRIES = 25;
@@ -83,43 +83,77 @@ self.addEventListener('message', (event) => {
 });
 
 self.addEventListener('push', (event) => {
-  let payload = {
-    title: 'Mwezi',
-    body: 'New family message or update — tap to open.',
-    url: '/family-connect',
-    tag: 'mwezi-push',
+  const handlePush = async () => {
+    let payload = {
+      title: 'Mwezi',
+      body: 'New family message or update — tap to open.',
+      url: '/family-connect',
+      tag: 'mwezi-push',
+    };
+
+    let hasExplicitPayload = false;
+    if (event.data) {
+      try {
+        const parsed = event.data.json();
+        if (parsed && (parsed.title || parsed.body)) {
+          payload = { ...payload, ...parsed };
+          hasExplicitPayload = true;
+        }
+      } catch (_) {
+        const text = event.data.text();
+        if (text) {
+          payload.body = text;
+          hasExplicitPayload = true;
+        }
+      }
+    }
+
+    // Fallback if a 0-byte push arrives while the app is closed
+    if (!hasExplicitPayload) {
+      try {
+        const res = await fetch('/notifications/pull-latest', {
+          credentials: 'include',
+          headers: { Accept: 'application/json' },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.notification) {
+            payload = { ...payload, ...data.notification };
+          }
+        }
+      } catch (_) {
+        // Offline or logged out — keep discreet default notification
+      }
+    }
+
+    await self.registration.showNotification(payload.title || 'Mwezi', {
+      body: payload.body || 'New family message or update — tap to open.',
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-96.png',
+      tag: payload.tag || 'mwezi-push',
+      renotify: true,
+      vibrate: [200, 100, 200],
+      data: { url: payload.url || '/family-connect' },
+    });
   };
 
-  if (event.data) {
-    try {
-      const parsed = event.data.json();
-      payload = { ...payload, ...parsed };
-    } catch (_) {
-      const text = event.data.text();
-      if (text) payload.body = text;
-    }
-  }
-
-  event.waitUntil(
-    self.registration.showNotification(payload.title, {
-      body: payload.body,
-      icon: '/icons/icon-192.png',
-      badge: '/icons/icon-72.png',
-      tag: payload.tag,
-      data: { url: payload.url || '/family-connect' },
-    })
-  );
+  event.waitUntil(handlePush());
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const targetUrl = (event.notification.data && event.notification.data.url) || '/dashboard';
+  const rawUrl = (event.notification.data && event.notification.data.url) || '/family-connect';
+  const targetUrl = new URL(rawUrl, self.location.origin).href;
 
   event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (windowClients) => {
       for (const client of windowClients) {
-        if (client.url.includes(self.location.origin) && 'focus' in client) {
-          client.navigate(targetUrl);
+        if (client.url.startsWith(self.location.origin) && 'focus' in client) {
+          if ('navigate' in client) {
+            try {
+              await client.navigate(targetUrl);
+            } catch (_) {}
+          }
           return client.focus();
         }
       }

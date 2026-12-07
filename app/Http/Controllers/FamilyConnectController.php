@@ -20,6 +20,18 @@ class FamilyConnectController extends Controller
 {
     private function formatMessage(ParentChildMessage $m, int $viewerId): array
     {
+        $createdAt = $m->created_at;
+        $dateLabel = 'Today';
+        if ($createdAt) {
+            if ($createdAt->isToday()) {
+                $dateLabel = 'Today';
+            } elseif ($createdAt->isYesterday()) {
+                $dateLabel = 'Yesterday';
+            } else {
+                $dateLabel = $createdAt->format('M j, Y');
+            }
+        }
+
         return [
             'id' => $m->id,
             'sender_id' => $m->sender_id,
@@ -44,8 +56,9 @@ class FamilyConnectController extends Controller
                 'read_time_minutes' => $m->sharedResource->read_time_minutes,
             ] : null,
             'read_at' => $m->read_at?->toIso8601String(),
-            'created_at_human' => $m->created_at?->diffForHumans() ?? 'Just now',
-            'created_time' => $m->created_at?->format('H:i') ?? '',
+            'created_at_human' => $createdAt?->diffForHumans() ?? 'Just now',
+            'created_time' => $createdAt?->format('H:i') ?? '',
+            'created_date_label' => $dateLabel,
         ];
     }
 
@@ -92,6 +105,32 @@ class FamilyConnectController extends Controller
                 ->where('request_status', 'pending')
                 ->count();
 
+            $lastMsg = ParentChildMessage::where('trusted_connection_id', $conn->id)
+                ->latest()
+                ->first();
+
+            $lastPreview = 'Encrypted family chat · Tap to message';
+            $lastTime = '';
+            if ($lastMsg) {
+                if ($lastMsg->media_type === 'image') {
+                    $lastPreview = '📷 ' . ($lastMsg->body ?: 'Photo');
+                } elseif ($lastMsg->media_type === 'video') {
+                    $lastPreview = '📹 ' . ($lastMsg->body ?: 'Video');
+                } elseif ($lastMsg->message_type === 'support_request') {
+                    $lastPreview = '🆘 ' . ($lastMsg->body ?: 'Support Request');
+                } elseif ($lastMsg->message_type === 'shared_resource') {
+                    $lastPreview = '📖 ' . ($lastMsg->body ?: 'Shared a guide');
+                } else {
+                    $lastPreview = (string) $lastMsg->body;
+                }
+
+                if ($lastMsg->created_at) {
+                    $lastTime = $lastMsg->created_at->isToday()
+                        ? $lastMsg->created_at->format('H:i')
+                        : ($lastMsg->created_at->isYesterday() ? 'Yesterday' : $lastMsg->created_at->format('d/m/y'));
+                }
+            }
+
             return [
                 'connection_id' => $conn->id,
                 'is_parent_side' => $isParentSide,
@@ -99,8 +138,13 @@ class FamilyConnectController extends Controller
                 'persona' => $conn->resolveParentPersona($conn->trustedUser),
                 'partner_id' => $partnerUser?->id,
                 'partner_name' => $partnerUser?->name ?: ($conn->contact_name ?: 'Family Member'),
+                'partner_avatar' => $partnerUser?->avatar ? '/storage/' . $partnerUser->avatar : null,
                 'unread_count' => $unreadCount,
                 'pending_requests_count' => $pendingRequestsCount,
+                'last_message_preview' => mb_strimwidth($lastPreview, 0, 72, '…'),
+                'last_message_time' => $lastTime,
+                'last_message_is_mine' => $lastMsg ? ((int) $lastMsg->sender_id === (int) $user->id) : false,
+                'last_message_read' => $lastMsg ? !is_null($lastMsg->read_at) : false,
                 'permissions' => $conn->normalizedPermissions($conn->trustedUser),
             ];
         })->values();
@@ -132,6 +176,7 @@ class FamilyConnectController extends Controller
         return Inertia::render('FamilyConnect/Index', [
             'threads' => $threads,
             'activeThread' => $activeThreadMeta,
+            'hasExplicitThread' => $requestedId > 0,
             'messages' => $messages,
             'shareableResources' => $shareableResources,
         ]);
@@ -444,9 +489,15 @@ class FamilyConnectController extends Controller
             ? Cache::has("typing:conn:{$connection->id}:user:{$partnerUser->id}")
             : false;
 
+        $readUpToId = (int) (ParentChildMessage::where('trusted_connection_id', $connection->id)
+            ->where('sender_id', $user->id)
+            ->whereNotNull('read_at')
+            ->max('id') ?? 0);
+
         return response()->json([
             'new_messages' => $newMessages,
             'updated_requests' => $updatedRequests,
+            'read_up_to_id' => $readUpToId,
             'partner_typing' => $partnerTyping,
             'partner_name' => $partnerUser ? explode(' ', trim($partnerUser->name))[0] : 'Family member',
         ]);

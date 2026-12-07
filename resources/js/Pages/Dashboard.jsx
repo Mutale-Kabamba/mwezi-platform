@@ -4,6 +4,7 @@ import MobileAppLayout from '@/Layouts/MobileAppLayout';
 import DailyCheckInModal from '@/Components/DailyCheckInModal';
 import MotherDashboardView from '@/Components/Parent/MotherDashboardView';
 import FatherDashboardView from '@/Components/Parent/FatherDashboardView';
+import ChildCycleCard from '@/Components/Parent/ChildCycleCard';
 import {
     Calendar,
     Sparkles,
@@ -519,70 +520,13 @@ export default function Dashboard({
                                     );
                                 }
 
-                                // Child On Cycles Tracker Slide
-                                const child = slide.data;
-                                const childCycleLen = child.average_cycle_length || 28;
-                                const childDaysLeft = child.days_until_next ?? 14;
-                                const childProgress = Math.max(0.08, Math.min(1, 1 - childDaysLeft / childCycleLen));
-                                const childOffset = ringCircumference * (1 - childProgress);
-
+                                // Child On Cycles Tracker Slide (Clean, uncluttered)
                                 return (
-                                    <div
-                                        key={slide.id}
-                                        className="w-full shrink-0 snap-center bg-white/85 backdrop-blur-xl rounded-[26px] p-5 shadow-[0_8px_28px_-12px_rgba(45,38,56,0.10)] border border-white space-y-4"
-                                    >
-                                        <div className="flex items-center justify-between gap-2">
-                                            <span className="text-[11px] font-bold uppercase tracking-wider text-[#7C3AED] truncate">
-                                                {child.primary_name}&apos;s Cycle
-                                            </span>
-                                            <span className="px-2.5 py-0.5 rounded-full bg-purple-50 text-[#7C3AED] text-[10px] font-bold shrink-0">
-                                                {child.phase || 'Active'}
-                                            </span>
-                                        </div>
-
-                                        <div className="flex items-center space-x-4">
-                                            <div className="relative w-20 h-20 flex items-center justify-center shrink-0">
-                                                <svg className="w-20 h-20 -rotate-90" viewBox="0 0 80 80">
-                                                    <circle cx="40" cy="40" r={ringRadius} fill="none" stroke="#FCE7F3" strokeWidth="6" />
-                                                    <circle
-                                                        cx="40"
-                                                        cy="40"
-                                                        r={ringRadius}
-                                                        fill="none"
-                                                        stroke="#EC4899"
-                                                        strokeWidth="6"
-                                                        strokeLinecap="round"
-                                                        strokeDasharray={ringCircumference}
-                                                        strokeDashoffset={childOffset}
-                                                    />
-                                                </svg>
-                                                <div className="absolute text-center">
-                                                    <span className="text-xl font-bold text-[#2D2638] leading-none block">
-                                                        {childDaysLeft}
-                                                    </span>
-                                                    <span className="text-[9.5px] font-medium text-[#8A7F99] block mt-0.5">
-                                                        {childDaysLeft === 1 ? 'day' : 'days'}
-                                                    </span>
-                                                </div>
-                                            </div>
-
-                                            <div className="flex-1 min-w-0 space-y-1.5">
-                                                <p className="text-[11px] font-medium text-[#8A7F99]">
-                                                    Expected · {child.predicted_start_date}
-                                                </p>
-                                                <p className="text-xs text-[#3C334B] leading-snug line-clamp-2">
-                                                    {child.phase_description}
-                                                </p>
-                                                <div className="pt-0.5">
-                                                    <Link
-                                                        href="/trusted-circle/companion"
-                                                        className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-full bg-purple-50 text-[#7C3AED] text-[11px] font-bold"
-                                                    >
-                                                        <span>Manage Children</span>
-                                                    </Link>
-                                                </div>
-                                            </div>
-                                        </div>
+                                    <div key={slide.id} className="w-full shrink-0 snap-center">
+                                        <ChildCycleCard
+                                            child={slide.data}
+                                            fatherMode={slide.data?.persona === 'male_parent'}
+                                        />
                                     </div>
                                 );
                             })}

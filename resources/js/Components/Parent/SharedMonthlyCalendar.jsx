@@ -58,10 +58,10 @@ export default function SharedMonthlyCalendar({
     };
 
     return (
-        <div className="rounded-2xl bg-slate-50/90 border border-slate-100 p-3.5 space-y-3">
+        <div className="rounded-2xl bg-[#F8F6FB] border border-purple-100/70 p-3 space-y-2.5">
             {/* Start & End Overview Strip */}
             {(sharedCalendar.latest_start_date || sharedCalendar.latest_end_date) && (
-                <div className="flex items-center justify-between text-[11px] bg-white rounded-xl px-3 py-2 border border-slate-100">
+                <div className="flex items-center justify-between text-[11px] bg-[#FFFFFF] rounded-xl px-3 py-1.5 border border-slate-100">
                     <span className="text-[#6E637C] font-medium">Recent Shared Period</span>
                     <span className="font-bold text-[#2D2638]">
                         {sharedCalendar.latest_start_date}
@@ -77,7 +77,7 @@ export default function SharedMonthlyCalendar({
                 <button
                     type="button"
                     onClick={goPrevMonth}
-                    className="w-7 h-7 rounded-full bg-white border border-slate-200 flex items-center justify-center text-[#5E546B] hover:text-[#2D2638]"
+                    className="w-7 h-7 rounded-full bg-[#FFFFFF] border border-slate-200 flex items-center justify-center text-[#5E546B] hover:text-[#2D2638]"
                     aria-label="Previous Month"
                 >
                     <ChevronLeft className="w-4 h-4" />
@@ -88,7 +88,7 @@ export default function SharedMonthlyCalendar({
                 <button
                     type="button"
                     onClick={goNextMonth}
-                    className="w-7 h-7 rounded-full bg-white border border-slate-200 flex items-center justify-center text-[#5E546B] hover:text-[#2D2638]"
+                    className="w-7 h-7 rounded-full bg-[#FFFFFF] border border-slate-200 flex items-center justify-center text-[#5E546B] hover:text-[#2D2638]"
                     aria-label="Next Month"
                 >
                     <ChevronRight className="w-4 h-4" />
@@ -108,11 +108,11 @@ export default function SharedMonthlyCalendar({
                     if (!cell) {
                         return <div key={`empty-${idx}`} className="h-7" />;
                     }
-                    let dayCls = 'text-[#4A4158] bg-white/70';
+                    let dayCls = 'text-[#4A4158] bg-[#FFFFFF]';
                     if (cell.isLogged) {
                         dayCls = fatherMode
-                            ? 'bg-[#7C3AED] text-white font-bold shadow-2xs'
-                            : 'bg-rose-500 text-white font-bold shadow-2xs';
+                            ? 'bg-[#7C3AED] text-white font-bold'
+                            : 'bg-rose-500 text-white font-bold';
                     } else if (cell.isPredicted) {
                         dayCls = 'bg-purple-100 text-[#6D28D9] font-semibold border border-purple-200';
                     }
