@@ -96,11 +96,11 @@ export default function AdminOverview({
 
     const statCards = [
         {
-            title: 'Girls & Women',
-            value: kpis.primary_girls || 0,
-            sub: 'Manage all users',
+            title: 'Total Users',
+            value: kpis.total_users ?? kpis.primary_girls ?? 0,
+            sub: `${kpis.primary_girls || 0} girls · Manage all accounts`,
             icon: Users,
-            tint: 'bg-rose-50 text-rose-600',
+            tint: 'bg-slate-100 text-slate-700',
             href: '/portal/admin/users',
         },
         {
@@ -170,12 +170,13 @@ export default function AdminOverview({
                 </div>
 
                 {/* 2. QUICK ADMIN ACTIONS */}
-                <div className="grid grid-cols-4 gap-2 px-0.5">
+                <div className="grid grid-cols-5 gap-1.5 px-0.5">
                     {[
-                        { label: 'Review', href: '/portal/admin/review', icon: ShieldCheck, tint: 'text-[#7C3AED] bg-purple-50' },
+                        { label: 'Review', href: '/portal/admin/review', icon: ShieldCheck, tint: 'text-[#6D28D9] bg-purple-50' },
                         { label: 'Campaign', onClick: () => setShowCampaignModal(true), icon: Megaphone, tint: 'text-rose-600 bg-rose-50' },
                         { label: 'Donation', onClick: () => setShowDonationModal(true), icon: Plus, tint: 'text-emerald-600 bg-emerald-50' },
                         { label: 'Reports', href: '/portal/admin/reports', icon: FileBarChart2, tint: 'text-amber-600 bg-amber-50' },
+                        { label: 'Logs', href: '/portal/admin/logs', icon: FileBarChart2, tint: 'text-slate-700 bg-slate-100' },
                     ].map((act) => {
                         const Icon = act.icon;
                         const content = (

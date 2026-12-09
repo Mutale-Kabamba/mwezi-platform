@@ -133,6 +133,13 @@ class RegisteredUserController extends Controller
             }
         }
 
+        $hasPersonalCycle = $request->has('has_personal_cycle')
+            ? $request->boolean('has_personal_cycle')
+            : ($role === 'primary_user' ? true : null);
+        if ($request->gender === 'male') {
+            $hasPersonalCycle = false;
+        }
+
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email ?: null,
@@ -141,7 +148,7 @@ class RegisteredUserController extends Controller
             'password' => Hash::make($request->password),
             'role' => $role,
             'gender' => $request->gender ?: ($role === 'primary_user' ? 'female' : null),
-            'has_personal_cycle' => $request->has('has_personal_cycle') ? $request->boolean('has_personal_cycle') : ($role === 'primary_user' ? true : null),
+            'has_personal_cycle' => $hasPersonalCycle,
             'children_count' => $isParentGuardian ? (int) ($request->children_count ?? 1) : null,
             'preferred_language' => $request->preferred_language ?? 'en',
             'province' => $request->province ?: null,
@@ -245,6 +252,11 @@ class RegisteredUserController extends Controller
                     'offers_emergency_kits' => empty($services) ? true : in_array('emergency dignity kits', $lowerServices, true),
                     'offers_reusable_pads' => empty($services) ? true : in_array('reusable washable pads', $lowerServices, true),
                     'offers_health_referrals' => in_array('health & clinic referrals', $lowerServices, true),
+                    'free_pads_qty' => 0,
+                    'emergency_kits_qty' => 0,
+                    'current_reusable_pads_stock' => 0,
+                    'free_pad_stock_level' => 'out_of_stock',
+                    'emergency_kit_stock_level' => 'out_of_stock',
                     'verification_status' => 'pending',
                 ]
             );

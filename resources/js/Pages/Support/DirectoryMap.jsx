@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import MobileAppLayout from '@/Layouts/MobileAppLayout';
 import { useTranslation } from '@/i18n/LanguageContext';
+import { PROVINCE_NAMES } from '@/constants/zambiaLocations';
 import {
     ArrowLeft,
     MapPin,
@@ -107,9 +108,11 @@ export default function DirectoryMap({
                             className="py-1.5 px-2 bg-white border border-gray-200 rounded-xl text-xs font-semibold text-gray-700"
                         >
                             <option value="">All Provinces</option>
-                            <option value="Lusaka">Lusaka</option>
-                            <option value="Copperbelt">Copperbelt</option>
-                            <option value="Southern">Southern</option>
+                            {PROVINCE_NAMES.map((prov) => (
+                                <option key={prov} value={prov}>
+                                    {prov}
+                                </option>
+                            ))}
                         </select>
 
                         <select

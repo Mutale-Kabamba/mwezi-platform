@@ -100,7 +100,13 @@ class ProfileController extends Controller
             'preferred_language' => 'sometimes|nullable|in:en,bem,nya,toi,loz',
             'phone' => 'sometimes|nullable|string|max:30',
             'bio' => 'sometimes|nullable|string|max:150',
+            'gender' => 'sometimes|nullable|in:female,male,prefer_not_to_say',
+            'has_personal_cycle' => 'sometimes|nullable|boolean',
         ]);
+
+        if (array_key_exists('gender', $validated) && $validated['gender'] === 'male') {
+            $validated['has_personal_cycle'] = false;
+        }
 
         if (array_key_exists('email', $validated) && !empty($validated['email']) && $user->email !== $validated['email']) {
             $user->email_verified_at = null;
@@ -350,7 +356,7 @@ class ProfileController extends Controller
     /**
      * Delete the user's account and all personal health data.
      */
-    public function destroy(Request $request): RedirectResponse
+    public function destroy(Request $request, \App\Services\UserDeletionService $deletionService): RedirectResponse
     {
         $request->validate([
             'password' => ['required', 'current_password'],
@@ -360,7 +366,7 @@ class ProfileController extends Controller
 
         Auth::logout();
 
-        $user->delete();
+        $deletionService->deleteCompletely($user);
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

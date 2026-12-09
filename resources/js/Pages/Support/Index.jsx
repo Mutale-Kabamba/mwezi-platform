@@ -1,25 +1,30 @@
 import React, { useState } from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
 import MobileAppLayout from '@/Layouts/MobileAppLayout';
+import AppModal from '@/Components/AppModal';
 import { useTranslation } from '@/i18n/LanguageContext';
 import * as Accordion from '@radix-ui/react-accordion';
 import { 
     HelpCircle, 
     ChevronDown, 
-    PhoneCall, 
+    Building2, 
     Heart, 
     MapPin, 
     MessageSquare, 
     Send, 
     ShieldCheck, 
     X,
-    LifeBuoy
+    LifeBuoy,
+    ExternalLink
 } from 'lucide-react';
 
-export default function SupportIndex({ faqs = [], activeRequests = [], campaign }) {
+export default function SupportIndex({ faqs = [], activeRequests = [], campaign, partnersAndSponsors = { partners: [], sponsors: [] } }) {
     const { t } = useTranslation();
     const [faqSearch, setFaqSearch] = useState('');
     const [showTicketModal, setShowTicketModal] = useState(false);
+    const [selectedOrg, setSelectedOrg] = useState(null);
+    const partnersList = partnersAndSponsors?.partners || [];
+    const sponsorsList = partnersAndSponsors?.sponsors || [];
 
     const filteredFaqs = faqs.filter(f => 
         f.question.toLowerCase().includes(faqSearch.toLowerCase()) ||
@@ -49,36 +54,136 @@ export default function SupportIndex({ faqs = [], activeRequests = [], campaign 
 
             <div className="space-y-4">
                 
-                {/* 1. EMERGENCY CALL HELPLINES CONTAINER (#8E484B Muted Red styling) */}
-                <div className="bg-mwezi-tertiary text-white rounded-[20px] p-5 shadow-mwezi space-y-3">
-                    <div className="flex items-center space-x-2">
-                        <PhoneCall className="w-5 h-5 text-mwezi-brandText animate-pulse" />
-                        <h2 className="font-heading font-bold text-sm text-mwezi-brandText uppercase tracking-wider">
-                            {t('support_helplines_title', 'Zambian Emergency Helplines (Free & 24/7)')}
-                        </h2>
+                {/* 1. PARTNERS & SPONSORS (CLICKABLE LOGOS) */}
+                <div className="bg-white rounded-[20px] p-4 border border-slate-200 shadow-xs space-y-3">
+                    <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-2">
+                            <Building2 className="w-4 h-4 text-[#6D28D9]" />
+                            <h2 className="font-heading font-bold text-xs text-slate-900 uppercase tracking-wider">
+                                Verified Partners &amp; Sponsors
+                            </h2>
+                        </div>
+                        <Link href="/support/sponsor" className="text-[11px] font-semibold text-[#6D28D9] hover:underline">
+                            Sponsor →
+                        </Link>
                     </div>
-                    <p className="text-xs text-white/90 leading-relaxed">
-                        {t('support_helplines_desc', 'If you are experiencing severe pain, crisis distress, or safeguarding concerns, call immediately free of charge:')}
-                    </p>
 
-                    <div className="grid grid-cols-2 gap-2 pt-1">
-                        <a
-                            href="tel:116"
-                            className="p-3 rounded-[16px] bg-white/15 hover:bg-white/25 border border-white/20 transition flex flex-col items-center justify-center text-center group"
-                        >
-                            <span className="font-heading font-extrabold text-base text-mwezi-brandText">116</span>
-                            <span className="text-[10px] font-semibold text-white">{t('support_childline_title', 'Childline / Lifeline')}</span>
-                        </a>
+                    {partnersList.length === 0 && sponsorsList.length === 0 ? (
+                        <p className="text-xs text-slate-500 py-2">
+                            Verified partner hubs and community sponsors will appear here once approved.
+                        </p>
+                    ) : (
+                        <div className="grid grid-cols-3 gap-2">
+                            {partnersList.slice(0, 6).map((p) => {
+                                const initials = (p.name || 'P').split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+                                return (
+                                    <button
+                                        key={`partner-${p.id}`}
+                                        type="button"
+                                        onClick={() => setSelectedOrg(p)}
+                                        className="flex flex-col items-center justify-center p-2.5 rounded-2xl bg-slate-50 hover:bg-purple-50/70 border border-slate-200 hover:border-purple-200 transition text-center group"
+                                    >
+                                        {p.logo_url ? (
+                                            <img
+                                                src={p.logo_url}
+                                                alt={p.name}
+                                                className="w-10 h-10 rounded-xl object-cover border border-slate-200 mb-1.5"
+                                            />
+                                        ) : (
+                                            <div className="w-10 h-10 rounded-xl bg-[#6D28D9]/10 text-[#6D28D9] font-extrabold text-xs flex items-center justify-center mb-1.5 border border-[#6D28D9]/20">
+                                                {initials}
+                                            </div>
+                                        )}
+                                        <span className="text-[10.5px] font-bold text-slate-800 line-clamp-1 w-full">
+                                            {p.name}
+                                        </span>
+                                        <span className="text-[9px] text-slate-500 capitalize">
+                                            {p.hub_type?.replace('_', ' ') || 'Partner'}
+                                        </span>
+                                    </button>
+                                );
+                            })}
 
-                        <a
-                            href="tel:992"
-                            className="p-3 rounded-[16px] bg-white/15 hover:bg-white/25 border border-white/20 transition flex flex-col items-center justify-center text-center group"
-                        >
-                            <span className="font-heading font-extrabold text-base text-mwezi-brandText">992</span>
-                            <span className="text-[10px] font-semibold text-white">{t('support_gbv_title', 'National GBV Helpline')}</span>
-                        </a>
-                    </div>
+                            {sponsorsList.slice(0, 3).map((s) => {
+                                const initials = (s.name || 'S').split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+                                return (
+                                    <button
+                                        key={`sponsor-${s.id}`}
+                                        type="button"
+                                        onClick={() => setSelectedOrg(s)}
+                                        className="flex flex-col items-center justify-center p-2.5 rounded-2xl bg-rose-50/40 hover:bg-rose-50 border border-rose-200/70 transition text-center group"
+                                    >
+                                        <div className="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 font-extrabold text-xs flex items-center justify-center mb-1.5 border border-rose-200">
+                                            {initials}
+                                        </div>
+                                        <span className="text-[10.5px] font-bold text-slate-800 line-clamp-1 w-full">
+                                            {s.name}
+                                        </span>
+                                        <span className="text-[9px] text-rose-700 font-semibold">
+                                            Sponsor
+                                        </span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    )}
                 </div>
+
+                <AppModal
+                    open={Boolean(selectedOrg)}
+                    onClose={() => setSelectedOrg(null)}
+                    title={selectedOrg?.name || 'Partner & Sponsor Details'}
+                    subtitle={selectedOrg?.kind === 'sponsor' ? 'Dignity Champion & Sponsor' : 'Verified Mwezi Partner Hub'}
+                >
+                    {selectedOrg && (
+                        <div className="space-y-3 text-xs text-slate-700">
+                            {selectedOrg.kind === 'partner' ? (
+                                <>
+                                    <p><span className="font-semibold text-slate-900">Type:</span> <span className="capitalize">{selectedOrg.hub_type?.replace('_', ' ')}</span></p>
+                                    <p><span className="font-semibold text-slate-900">Location:</span> {selectedOrg.location}</p>
+                                    {selectedOrg.contact_phone && (
+                                        <p><span className="font-semibold text-slate-900">Phone:</span> {selectedOrg.contact_phone}</p>
+                                    )}
+                                    <div className="flex flex-wrap gap-2 pt-2">
+                                        <Link
+                                            href={selectedOrg.map_url || '/support/map'}
+                                            className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-full bg-[#6D28D9] text-white font-bold text-[11px]"
+                                        >
+                                            <MapPin className="w-3.5 h-3.5" />
+                                            <span>View on Hub Map</span>
+                                        </Link>
+                                        {selectedOrg.website_url && (
+                                            <a
+                                                href={selectedOrg.website_url}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-full bg-slate-100 text-slate-800 font-bold text-[11px]"
+                                            >
+                                                <ExternalLink className="w-3.5 h-3.5" />
+                                                <span>Visit Website</span>
+                                            </a>
+                                        )}
+                                    </div>
+                                </>
+                            ) : (
+                                <>
+                                    <p>
+                                        <strong>{selectedOrg.name}</strong> has supported{' '}
+                                        <strong>{selectedOrg.girls_supported}</strong> girl(s) through Mwezi Dignity Kits
+                                        {selectedOrg.amount_zmw > 0 ? ` (ZMW ${Number(selectedOrg.amount_zmw).toLocaleString()})` : ''}.
+                                    </p>
+                                    <Link
+                                        href={selectedOrg.sponsor_url || '/support/sponsor'}
+                                        className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-full bg-[#6D28D9] text-white font-bold text-[11px]"
+                                    >
+                                        <Heart className="w-3.5 h-3.5" />
+                                        <span>Join as a Sponsor</span>
+                                    </Link>
+                                </>
+                            )}
+                        </div>
+                    )}
+                </AppModal>
 
                 {/* 2. EMERGENCY SUPPLIES & DIRECTORY SHORTCUTS */}
                 <div className="grid grid-cols-2 gap-2.5">

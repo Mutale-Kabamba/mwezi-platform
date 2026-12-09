@@ -48,7 +48,16 @@ class AdminPortalController extends Controller
         $fulfilledRequests = ProductAndEmergencyRequest::where('status', 'fulfilled')->count();
 
         $kpis = [
+            'total_users' => User::count(),
             'primary_girls' => User::where('role', 'primary_user')->count(),
+            'role_counts' => [
+                'primary_user' => User::where('role', 'primary_user')->count(),
+                'trusted_contact' => User::where('role', 'trusted_contact')->count(),
+                'community_partner' => User::where('role', 'community_partner')->count(),
+                'health_reviewer' => User::where('role', 'health_reviewer')->count(),
+                'donor_sponsor' => User::where('role', 'donor_sponsor')->count(),
+                'admin' => User::where('role', 'admin')->count(),
+            ],
             'verified_hubs' => CommunityServiceHub::where('verification_status', 'verified')->count(),
             'pending_reviews' => $pendingHealthCount + $pendingHubsCount + $pendingCoursesCount + $pendingEducatorsCount,
             'pending_breakdown' => [
@@ -444,6 +453,7 @@ class AdminPortalController extends Controller
         return Inertia::render('Portal/Admin/Users', [
             'users' => $users,
             'counts' => $counts,
+            'adminRoleOptions' => \App\Support\AdminRoles::optionsForUi(),
             'filters' => [
                 'role' => $roleFilter,
                 'search' => $search,
@@ -793,6 +803,7 @@ class AdminPortalController extends Controller
             'impact_events' => MeImpactEvent::count(),
         ];
 
+        app(\App\Services\PlatformGuardrailService::class)->ensureDefaultRules();
         $houseRules = HouseRule::orderBy('category')->orderBy('sort_order')->latest()->get();
         $documents = AdminDocument::with('uploader:id,name')->latest()->get();
 
@@ -800,7 +811,79 @@ class AdminPortalController extends Controller
             'summary' => $summary,
             'houseRules' => $houseRules,
             'documents' => $documents,
+            'systemLogs' => $this->collectSystemLogs((string) $request->query('level', 'all')),
+            'smsLogs' => \App\Models\SmsAlertLog::latest()->take(40)->get(),
+            'impactLogs' => MeImpactEvent::latest('created_at')->take(40)->get(),
+            'pushStats' => [
+                'active_subscriptions' => \App\Models\PushSubscription::count(),
+                'log_file_bytes' => is_file(storage_path('logs/laravel.log')) ? filesize(storage_path('logs/laravel.log')) : 0,
+            ],
+            'logFilter' => (string) $request->query('level', 'all'),
         ]);
+    }
+
+    /**
+     * Dedicated System Logs endpoint (renders Reports with logs tab active).
+     */
+    public function logs(Request $request): Response
+    {
+        return $this->reports($request);
+    }
+
+    public function downloadSystemLog(): HttpResponse
+    {
+        $logPath = storage_path('logs/laravel.log');
+        $content = is_file($logPath) ? file_get_contents($logPath) : "No laravel.log file recorded yet.\n";
+
+        return response($content, 200, [
+            'Content-Type' => 'text/plain; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="mwezi-laravel-' . now()->format('Ymd-His') . '.log"',
+        ]);
+    }
+
+    public function clearSystemLog(): RedirectResponse
+    {
+        $logPath = storage_path('logs/laravel.log');
+        if (is_file($logPath)) {
+            file_put_contents($logPath, '');
+        }
+
+        return back()->with('success', 'System application log cleared.');
+    }
+
+    private function collectSystemLogs(string $levelFilter = 'all'): array
+    {
+        $logPath = storage_path('logs/laravel.log');
+        if (!is_file($logPath)) {
+            return [];
+        }
+
+        $lines = @file($logPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [];
+        $tail = array_slice($lines, -220);
+        $entries = [];
+
+        foreach ($tail as $line) {
+            if (preg_match('/^\[(\d{4}-\d{2}-\d{2}[^\]]+)\]\s+[^.]+\.([A-Z]+):\s*(.*)$/', $line, $m)) {
+                $entries[] = [
+                    'timestamp' => $m[1],
+                    'level' => strtoupper($m[2]),
+                    'message' => mb_strimwidth($m[3], 0, 500, '...'),
+                ];
+            } elseif (!empty($entries)) {
+                $lastIdx = count($entries) - 1;
+                if (strlen($entries[$lastIdx]['message']) < 650) {
+                    $entries[$lastIdx]['message'] .= ' | ' . mb_strimwidth(trim($line), 0, 140, '');
+                }
+            }
+        }
+
+        $entries = array_reverse($entries);
+        if ($levelFilter !== '' && $levelFilter !== 'all') {
+            $upper = strtoupper($levelFilter);
+            $entries = array_values(array_filter($entries, fn ($e) => $e['level'] === $upper));
+        }
+
+        return array_slice($entries, 0, 100);
     }
 
     /**

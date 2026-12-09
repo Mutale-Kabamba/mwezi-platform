@@ -49,6 +49,8 @@ function buildNotificationOptions(payload) {
       data: {
         url: targetUrl,
         connectionGroup,
+        type: payload.type || 'chat_message',
+        typeLabel: payload.type_label || 'Chat Message',
       },
     };
   }
@@ -68,6 +70,8 @@ function buildNotificationOptions(payload) {
     data: {
       url: targetUrl,
       connectionGroup,
+      type: payload.type || 'chat_message',
+      typeLabel: payload.type_label || 'Chat Message',
     },
   };
 }

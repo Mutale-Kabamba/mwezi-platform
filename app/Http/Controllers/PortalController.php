@@ -190,9 +190,9 @@ class PortalController extends Controller
             'offers_emergency_kits' => empty($services) ? true : in_array('emergency dignity kits', $lowerServices, true),
             'offers_reusable_pads' => empty($services) ? true : in_array('reusable washable pads', $lowerServices, true),
             'offers_health_referrals' => in_array('health & clinic referrals', $lowerServices, true),
-            'free_pads_qty' => $validated['free_pads_qty'] ?? 100,
-            'emergency_kits_qty' => $validated['emergency_kits_qty'] ?? 50,
-            'current_reusable_pads_stock' => $validated['current_reusable_pads_stock'] ?? 50,
+            'free_pads_qty' => $validated['free_pads_qty'] ?? 0,
+            'emergency_kits_qty' => $validated['emergency_kits_qty'] ?? 0,
+            'current_reusable_pads_stock' => $validated['current_reusable_pads_stock'] ?? 0,
             'languages_spoken' => $validated['languages_spoken'] ?? ['en', 'bem', 'nya'],
             'verification_status' => 'pending',
             'last_inventory_update_at' => now(),
@@ -855,8 +855,12 @@ class PortalController extends Controller
             'password' => 'required|string|min:8',
             'province' => 'nullable|string',
             'district' => 'nullable|string',
-            'admin_scope' => 'nullable|string',
+            'admin_scope' => ['nullable', 'string', 'in:' . implode(',', \App\Support\AdminRoles::acceptedInputKeys())],
         ]);
+
+        if (!empty($validated['admin_scope'])) {
+            $validated['admin_scope'] = \App\Support\AdminRoles::normalize($validated['admin_scope']);
+        }
 
         User::create([
             ...$validated,
@@ -875,12 +879,16 @@ class PortalController extends Controller
             'role' => 'required|in:primary_user,trusted_contact,community_partner,health_reviewer,donor_sponsor,admin',
             'province' => 'nullable|string|max:100',
             'district' => 'nullable|string|max:100',
-            'admin_scope' => 'nullable|string|max:100',
+            'admin_scope' => ['nullable', 'string', 'max:100', 'in:' . implode(',', \App\Support\AdminRoles::acceptedInputKeys())],
             'primary_track' => 'nullable|string|in:clinician_midwife,educator,counselor,peer_coach,researcher,activist',
             'credential_verification_status' => 'nullable|string|in:unsubmitted,submitted,approved,changes_requested,rejected',
             'portal_permissions' => 'nullable|array|max:10',
             'portal_permissions.*' => 'string|in:create_courses,review_approve_content,manage_clinical_care,manage_luna_knowledge,moderate_community,view_research_insights',
         ]);
+
+        if (!empty($validated['admin_scope'])) {
+            $validated['admin_scope'] = \App\Support\AdminRoles::normalize($validated['admin_scope']);
+        }
 
         if ($user->id === $request->user()->id && $validated['role'] !== 'admin') {
             return back()->withErrors(['role' => 'You cannot remove your own admin role.']);
@@ -891,15 +899,15 @@ class PortalController extends Controller
         return back()->with('success', "User {$user->name} updated.");
     }
 
-    public function destroyUser(Request $request, User $user)
+    public function destroyUser(Request $request, User $user, \App\Services\UserDeletionService $deletionService)
     {
         if ($user->id === $request->user()->id) {
             abort(403, 'Cannot delete your own administrator account.');
         }
 
-        $user->delete();
+        $deletionService->deleteCompletely($user);
 
-        return back()->with('success', 'User account removed.');
+        return back()->with('success', 'User account and all associated platform data removed.');
     }
 
     // Admin: Hub Verification & Assignment

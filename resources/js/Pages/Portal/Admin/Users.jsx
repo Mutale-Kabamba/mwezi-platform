@@ -57,7 +57,7 @@ const ROLE_BADGE_STYLES = {
     admin: 'bg-slate-900 text-white',
 };
 
-export default function AdminUsers({ users = [], counts = {}, filters = {} }) {
+export default function AdminUsers({ users = [], counts = {}, adminRoleOptions = [], filters = {} }) {
     const { auth, flash, errors } = usePage().props;
     const currentUserId = auth?.user?.id;
 
@@ -416,10 +416,20 @@ export default function AdminUsers({ users = [], counts = {}, filters = {} }) {
                             onChange={(e) => createForm.setData('admin_scope', e.target.value)}
                             className="w-full min-w-0 px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white"
                         >
-                            <option value="">Admin Scope (Full Governance)</option>
-                            <option value="partner_ops">Partner &amp; Hub Operations</option>
-                            <option value="content_studio">Content &amp; E-Studio</option>
-                            <option value="me_reports">M&amp;E &amp; Reports</option>
+                            {adminRoleOptions.length > 0 ? (
+                                adminRoleOptions.map((opt) => (
+                                    <option key={opt.key} value={opt.key}>{opt.label}</option>
+                                ))
+                            ) : (
+                                <>
+                                    <option value="super_admin">Super Administrator</option>
+                                    <option value="operations_admin">Operations Admin</option>
+                                    <option value="safeguarding_officer">Safeguarding &amp; Moderation Officer</option>
+                                    <option value="content_localization_admin">Content &amp; Localization Admin</option>
+                                    <option value="partner_sponsorship_admin">Partner &amp; Sponsorship Admin</option>
+                                    <option value="me_analyst">M&amp;E Impact Analyst</option>
+                                </>
+                            )}
                         </select>
                     )}
                     <input
@@ -515,6 +525,32 @@ export default function AdminUsers({ users = [], counts = {}, filters = {} }) {
                         <p className="text-[10.5px] text-rose-600">
                             {editForm.errors.name || editForm.errors.email || editForm.errors.phone}
                         </p>
+                    )}
+
+                    {editForm.data.role === 'admin' && (
+                        <div className="space-y-1">
+                            <label className="block text-[11px] font-bold text-slate-700">Administration Role</label>
+                            <select
+                                value={editForm.data.admin_scope || 'super_admin'}
+                                onChange={(e) => editForm.setData('admin_scope', e.target.value)}
+                                className="w-full min-w-0 px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white"
+                            >
+                                {adminRoleOptions.length > 0 ? (
+                                    adminRoleOptions.map((opt) => (
+                                        <option key={opt.key} value={opt.key}>{opt.label}</option>
+                                    ))
+                                ) : (
+                                    <>
+                                        <option value="super_admin">Super Administrator</option>
+                                        <option value="operations_admin">Operations Admin</option>
+                                        <option value="safeguarding_officer">Safeguarding &amp; Moderation Officer</option>
+                                        <option value="content_localization_admin">Content &amp; Localization Admin</option>
+                                        <option value="partner_sponsorship_admin">Partner &amp; Sponsorship Admin</option>
+                                        <option value="me_analyst">M&amp;E Impact Analyst</option>
+                                    </>
+                                )}
+                            </select>
+                        </div>
                     )}
 
                     {editForm.data.role === 'health_reviewer' && (

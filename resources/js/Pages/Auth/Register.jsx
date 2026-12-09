@@ -325,20 +325,11 @@ export default function Register({ initialInviteCode = '' }) {
     };
 
     return (
-        <div className="relative min-h-app-screen w-full overflow-hidden bg-[#F8EAE6] flex items-center justify-center p-0 xl:p-6 font-sans selection:bg-purple-200/60 selection:text-[#2D2638]">
+        <div className="relative min-h-app-screen w-full overflow-hidden bg-[#F8FAFC] flex items-center justify-center p-0 md:p-6 font-sans selection:bg-purple-200/60 selection:text-[#0F172A]">
             <Head title="Sign Up - Mwezi" />
 
-            {/* Ambient Soft Pastel Mesh Background */}
-            <div className="pointer-events-none fixed inset-0 overflow-hidden">
-                <div className="absolute -top-28 -left-24 h-[420px] w-[420px] rounded-full bg-[#FADCD3] opacity-90 blur-3xl" />
-                <div className="absolute top-1/4 -right-28 h-[460px] w-[460px] rounded-full bg-[#D8C2FA] opacity-75 blur-3xl" />
-                <div className="absolute -bottom-32 left-1/4 h-[440px] w-[440px] rounded-full bg-[#F3D2E5] opacity-85 blur-3xl" />
-                <div className="absolute bottom-10 right-10 h-[300px] w-[300px] rounded-full bg-[#E5D4FC] opacity-70 blur-3xl" />
-            </div>
-
-            {/* Minimal Frosted Glass Shell (Full-view on all phones & tablets, centered frame on desktop) */}
-            <div className="relative z-10 w-full xl:max-w-[440px] h-app-screen xl:h-auto xl:max-h-[92dvh] rounded-none xl:rounded-[36px] bg-white/45 backdrop-blur-2xl border-0 xl:border xl:border-white/80 shadow-none xl:shadow-[0_24px_60px_-15px_rgba(92,71,112,0.16)] px-6 sm:px-8 safe-top safe-bottom xl:py-6 flex flex-col justify-between overflow-hidden">
-                <LunaFloralBackdrop />
+            {/* Clean Centered Shell */}
+            <div className="relative z-10 w-full md:max-w-[460px] h-app-screen md:h-auto md:max-h-[92dvh] rounded-none md:rounded-[28px] bg-white border-0 md:border md:border-slate-200 shadow-none md:shadow-xl px-6 sm:px-8 safe-top safe-bottom md:py-6 flex flex-col justify-between overflow-hidden">
 
                 {/* 1. TOP MINIMAL UTILITY BAR (No language selector, no logo) */}
                 <div className="relative z-10 shrink-0 select-none pb-2">
@@ -728,13 +719,15 @@ export default function Register({ initialInviteCode = '' }) {
                                                     </div>
                                                 </div>
 
-                                                <div className="bg-purple-50/60 border border-purple-100 rounded-xl p-3 space-y-2">
-                                                    <label className="block text-[11px] font-bold text-[#3C334B]">
-                                                        How many children do you have?
+                                                <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5">
+                                                    <label className="block text-[11px] font-bold text-slate-800">
+                                                        Number of Children Under Your Care
                                                     </label>
-                                                    <div className="grid grid-cols-5 gap-1.5">
-                                                        {[1, 2, 3, 4, 5].map((num) => {
-                                                            const active = Number(data.children_count) === num;
+                                                    <div className="grid grid-cols-6 gap-1.5">
+                                                        {[1, 2, 3, 4, 5, 6].map((num) => {
+                                                            const active = num === 6
+                                                                ? Number(data.children_count) >= 6
+                                                                : Number(data.children_count) === num;
                                                             return (
                                                                 <button
                                                                     key={num}
@@ -742,16 +735,41 @@ export default function Register({ initialInviteCode = '' }) {
                                                                     onClick={() => setData('children_count', num)}
                                                                     className={`py-2 rounded-xl text-xs font-bold border transition ${
                                                                         active
-                                                                            ? 'bg-[#7C3AED] text-white border-[#7C3AED]'
-                                                                            : 'bg-white text-[#4A4158] border-slate-200'
+                                                                            ? 'bg-[#6D28D9] text-white border-[#6D28D9]'
+                                                                            : 'bg-white text-slate-700 border-slate-200'
                                                                     }`}
                                                                 >
-                                                                    {num === 5 ? '5+' : num}
+                                                                    {num === 6 ? '6+' : num}
                                                                 </button>
                                                             );
                                                         })}
                                                     </div>
-                                                    <p className="text-[10.5px] text-[#6E637C] leading-snug">
+                                                    {Number(data.children_count) >= 6 && (
+                                                        <input
+                                                            type="number"
+                                                            min={6}
+                                                            max={20}
+                                                            value={data.children_count}
+                                                            onChange={(e) => setData('children_count', Math.max(6, Math.min(20, Number(e.target.value) || 6)))}
+                                                            placeholder="Exact number of children (6–20)"
+                                                            className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white text-slate-800"
+                                                        />
+                                                    )}
+                                                    <div className="space-y-1">
+                                                        <label className="block text-[10.5px] font-semibold text-slate-700">
+                                                            Children Age Group
+                                                        </label>
+                                                        <select
+                                                            value={data.child_tier_group || 'tier_1'}
+                                                            onChange={(e) => setData('child_tier_group', e.target.value)}
+                                                            className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white text-slate-800"
+                                                        >
+                                                            <option value="tier_1">15 &amp; below (Parent-managed account)</option>
+                                                            <option value="tier_2">16+ / Older teen (Link via invite code)</option>
+                                                            <option value="both">Both under-15 and 16+ children</option>
+                                                        </select>
+                                                    </div>
+                                                    <p className="text-[10.5px] text-slate-500 leading-snug">
                                                         After signing up, you can create under-15 child accounts (with their own access code) or link older children using their share code.
                                                     </p>
                                                 </div>
@@ -1067,8 +1085,52 @@ export default function Register({ initialInviteCode = '' }) {
                                         )}
 
                                         {data.role === 'donor_sponsor' && (
-                                            <div className="pt-0.5">
-                                                <label className="flex items-center space-x-2 text-xs text-slate-600 cursor-pointer select-none bg-rose-50/60 border border-rose-100 rounded-xl px-3 py-2.5">
+                                            <div className="space-y-2.5 pt-0.5">
+                                                <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+                                                    <label className="block text-[11px] font-bold text-slate-800">
+                                                        Gender &amp; Personal Cycle Tracker
+                                                    </label>
+                                                    <div className="grid grid-cols-3 gap-1.5">
+                                                        {[
+                                                            { id: 'female', label: 'Female' },
+                                                            { id: 'male', label: 'Male' },
+                                                            { id: 'prefer_not_to_say', label: 'Other / Prefer not' },
+                                                        ].map((opt) => (
+                                                            <button
+                                                                key={opt.id}
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    setData((prev) => ({
+                                                                        ...prev,
+                                                                        gender: opt.id,
+                                                                        has_personal_cycle: opt.id === 'female' ? prev.has_personal_cycle : false,
+                                                                    }))
+                                                                }
+                                                                className={`py-2 px-2 rounded-xl text-[11px] font-semibold border transition ${
+                                                                    data.gender === opt.id
+                                                                        ? 'bg-[#6D28D9] text-white border-[#6D28D9]'
+                                                                        : 'bg-white text-slate-700 border-slate-200'
+                                                                }`}
+                                                            >
+                                                                {opt.label}
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                    {data.gender === 'female' && (
+                                                        <label className="flex items-center space-x-2 text-xs text-slate-700 cursor-pointer select-none pt-1">
+                                                            <input
+                                                                type="checkbox"
+                                                                checked={Boolean(data.has_personal_cycle)}
+                                                                onChange={(e) => setData('has_personal_cycle', e.target.checked)}
+                                                                className="w-3.5 h-3.5 rounded border-slate-300 text-[#6D28D9] focus:ring-[#6D28D9]"
+                                                            />
+                                                            <span className="text-[11px] font-medium">
+                                                                I still have my cycle — enable Cycle Tracker in my Sponsor account
+                                                            </span>
+                                                        </label>
+                                                    )}
+                                                </div>
+                                                <label className="flex items-center space-x-2 text-xs text-slate-600 cursor-pointer select-none bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5">
                                                     <input
                                                         type="checkbox"
                                                         checked={data.donor_default_anonymous}

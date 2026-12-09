@@ -117,6 +117,7 @@ export default function SponsorPortal({
     campaign: legacyCampaign = null,
     recentDonations = [],
     hubs = [],
+    sponsorStats = null,
     paymentResult: initialPaymentResult,
     dropoffPledge: initialDropoffPledge,
 }) {
@@ -479,9 +480,41 @@ export default function SponsorPortal({
                     )}
                 </div>
 
-                {/* AVAILABLE CAMPAIGNS SLIDER (Only real active campaigns from DB) */}
+                {/* SPONSOR IMPACT MATRIX BAR */}
+                {sponsorStats && (
+                    <div className="w-full max-w-[440px] mx-auto grid grid-cols-4 gap-1.5 bg-white rounded-2xl p-3 border border-slate-200 shadow-xs">
+                        <div className="text-center px-1">
+                            <p className="text-[13px] font-extrabold text-slate-900">
+                                K{Number(sponsorStats.total_donated_zmw || 0).toLocaleString()}
+                            </p>
+                            <p className="text-[9.5px] font-semibold text-slate-500">Total Raised</p>
+                        </div>
+                        <div className="text-center px-1 border-l border-slate-100">
+                            <p className="text-[13px] font-extrabold text-[#6D28D9]">
+                                {sponsorStats.girls_supported || 0}
+                            </p>
+                            <p className="text-[9.5px] font-semibold text-slate-500">Girls Reached</p>
+                        </div>
+                        <div className="text-center px-1 border-l border-slate-100">
+                            <p className="text-[13px] font-extrabold text-emerald-700">
+                                {sponsorStats.hubs_reached_count || 0}
+                            </p>
+                            <p className="text-[9.5px] font-semibold text-slate-500">Verified Hubs</p>
+                        </div>
+                        <div className="text-center px-1 border-l border-slate-100">
+                            <p className="text-[13px] font-extrabold text-rose-600">
+                                {user ? (sponsorStats.my_girls_supported || 0) : (sponsorStats.completed_donations_count || 0)}
+                            </p>
+                            <p className="text-[9.5px] font-semibold text-slate-500">
+                                {user ? 'Your Girls' : 'Donations'}
+                            </p>
+                        </div>
+                    </div>
+                )}
+
+                {/* AVAILABLE CAMPAIGNS SLIDER (Centered cleanly on tablet & desktop) */}
                 {campaigns.length === 0 ? (
-                    <div className="bg-white/85 backdrop-blur-xl rounded-3xl p-5 border border-purple-100 text-center space-y-2 shadow-xs">
+                    <div className="w-full max-w-[440px] mx-auto bg-white rounded-3xl p-5 border border-slate-200 text-center space-y-2 shadow-xs">
                         <div className="w-11 h-11 rounded-2xl bg-purple-100 text-[#7C3AED] flex items-center justify-center mx-auto">
                             <Megaphone className="w-5 h-5" />
                         </div>
@@ -491,7 +524,7 @@ export default function SponsorPortal({
                         </p>
                     </div>
                 ) : (
-                    <div className="space-y-2.5">
+                    <div className="w-full max-w-[440px] mx-auto space-y-2.5">
                         <div className="relative overflow-hidden rounded-3xl" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
                             <div
                                 className="flex transition-transform duration-300 ease-out"

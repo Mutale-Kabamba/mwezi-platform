@@ -28,6 +28,8 @@ class LearnController extends Controller
 
         if ($user->role === 'trusted_contact') {
             \App\Services\ParentEducationCatalog::ensureSeeded();
+        } elseif ($user->role === 'donor_sponsor') {
+            \App\Services\SponsorEducationCatalog::ensureSeeded();
         }
 
         if (EducationalCategory::count() === 0) {
@@ -60,10 +62,16 @@ class LearnController extends Controller
 
         if ($selectedPersona) {
             $query->where('audience_persona', $selectedPersona);
+        } elseif ($user->role === 'donor_sponsor') {
+            $query->where(function ($q) {
+                $q->where('audience_persona', 'donor_sponsor')
+                  ->orWhereNull('audience_persona')
+                  ->orWhereNotIn('audience_persona', ['mother_guardian', 'father_guardian']);
+            })->orderByRaw("CASE WHEN audience_persona = 'donor_sponsor' THEN 0 ELSE 1 END");
         } elseif ($user->role === 'primary_user') {
             $query->where(function ($q) {
                 $q->whereNull('audience_persona')
-                  ->orWhereNotIn('audience_persona', ['mother_guardian', 'father_guardian']);
+                  ->orWhereNotIn('audience_persona', ['mother_guardian', 'father_guardian', 'donor_sponsor']);
             });
         }
 

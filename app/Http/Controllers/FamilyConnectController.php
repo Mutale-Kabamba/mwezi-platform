@@ -236,6 +236,17 @@ class FamilyConnectController extends Controller
             return back()->withErrors(['body' => 'Please enter a message or select a quick support option.']);
         }
 
+        // Guardrail check against active House Rules
+        if ($body !== '') {
+            $guardrail = app(\App\Services\PlatformGuardrailService::class)->evaluateContent($body, 'family_connect');
+            if ($guardrail['status'] === 'blocked') {
+                if ($request->expectsJson() && !$request->header('X-Inertia')) {
+                    return response()->json(['message' => $guardrail['reason']], 422);
+                }
+                return back()->withErrors(['body' => $guardrail['reason']]);
+            }
+        }
+
         // Clear sender typing indicator immediately
         Cache::forget("typing:conn:{$connection->id}:user:{$user->id}");
 
@@ -280,15 +291,26 @@ class FamilyConnectController extends Controller
         // Notify recipient via Web Push + Live Heartbeat Queue
         $recipient = User::find($recipientId);
         if ($recipient) {
-            $notifTitle = $validated['message_type'] === 'support_request'
-                ? 'Family Support Request'
-                : 'Family Connect';
+            $notifType = match ($validated['message_type']) {
+                'support_request' => 'support_request',
+                'check_in' => 'check_in',
+                'shared_resource' => 'shared_guide',
+                default => $mediaPath ? 'media_message' : 'chat_message',
+            };
+            $notifTitle = match ($notifType) {
+                'support_request' => 'Family Support Request',
+                'check_in' => 'Support Check-In',
+                'shared_guide' => 'Shared Guide',
+                'media_message' => 'Family Media Message',
+                default => 'Family Connect',
+            };
             WebPushService::notifyUser(
                 $recipient,
                 $notifTitle,
                 "{$user->name} sent you a message in Family Connect.",
                 "/family-connect?connection={$connection->id}",
-                "family-conn-{$connection->id}"
+                "family-conn-{$connection->id}",
+                $notifType
             );
         }
 
@@ -330,10 +352,16 @@ class FamilyConnectController extends Controller
         }
 
         $note = trim((string) ($validated['reply_note'] ?? ''));
+        if ($note !== '') {
+            $guardrail = app(\App\Services\PlatformGuardrailService::class)->evaluateContent($note, 'family_connect');
+            if ($guardrail['status'] === 'blocked') {
+                return back()->withErrors(['reply_note' => $guardrail['reason']]);
+            }
+        }
         if ($note === '') {
             $note = $validated['request_status'] === 'fulfilled'
                 ? 'Sorted for you!'
-                : 'On it — taking care of this!';
+                : 'Not sorted yet — noted and following up.';
         }
 
         $message->update([
@@ -359,7 +387,8 @@ class FamilyConnectController extends Controller
                     'Support Request Updated',
                     "{$user->name} responded to your support request.",
                     "/family-connect?connection={$connection->id}",
-                    "family-req-{$message->id}"
+                    "family-req-{$message->id}",
+                    'request_response'
                 );
             }
         }

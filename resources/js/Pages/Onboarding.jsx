@@ -226,24 +226,15 @@ export default function Onboarding() {
     const slide = slides[currentSlide];
 
     return (
-        <div className="fixed inset-0 xl:relative min-h-app-screen h-app-screen w-full overflow-hidden bg-[#F8EAE6] flex items-center justify-center p-0 xl:p-6 font-sans selection:bg-purple-200/60 selection:text-[#2D2638]">
+        <div className="fixed inset-0 md:relative min-h-app-screen h-app-screen w-full overflow-hidden bg-[#F8FAFC] flex items-center justify-center p-0 md:p-6 font-sans selection:bg-purple-200/60 selection:text-[#0F172A]">
             <Head title="Welcome to Mwezi - Stigma-Free Health & Dignity" />
 
-            {/* Ambient Soft Pastel Mesh Background */}
-            <div className="pointer-events-none fixed inset-0 overflow-hidden">
-                <div className="absolute -top-28 -left-24 h-[420px] w-[420px] rounded-full bg-[#FADCD3] opacity-90 blur-3xl" />
-                <div className="absolute top-1/4 -right-28 h-[460px] w-[460px] rounded-full bg-[#D8C2FA] opacity-75 blur-3xl" />
-                <div className="absolute -bottom-32 left-1/4 h-[440px] w-[440px] rounded-full bg-[#F3D2E5] opacity-85 blur-3xl" />
-                <div className="absolute bottom-10 right-10 h-[300px] w-[300px] rounded-full bg-[#E5D4FC] opacity-70 blur-3xl" />
-            </div>
-
-            {/* Full-Screen Frosted Glass Shell (Edge-to-edge on all phones & tablets, centered card on desktop) */}
+            {/* Clean centered mobile shell */}
             <div
                 onMouseEnter={() => setIsPaused(true)}
                 onMouseLeave={() => setIsPaused(false)}
-                className="relative z-10 w-full h-full xl:h-auto xl:max-w-[440px] xl:min-h-[720px] xl:max-h-[92dvh] rounded-none xl:rounded-[36px] bg-white/50 backdrop-blur-2xl border-0 xl:border xl:border-white/80 shadow-none xl:shadow-[0_24px_60px_-15px_rgba(92,71,112,0.16)] px-6 sm:px-8 safe-top safe-bottom xl:py-7 flex flex-col justify-between overflow-hidden"
+                className="relative z-10 w-full h-full md:h-auto md:max-w-[460px] md:min-h-[720px] md:max-h-[92dvh] rounded-none md:rounded-[28px] bg-white border-0 md:border md:border-slate-200 shadow-none md:shadow-xl px-6 sm:px-8 safe-top safe-bottom md:py-7 flex flex-col justify-between overflow-hidden"
             >
-                <LunaFloralBackdrop />
 
                 {/* Top Bar: Logo (Top Left) + Language (Top Right) */}
                 <div className="relative z-20 flex items-center justify-between">

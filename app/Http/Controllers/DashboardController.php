@@ -8,6 +8,7 @@ use App\Models\CommunityTopic;
 use App\Models\CycleLog;
 use App\Models\CyclePrediction;
 use App\Models\CycleProfile;
+use App\Models\Donation;
 use App\Models\EducationalResource;
 use App\Models\HealthReferral;
 use App\Models\MythAndFact;
@@ -104,8 +105,11 @@ class DashboardController extends Controller
             ->when($user->role === 'primary_user', function ($q) {
                 $q->where(function ($sq) {
                     $sq->whereNull('audience_persona')
-                       ->orWhereNotIn('audience_persona', ['mother_guardian', 'father_guardian']);
+                       ->orWhereNotIn('audience_persona', ['mother_guardian', 'father_guardian', 'donor_sponsor']);
                 });
+            })
+            ->when($user->role === 'donor_sponsor', function ($q) {
+                $q->where('audience_persona', 'donor_sponsor');
             })
             ->with('category');
 
@@ -574,6 +578,53 @@ class DashboardController extends Controller
             ];
         }
 
+        $sponsorDashboard = null;
+        if ($user->role === 'donor_sponsor') {
+            \App\Services\SponsorEducationCatalog::ensureSeeded();
+            $sponsorModules = EducationalResource::where('review_status', 'approved')
+                ->where('audience_persona', 'donor_sponsor')
+                ->orderBy('module_order')
+                ->get(['id', 'title', 'slug', 'summary', 'format', 'read_time_minutes']);
+
+            $completedSponsorIds = UserLearningProgress::where('user_id', $user->id)
+                ->whereIn('resource_id', $sponsorModules->pluck('id'))
+                ->whereNotNull('completed_at')
+                ->pluck('resource_id')
+                ->all();
+
+            $nextSponsorLesson = $sponsorModules
+                ->reject(fn ($m) => in_array($m->id, $completedSponsorIds, true))
+                ->first();
+
+            $sponsorDashboard = [
+                'matrix' => [
+                    'total_donated_zmw' => (float) Donation::where('payment_status', 'completed')->sum('amount_zmw'),
+                    'girls_supported' => (int) Donation::where('payment_status', 'completed')->sum('girls_supported_count'),
+                    'verified_hubs_count' => CommunityServiceHub::where('verification_status', 'verified')->count(),
+                    'my_donated_zmw' => (float) Donation::where('donor_user_id', $user->id)->where('payment_status', 'completed')->sum('amount_zmw'),
+                    'my_girls_supported' => (int) Donation::where('donor_user_id', $user->id)->where('payment_status', 'completed')->sum('girls_supported_count'),
+                    'my_pledges_count' => Donation::where('donor_user_id', $user->id)->count(),
+                ],
+                'learning' => [
+                    'total_count' => $sponsorModules->count(),
+                    'completed_count' => count($completedSponsorIds),
+                    'percent' => $sponsorModules->count() > 0
+                        ? (int) round((count($completedSponsorIds) / $sponsorModules->count()) * 100)
+                        : 0,
+                    'recommended' => $nextSponsorLesson,
+                    'modules' => $sponsorModules->map(fn ($m) => [
+                        'id' => $m->id,
+                        'title' => $m->title,
+                        'slug' => $m->slug,
+                        'summary' => $m->summary,
+                        'format' => $m->format,
+                        'read_time_minutes' => $m->read_time_minutes,
+                        'completed' => in_array($m->id, $completedSponsorIds, true),
+                    ])->values(),
+                ],
+            ];
+        }
+
         return Inertia::render('Dashboard', [
             'cycleInfo' => $cycleInfo,
             'cycleProfile' => $profile,
@@ -588,6 +639,7 @@ class DashboardController extends Controller
             'familyConnectSummary' => $familyConnectSummary,
             'partnerManagement' => $partnerManagement,
             'reviewerManagement' => $reviewerManagement,
+            'sponsorDashboard' => $sponsorDashboard,
         ]);
     }
 }

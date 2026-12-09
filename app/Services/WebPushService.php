@@ -59,15 +59,28 @@ class WebPushService
         string $title,
         string $body,
         string $url = '/family-connect',
-        string $tag = 'mwezi-connect'
+        string $tag = 'mwezi-connect',
+        string $type = 'chat_message'
     ): void {
         $discreet = (bool) ($recipient->privacySettings?->receive_discreet_notifications ?? true);
+
+        $typeLabels = [
+            'chat_message' => 'Chat Message',
+            'media_message' => 'Media Message',
+            'support_request' => 'Support Request',
+            'request_response' => 'Request Update',
+            'check_in' => 'Support Check-In',
+            'shared_guide' => 'Shared Guide',
+            'community_alert' => 'Community Alert',
+            'system' => 'Notification',
+        ];
+        $typeLabel = $typeLabels[$type] ?? 'Chat Message';
 
         $safeTitle = $discreet ? 'Mwezi' : $title;
         $safeBody = $discreet
             ? (str_contains($url, 'family-connect')
-                ? 'New family message or update — tap to open.'
-                : 'You have a new update waiting in Mwezi.')
+                ? "New {$typeLabel} waiting in Family Connect — tap to open."
+                : "New {$typeLabel} waiting in Mwezi.")
             : $body;
 
         $unreadCount = 0;
@@ -85,6 +98,8 @@ class WebPushService
 
         $payload = [
             'id' => uniqid('notif_', true),
+            'type' => $type,
+            'type_label' => $typeLabel,
             'title' => $safeTitle,
             'body' => $safeBody,
             'url' => $url,

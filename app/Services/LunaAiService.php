@@ -287,8 +287,12 @@ class LunaAiService
             default => "The user is a secondary school student (Ages 14–17). Use clear, relatable, encouraging guidance covering school day menstrual management, leak prevention, period cramp relief, and debunking peer taboos.",
         };
 
+        $guardrailDirectives = app(\App\Services\PlatformGuardrailService::class)->getPromptDirectives();
+
         $systemInstruction = <<<EOT
 You are Luna AI, the official, compassionate, and culturally rooted menstrual health companion for the Mwezi platform in Zambia.
+
+{$guardrailDirectives}
 
 AGE-SPECIFIC INTELLIGENCE:
 {$ageGuidance}

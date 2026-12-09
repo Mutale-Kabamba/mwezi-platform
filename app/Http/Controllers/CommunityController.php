@@ -40,11 +40,14 @@ class CommunityController extends Controller
         }
 
         $posts = $query->latest()->get();
+        $houseRules = app(\App\Services\PlatformGuardrailService::class)
+            ->getActiveRules(['community', 'app']);
 
         return Inertia::render('Community/Index', [
             'topics' => $topics,
             'posts' => $posts,
             'selectedTopicSlug' => $selectedTopicSlug,
+            'houseRules' => $houseRules,
         ]);
     }
 
@@ -65,6 +68,15 @@ class CommunityController extends Controller
         }
 
         CommunityTopic::findOrFail($validated['topic_id']);
+
+        $guardrail = app(\App\Services\PlatformGuardrailService::class)
+            ->evaluateContent($validated['title'] . "\n" . $validated['body'], 'community');
+        if ($guardrail['status'] === 'blocked') {
+            if ($request->expectsJson() && !$request->header('X-Inertia')) {
+                return response()->json(['message' => $guardrail['reason']], 422);
+            }
+            return back()->withErrors(['body' => $guardrail['reason']]);
+        }
 
         $mediaPath = null;
         $mediaType = null;
@@ -87,7 +99,7 @@ class CommunityController extends Controller
             'media_url' => $mediaUrl,
             'is_anonymous' => true,
             'audience_scope' => $validated['audience_scope'] ?? 'open_community',
-            'moderation_status' => 'approved',
+            'moderation_status' => $guardrail['status'] === 'flagged' ? 'flagged' : 'approved',
         ]);
 
         if ($request->expectsJson() && !$request->header('X-Inertia')) {
@@ -110,12 +122,21 @@ class CommunityController extends Controller
             abort(403, 'Community forum commenting is restricted for this account tier.');
         }
 
+        $guardrail = app(\App\Services\PlatformGuardrailService::class)
+            ->evaluateContent($validated['body'], 'community');
+        if ($guardrail['status'] === 'blocked') {
+            if ($request->expectsJson() && !$request->header('X-Inertia')) {
+                return response()->json(['message' => $guardrail['reason']], 422);
+            }
+            return back()->withErrors(['body' => $guardrail['reason']]);
+        }
+
         $comment = CommunityComment::create([
             'post_id' => $post->id,
             'user_id' => $user->id,
             'body' => $validated['body'],
             'is_anonymous' => true,
-            'moderation_status' => 'approved',
+            'moderation_status' => $guardrail['status'] === 'flagged' ? 'flagged' : 'approved',
         ]);
 
         $post->increment('comments_count');

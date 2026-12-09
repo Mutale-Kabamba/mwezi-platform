@@ -13,9 +13,20 @@ import {
     ChevronDown,
 } from 'lucide-react';
 
-export default function AdminReports({ summary = {}, houseRules = [], documents = [] }) {
-    const { flash } = usePage().props;
-    const [activeTab, setActiveTab] = useState('reports');
+export default function AdminReports({
+    summary = {},
+    houseRules = [],
+    documents = [],
+    systemLogs = [],
+    smsLogs = [],
+    impactLogs = [],
+    pushStats = {},
+    logFilter = 'all',
+}) {
+    const { flash, url } = usePage();
+    const initialTab = String(url || '').startsWith('/portal/admin/logs') ? 'logs' : 'reports';
+    const [activeTab, setActiveTab] = useState(initialTab);
+    const [selectedLogLevel, setSelectedLogLevel] = useState(logFilter || 'all');
     const [ruleCategoryFilter, setRuleCategoryFilter] = useState('all');
     const [showRuleModal, setShowRuleModal] = useState(false);
     const [showDocModal, setShowDocModal] = useState(false);
@@ -101,12 +112,13 @@ export default function AdminReports({ summary = {}, houseRules = [], documents 
                     </div>
                 )}
 
-                {/* 3-Tab Switcher */}
-                <div className="grid grid-cols-3 gap-1.5 p-1 bg-white/80 backdrop-blur-xl rounded-2xl border border-white shadow-2xs">
+                {/* 4-Tab Switcher */}
+                <div className="grid grid-cols-4 gap-1 p-1 bg-white rounded-2xl border border-slate-200 shadow-xs">
                     {[
                         { id: 'reports', label: 'Reports', icon: FileBarChart2 },
-                        { id: 'rules', label: 'House Rules', icon: Scale },
+                        { id: 'rules', label: 'Rules', icon: Scale },
                         { id: 'docs', label: 'Docs', icon: FolderOpen },
+                        { id: 'logs', label: 'Logs', icon: FileBarChart2 },
                     ].map((tab) => {
                         const Icon = tab.icon;
                         const active = activeTab === tab.id;
@@ -313,6 +325,125 @@ export default function AdminReports({ summary = {}, houseRules = [], documents 
                                 </div>
                             ))
                         )}
+                    </div>
+                )}
+
+                {/* TAB 4: SYSTEM, SMS & AUDIT LOGS */}
+                {activeTab === 'logs' && (
+                    <div className="space-y-3">
+                        <div className="bg-white rounded-[20px] p-4 border border-slate-200 shadow-xs space-y-2.5">
+                            <div className="flex items-center justify-between gap-2">
+                                <div>
+                                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#6D28D9]">
+                                        System &amp; Dispatch Logs
+                                    </span>
+                                    <p className="text-[11px] text-slate-500">
+                                        {pushStats.active_subscriptions || 0} active push devices ·{' '}
+                                        {Math.round(((pushStats.log_file_bytes || 0) / 1024) * 10) / 10} KB log file
+                                    </p>
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                    <a
+                                        href={route('portal.admin.logs.download')}
+                                        className="px-2.5 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-[10.5px] font-bold inline-flex items-center gap-1"
+                                    >
+                                        <Download className="w-3 h-3" />
+                                        <span>Log</span>
+                                    </a>
+                                    <button
+                                        type="button"
+                                        onClick={() => router.post(route('portal.admin.logs.clear'), {}, { preserveScroll: true })}
+                                        className="px-2.5 py-1.5 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10.5px] font-bold"
+                                    >
+                                        Clear
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div className="flex flex-wrap gap-1.5">
+                                {['all', 'ERROR', 'WARNING', 'INFO'].map((lvl) => (
+                                    <button
+                                        key={lvl}
+                                        type="button"
+                                        onClick={() => setSelectedLogLevel(lvl)}
+                                        className={`px-2.5 py-1 rounded-full text-[10.5px] font-bold border ${
+                                            selectedLogLevel === lvl
+                                                ? 'bg-[#6D28D9] text-white border-[#6D28D9]'
+                                                : 'bg-slate-50 text-slate-600 border-slate-200'
+                                        }`}
+                                    >
+                                        {lvl === 'all' ? 'All Levels' : lvl}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className="bg-white rounded-[20px] p-4 border border-slate-200 shadow-xs space-y-2">
+                            <h3 className="text-xs font-bold text-slate-900">Application Log (laravel.log)</h3>
+                            {(() => {
+                                const visibleLogs = selectedLogLevel === 'all'
+                                    ? systemLogs
+                                    : systemLogs.filter((l) => l.level === selectedLogLevel);
+                                if (visibleLogs.length === 0) {
+                                    return <p className="text-xs text-slate-500 py-3">No log entries recorded for this filter.</p>;
+                                }
+                                return (
+                                    <div className="space-y-1.5 max-h-64 overflow-y-auto pr-1">
+                                        {visibleLogs.map((entry, idx) => (
+                                            <div key={idx} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] space-y-0.5">
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <span className={`px-1.5 py-0.5 rounded text-[9.5px] font-bold ${
+                                                        entry.level === 'ERROR'
+                                                            ? 'bg-rose-100 text-rose-700'
+                                                            : entry.level === 'WARNING'
+                                                                ? 'bg-amber-100 text-amber-800'
+                                                                : 'bg-slate-200 text-slate-700'
+                                                    }`}>
+                                                        {entry.level}
+                                                    </span>
+                                                    <span className="text-[10px] text-slate-400 font-mono">{entry.timestamp}</span>
+                                                </div>
+                                                <p className="text-slate-700 break-words font-mono text-[10.5px] leading-snug">
+                                                    {entry.message}
+                                                </p>
+                                            </div>
+                                        ))}
+                                    </div>
+                                );
+                            })()}
+                        </div>
+
+                        <div className="bg-white rounded-[20px] p-4 border border-slate-200 shadow-xs space-y-2">
+                            <h3 className="text-xs font-bold text-slate-900">Recent M&amp;E Audit Events ({impactLogs.length})</h3>
+                            {impactLogs.length === 0 ? (
+                                <p className="text-xs text-slate-500">No impact telemetry events yet.</p>
+                            ) : (
+                                <div className="space-y-1.5 max-h-48 overflow-y-auto">
+                                    {impactLogs.slice(0, 20).map((ev) => (
+                                        <div key={ev.id} className="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 border border-slate-100 text-[11px]">
+                                            <span className="font-semibold text-slate-800 truncate">{ev.event_type}</span>
+                                            <span className="text-[10px] text-slate-500 shrink-0">{ev.province || 'Zambia'}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="bg-white rounded-[20px] p-4 border border-slate-200 shadow-xs space-y-2">
+                            <h3 className="text-xs font-bold text-slate-900">SMS Dispatch Log ({smsLogs.length})</h3>
+                            {smsLogs.length === 0 ? (
+                                <p className="text-xs text-slate-500">No SMS alerts dispatched yet.</p>
+                            ) : (
+                                <div className="space-y-1.5 max-h-48 overflow-y-auto">
+                                    {smsLogs.slice(0, 20).map((s) => (
+                                        <div key={s.id} className="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 border border-slate-100 text-[11px]">
+                                            <span className="font-semibold text-slate-800 truncate">{s.phone || s.recipient_phone || 'SMS'}</span>
+                                            <span className="text-[10px] font-bold text-emerald-700 shrink-0">{s.status || 'sent'}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
                     </div>
                 )}
             </div>

@@ -40,12 +40,48 @@ class SupportController extends Controller
 
         $campaign = SponsorshipCampaign::where('active', true)->first();
 
+        $verifiedHubs = CommunityServiceHub::where('verification_status', 'verified')
+            ->orderBy('organization_name')
+            ->get(['id', 'organization_name', 'hub_type', 'province', 'district', 'logo_url', 'website_url', 'contact_phone']);
+
+        $namedSponsors = Donation::where('payment_status', 'completed')
+            ->whereNotNull('donor_name')
+            ->whereNotIn('donor_name', ['Anonymous', 'Anonymous Donor', 'Anonymous Champion', 'Former Sponsor'])
+            ->orderByDesc('id')
+            ->get(['id', 'donor_name', 'donation_type', 'amount_zmw', 'girls_supported_count', 'created_at'])
+            ->unique('donor_name')
+            ->take(8)
+            ->values();
+
+        $partnersAndSponsors = [
+            'partners' => $verifiedHubs->map(fn ($h) => [
+                'id' => $h->id,
+                'name' => $h->organization_name,
+                'kind' => 'partner',
+                'hub_type' => $h->hub_type,
+                'location' => trim(($h->district ? "{$h->district}, " : '') . ($h->province ?? 'Zambia')),
+                'logo_url' => $h->logo_url,
+                'website_url' => $h->website_url,
+                'contact_phone' => $h->contact_phone,
+                'map_url' => "/support/map?province=" . urlencode((string) ($h->province ?? '')),
+            ])->values(),
+            'sponsors' => $namedSponsors->map(fn ($d) => [
+                'id' => $d->id,
+                'name' => $d->donor_name,
+                'kind' => 'sponsor',
+                'girls_supported' => (int) ($d->girls_supported_count ?? 1),
+                'amount_zmw' => (float) ($d->amount_zmw ?? 0),
+                'sponsor_url' => '/support/sponsor',
+            ])->values(),
+        ];
+
         return Inertia::render('Support/Index', [
             'faqs' => $faqs,
             'activeRequests' => $activeRequests,
             'userReferrals' => $userReferrals,
             'userTickets' => $userTickets,
             'campaign' => $campaign,
+            'partnersAndSponsors' => $partnersAndSponsors,
         ]);
     }
 
@@ -91,6 +127,12 @@ class SupportController extends Controller
         ]);
 
         $user = $request->user();
+
+        $distCheck = app(\App\Services\PlatformGuardrailService::class)
+            ->evaluateSupplyDistribution($user, $validated['request_type']);
+        if (!$distCheck['allowed']) {
+            return back()->withErrors(['request_type' => $distCheck['warning']]);
+        }
 
         // 21-day fair-use dignity quota check for free monthly packs
         if ($validated['request_type'] === 'free_monthly_pack') {
@@ -139,13 +181,12 @@ class SupportController extends Controller
 
     public function mapView(Request $request): Response
     {
-        $user = $request->user();
-        $province = $request->query('province') ?: ($user?->province ?? null);
+        $province = (string) ($request->query('province') ?? '');
         $hubType = $request->query('hub_type');
 
         $query = CommunityServiceHub::where('verification_status', 'verified');
 
-        if ($province) {
+        if ($province !== '') {
             $query->where('province', $province);
         }
         if ($hubType) {
@@ -199,12 +240,23 @@ class SupportController extends Controller
                 'operating_hours',
             ]);
 
+        $sponsorStats = [
+            'total_donated_zmw' => (float) Donation::where('payment_status', 'completed')->sum('amount_zmw'),
+            'girls_supported' => (int) Donation::where('payment_status', 'completed')->sum('girls_supported_count'),
+            'completed_donations_count' => Donation::where('payment_status', 'completed')->count(),
+            'materials_donated_count' => (int) Donation::where('payment_status', 'completed')->where('resource_category', 'materials')->sum('quantity'),
+            'hubs_reached_count' => $hubs->count(),
+            'my_total_zmw' => $user ? (float) Donation::where('donor_user_id', $user->id)->where('payment_status', 'completed')->sum('amount_zmw') : 0.0,
+            'my_girls_supported' => $user ? (int) Donation::where('donor_user_id', $user->id)->where('payment_status', 'completed')->sum('girls_supported_count') : 0,
+        ];
+
         return Inertia::render('Support/Sponsor', [
             'campaigns' => $campaigns,
             'campaign' => $campaigns->first(),
             'recentDonations' => $recentDonations,
             'myDonations' => $myDonations,
             'hubs' => $hubs,
+            'sponsorStats' => $sponsorStats,
             'paymentResult' => session('payment_result'),
             'dropoffPledge' => session('dropoff_pledge'),
             'lencoPublicKey' => config('services.lenco.public_key'),
@@ -378,6 +430,12 @@ class SupportController extends Controller
         ]);
 
         $user = $request->user();
+        $guardrail = app(\App\Services\PlatformGuardrailService::class)
+            ->evaluateContent($validated['subject'] . "\n" . $validated['description'], 'support_ticket');
+        if ($guardrail['status'] === 'blocked') {
+            return back()->withErrors(['description' => $guardrail['reason']]);
+        }
+
         $ticket = SupportTicket::create([
             'ticket_number' => 'TICK-' . strtoupper(Str::random(8)),
             'user_id' => $user->id,

@@ -227,12 +227,18 @@ class User extends Authenticatable
                 : ($rel === 'partner' ? "Your Partner's Tracker" : 'Shared Tracker');
         }
 
+        $adminMeta = $this->role === 'admin'
+            ? \App\Support\AdminRoles::metadata($this->admin_scope)
+            : null;
+
         return [
             'age_band' => $ageBand,
             'has_started_period' => $hasStartedPeriod,
             'is_tier_1' => $isTier1,
             'is_minor' => $isMinor,
             'parent_persona' => $parentPersona,
+            'admin_role' => $adminMeta,
+            'admin_permissions' => $adminMeta['permissions'] ?? [],
             'can_use_personal_tracker' => $canUsePersonalTracker,
             'can_view_shared_tracker' => !is_null($sharedConn),
             'shared_tracker_label' => $sharedLabel,

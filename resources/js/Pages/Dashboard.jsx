@@ -44,6 +44,7 @@ export default function Dashboard({
     familyConnectSummary = null,
     partnerManagement = null,
     reviewerManagement = null,
+    sponsorDashboard = null,
 }) {
     const { t } = useTranslation();
     const { auth } = usePage().props;
@@ -161,9 +162,9 @@ export default function Dashboard({
         : isSponsor
         ? [
             { label: 'Sponsor', href: '/support/sponsor', icon: Heart, tint: 'bg-rose-50 text-rose-500' },
+            { label: 'Learn', href: '/learn?persona=donor_sponsor', icon: BookOpen, tint: 'bg-purple-50 text-[#6D28D9]' },
             { label: 'Hubs', href: '/support/map', icon: MapPin, tint: 'bg-teal-50 text-teal-600' },
-            { label: 'Support', href: '/support', icon: HeartHandshake, tint: 'bg-purple-50 text-[#7C3AED]' },
-            { label: 'Profile', href: '/profile', icon: Settings, tint: 'bg-slate-100 text-[#5E546B]' },
+            { label: 'Support', href: '/support', icon: HeartHandshake, tint: 'bg-amber-50 text-amber-600' },
         ]
         : [
             { label: 'Supplies', href: '/support/request', icon: Heart, tint: 'bg-rose-50 text-rose-500' },
@@ -711,6 +712,94 @@ export default function Dashboard({
                         </div>
                         <ChevronRight className="w-4 h-4 text-[#C2B9CE] group-hover:text-[#7C3AED] shrink-0" />
                     </Link>
+                )}
+
+                {/* 5B. SPONSOR IMPACT MATRIX BAR & SPONSOR LEARNING */}
+                {isSponsor && sponsorDashboard && (
+                    <div className="space-y-3">
+                        {/* Matrix Bar */}
+                        <div className="bg-white rounded-[20px] p-4 border border-slate-200 shadow-xs space-y-2.5">
+                            <div className="flex items-center justify-between">
+                                <span className="text-xs font-bold text-slate-900">Sponsor Impact Matrix</span>
+                                <Link href="/support/sponsor" className="text-[11px] font-semibold text-[#6D28D9]">
+                                    Donate / Pledge →
+                                </Link>
+                            </div>
+                            <div className="grid grid-cols-4 gap-1.5 pt-0.5">
+                                <div className="bg-slate-50 rounded-xl p-2 text-center border border-slate-100">
+                                    <p className="text-xs font-extrabold text-slate-900">
+                                        K{Number(sponsorDashboard.matrix?.my_donated_zmw || 0).toLocaleString()}
+                                    </p>
+                                    <p className="text-[9.5px] font-medium text-slate-500">Your Gifts</p>
+                                </div>
+                                <div className="bg-purple-50/70 rounded-xl p-2 text-center border border-purple-100">
+                                    <p className="text-xs font-extrabold text-[#6D28D9]">
+                                        {sponsorDashboard.matrix?.my_girls_supported || 0}
+                                    </p>
+                                    <p className="text-[9.5px] font-medium text-slate-600">Girls Helped</p>
+                                </div>
+                                <div className="bg-emerald-50/70 rounded-xl p-2 text-center border border-emerald-100">
+                                    <p className="text-xs font-extrabold text-emerald-700">
+                                        {sponsorDashboard.matrix?.girls_supported || 0}
+                                    </p>
+                                    <p className="text-[9.5px] font-medium text-slate-600">Total Reached</p>
+                                </div>
+                                <div className="bg-amber-50/70 rounded-xl p-2 text-center border border-amber-100">
+                                    <p className="text-xs font-extrabold text-amber-700">
+                                        {sponsorDashboard.matrix?.verified_hubs_count || 0}
+                                    </p>
+                                    <p className="text-[9.5px] font-medium text-slate-600">Active Hubs</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Sponsor Learning Progress & Recommendation */}
+                        {sponsorDashboard.learning && (
+                            <div className="bg-white rounded-[20px] p-4 border border-slate-200 shadow-xs space-y-2.5">
+                                <div className="flex items-center justify-between">
+                                    <div className="flex items-center space-x-2">
+                                        <BookOpen className="w-4 h-4 text-[#6D28D9]" />
+                                        <span className="text-xs font-bold text-slate-900">Sponsor Impact Learning</span>
+                                    </div>
+                                    <span className="text-[10.5px] font-bold text-[#6D28D9] bg-purple-50 px-2 py-0.5 rounded-full">
+                                        {sponsorDashboard.learning.completed_count}/{sponsorDashboard.learning.total_count} Done ({sponsorDashboard.learning.percent}%)
+                                    </span>
+                                </div>
+                                <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                    <div
+                                        className="h-full bg-[#6D28D9] rounded-full transition-all duration-300"
+                                        style={{ width: `${sponsorDashboard.learning.percent || 0}%` }}
+                                    />
+                                </div>
+                                {sponsorDashboard.learning.recommended ? (
+                                    <Link
+                                        href={`/learn/article/${sponsorDashboard.learning.recommended.slug}`}
+                                        className="flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-purple-50/60 border border-slate-200 transition group"
+                                    >
+                                        <div className="min-w-0 pr-2">
+                                            <span className="text-[9.5px] font-bold uppercase tracking-wide text-[#6D28D9]">
+                                                Recommended Next
+                                            </span>
+                                            <p className="text-xs font-bold text-slate-900 truncate">
+                                                {sponsorDashboard.learning.recommended.title}
+                                            </p>
+                                            <p className="text-[10.5px] text-slate-500 line-clamp-1">
+                                                {sponsorDashboard.learning.recommended.summary}
+                                            </p>
+                                        </div>
+                                        <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#6D28D9] shrink-0" />
+                                    </Link>
+                                ) : (
+                                    <div className="flex items-center justify-between text-xs text-emerald-700 bg-emerald-50 rounded-xl px-3 py-2">
+                                        <span className="font-semibold">All Sponsor Impact modules completed!</span>
+                                        <Link href="/learn?persona=donor_sponsor" className="font-bold underline">
+                                            Review
+                                        </Link>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </div>
                 )}
 
                 {/* 5. ORG LIVE STOCK & PENDING QUEUE */}

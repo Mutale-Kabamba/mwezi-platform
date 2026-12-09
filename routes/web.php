@@ -283,6 +283,9 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/admin/e-studio/template/{format}', [AdminPortalController::class, 'downloadEStudioTemplate'])->name('admin.estudio.template');
 
             Route::get('/admin/reports', [AdminPortalController::class, 'reports'])->name('admin.reports');
+            Route::get('/admin/logs', [AdminPortalController::class, 'logs'])->name('admin.logs');
+            Route::get('/admin/logs/download', [AdminPortalController::class, 'downloadSystemLog'])->name('admin.logs.download');
+            Route::post('/admin/logs/clear', [AdminPortalController::class, 'clearSystemLog'])->name('admin.logs.clear');
             Route::get('/admin/reports/export/{type}', [AdminPortalController::class, 'exportReport'])->name('admin.reports.export');
             Route::post('/admin/house-rules', [AdminPortalController::class, 'storeHouseRule'])->name('admin.rules.store');
             Route::patch('/admin/house-rules/{rule}', [AdminPortalController::class, 'updateHouseRule'])->name('admin.rules.update');

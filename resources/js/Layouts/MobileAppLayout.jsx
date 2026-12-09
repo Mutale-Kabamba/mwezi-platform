@@ -337,8 +337,9 @@ export default function MobileAppLayout({
 
         if (isSponsor) {
             return [
-                { name: t('nav_home', 'Home'), href: '/dashboard', icon: Home, match: '/dashboard' },
+                { name: t('nav_home', 'Home'), href: '/dashboard', icon: Home, match: '/dashboard', exact: true },
                 { name: 'Sponsor', href: '/support/sponsor', icon: Heart, match: '/support/sponsor' },
+                { name: 'Learn', href: '/learn', icon: BookOpen, match: '/learn' },
                 { name: 'Hub Map', href: '/support/map', icon: MapPin, match: '/support/map' },
                 ...(trackerNavItem ? [trackerNavItem] : []),
                 { name: 'Profile', href: '/profile', icon: Settings, match: '/profile' },
@@ -522,19 +523,10 @@ export default function MobileAppLayout({
     const drawerSections = getDrawerSections();
 
     return (
-        <div className="relative min-h-app-screen w-full overflow-hidden bg-[#F8EAE6] flex items-center justify-center p-0 xl:py-6 xl:px-4 font-sans selection:bg-purple-200/60 selection:text-[#2D2638]">
+        <div className="relative min-h-app-screen w-full overflow-hidden bg-[#F8FAFC] flex items-center justify-center p-0 md:py-6 md:px-4 font-sans selection:bg-purple-200/60 selection:text-[#0F172A]">
 
-            {/* Ambient Soft Pastel Mesh Background */}
-            <div className="mwezi-ambient-mesh pointer-events-none fixed inset-0 overflow-hidden">
-                <div className="absolute -top-28 -left-24 h-[420px] w-[420px] rounded-full bg-[#FADCD3] opacity-90 blur-3xl" />
-                <div className="absolute top-1/4 -right-28 h-[460px] w-[460px] rounded-full bg-[#D8C2FA] opacity-75 blur-3xl" />
-                <div className="absolute -bottom-32 left-1/4 h-[440px] w-[440px] rounded-full bg-[#F3D2E5] opacity-85 blur-3xl" />
-                <div className="absolute bottom-10 right-10 h-[300px] w-[300px] rounded-full bg-[#E5D4FC] opacity-70 blur-3xl" />
-            </div>
-
-            {/* FROSTED GLASS APP SHELL (Full-view edge-to-edge on all phones & tablets, centered frame on desktop) */}
-            <div className="mwezi-app-shell relative z-10 w-full xl:max-w-[440px] h-app-screen xl:h-[860px] xl:max-h-[92dvh] bg-white/50 backdrop-blur-2xl rounded-none xl:rounded-[36px] shadow-none xl:shadow-[0_24px_60px_-15px_rgba(92,71,112,0.16)] border-0 xl:border xl:border-white/80 flex flex-col overflow-hidden [transform:translateZ(0)]">
-                {!discreetMode && <LunaFloralBackdrop />}
+            {/* CLEAN APP SHELL (Edge-to-edge on phones, centered clean frame on tablets & desktop) */}
+            <div className="mwezi-app-shell relative z-10 w-full md:max-w-[460px] h-app-screen md:h-[860px] md:max-h-[92dvh] bg-white rounded-none md:rounded-[28px] shadow-none md:shadow-xl border-0 md:border md:border-slate-200 flex flex-col overflow-hidden [transform:translateZ(0)]">
 
                 {discreetMode ? (
                     /* DISCREET STUDY MODE SCREEN (Fully fits inside phone mockup, authentic school revision) */
@@ -773,7 +765,14 @@ export default function MobileAppLayout({
                                     >
                                         <Bell className="w-4 h-4 text-purple-300 shrink-0" />
                                         <div className="min-w-0">
-                                            <p className="text-[11px] font-bold leading-tight truncate">{liveToast.title}</p>
+                                            <div className="flex items-center gap-1.5">
+                                                <p className="text-[11px] font-bold leading-tight truncate">{liveToast.title}</p>
+                                                {liveToast.type_label && (
+                                                    <span className="px-1.5 py-0.5 rounded bg-white/15 text-[9px] font-semibold uppercase tracking-wide text-purple-200 shrink-0">
+                                                        {liveToast.type_label}
+                                                    </span>
+                                                )}
+                                            </div>
                                             <p className="text-[10.5px] text-purple-100/90 truncate">{liveToast.body}</p>
                                         </div>
                                     </Link>
@@ -823,7 +822,7 @@ export default function MobileAppLayout({
                                                     : 'text-[#7C718B] hover:text-[#2D2638] font-medium'
                                                     }`}
                                             >
-                                                <div className={`relative w-8 h-8 rounded-full flex items-center justify-center transition-all ${isActive ? 'bg-gradient-to-tr from-rose-100 to-purple-100 text-rose-600 shadow-2xs scale-105' : ''
+                                                <div className={`relative w-8 h-8 rounded-full flex items-center justify-center transition-all ${isActive ? 'bg-purple-50 text-[#6D28D9]' : ''
                                                     }`}>
                                                     <Icon className={`w-4 h-4 ${isActive ? 'stroke-[2.4]' : 'stroke-[1.8]'}`} />
                                                     {Number(item.badge) > 0 && (

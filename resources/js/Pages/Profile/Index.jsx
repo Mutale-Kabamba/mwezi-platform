@@ -96,6 +96,8 @@ export default function ProfileIndex({
         name: user?.name || '',
         email: user?.email || '',
         phone: user?.phone || '',
+        gender: user?.gender || '',
+        has_personal_cycle: Boolean(user?.has_personal_cycle),
     });
 
     // Flow 4: Help search & expanded topic
@@ -679,6 +681,39 @@ export default function ProfileIndex({
                             />
                             {profileForm.errors.phone && <p className="text-[11px] text-rose-600 mt-1">{profileForm.errors.phone}</p>}
                         </div>
+                        <div>
+                            <label className="block text-xs font-semibold text-[#3C334B] mb-1">Gender</label>
+                            <select
+                                value={profileForm.data.gender || ''}
+                                onChange={(e) => {
+                                    const nextGender = e.target.value;
+                                    profileForm.setData((prev) => ({
+                                        ...prev,
+                                        gender: nextGender,
+                                        has_personal_cycle: nextGender === 'male' ? false : prev.has_personal_cycle,
+                                    }));
+                                }}
+                                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-[#2D2638] focus:outline-none focus:border-[#7C3AED]"
+                            >
+                                <option value="">Not specified</option>
+                                <option value="female">Female</option>
+                                <option value="male">Male</option>
+                                <option value="prefer_not_to_say">Prefer not to say</option>
+                            </select>
+                        </div>
+                        {profileForm.data.gender === 'female' && (
+                            <label className="flex items-center space-x-2 text-xs text-slate-700 cursor-pointer select-none bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5">
+                                <input
+                                    type="checkbox"
+                                    checked={Boolean(profileForm.data.has_personal_cycle)}
+                                    onChange={(e) => profileForm.setData('has_personal_cycle', e.target.checked)}
+                                    className="w-4 h-4 rounded border-slate-300 text-[#6D28D9] focus:ring-[#6D28D9]"
+                                />
+                                <span className="text-[11.5px] font-medium">
+                                    Enable personal Cycle Tracker (I still have my cycle)
+                                </span>
+                            </label>
+                        )}
                         <div className="grid grid-cols-2 gap-2 pt-2">
                             <button
                                 type="submit"
