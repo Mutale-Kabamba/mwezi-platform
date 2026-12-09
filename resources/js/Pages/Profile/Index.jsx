@@ -698,7 +698,6 @@ export default function ProfileIndex({
                                 <option value="">Not specified</option>
                                 <option value="female">Female</option>
                                 <option value="male">Male</option>
-                                <option value="prefer_not_to_say">Prefer not to say</option>
                             </select>
                         </div>
                         {profileForm.data.gender === 'female' && (

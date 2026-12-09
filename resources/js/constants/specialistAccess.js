@@ -1,7 +1,7 @@
 export const SPECIALIST_TRACKS = [
     {
         id: 'clinician_midwife',
-        label: 'Clinician / Midwife',
+        label: 'Health Professional',
         shortDesc: 'Doctor, nurse, midwife or clinical officer',
         suggestedDocs: 'CV + HPCZ / GNCZ Practicing License',
     },
@@ -82,7 +82,7 @@ export const PORTAL_PERMISSIONS = [
 export const ADMIN_PERMISSION_PRESETS = [
     {
         id: 'clinician',
-        label: 'Clinician / Midwife',
+        label: 'Health Professional',
         permissions: ['create_courses', 'review_approve_content', 'manage_clinical_care', 'manage_luna_knowledge'],
     },
     {

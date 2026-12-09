@@ -246,7 +246,7 @@ export default function Register({ initialInviteCode = '' }) {
         },
         {
             id: 'health_reviewer',
-            label: 'Clinician / Midwife',
+            label: 'Health Professional',
             desc: 'Verify medical guides and provide clinical review support',
             icon: Stethoscope
         },
@@ -286,7 +286,7 @@ export default function Register({ initialInviteCode = '' }) {
                 };
             case 'health_reviewer':
                 return {
-                    title: 'Clinician & Midwife Portal',
+                    title: 'Health Professional Portal',
                     subtitle: 'Verified health professional registration for peer review',
                     nameLabel: 'Full name & professional title',
                     namePlaceholder: 'e.g. Dr. Bupe Mwamba (OB-GYN)',
@@ -1073,10 +1073,54 @@ export default function Register({ initialInviteCode = '' }) {
                                                         type="text"
                                                         value={data.hpcz_registration_number}
                                                         onChange={(e) => setData('hpcz_registration_number', e.target.value)}
-                                                        placeholder="HPCZ / GNCZ Registration Number (if licensed clinician)"
+                                                        placeholder="HPCZ / GNCZ Registration Number (if licensed health professional)"
                                                         className="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-white/90 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#7C3AED] focus:ring-1 focus:ring-[#7C3AED]"
                                                     />
                                                 )}
+
+                                                <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+                                                    <label className="block text-[11px] font-bold text-slate-800">
+                                                        Gender &amp; Personal Cycle Tracker
+                                                    </label>
+                                                    <div className="grid grid-cols-2 gap-1.5">
+                                                        {[
+                                                            { id: 'female', label: 'Female' },
+                                                            { id: 'male', label: 'Male' },
+                                                        ].map((opt) => (
+                                                            <button
+                                                                key={opt.id}
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    setData((prev) => ({
+                                                                        ...prev,
+                                                                        gender: opt.id,
+                                                                        has_personal_cycle: opt.id === 'female' ? prev.has_personal_cycle : false,
+                                                                    }))
+                                                                }
+                                                                className={`py-2 px-2 rounded-xl text-[11px] font-semibold border transition ${
+                                                                    data.gender === opt.id
+                                                                        ? 'bg-[#6D28D9] text-white border-[#6D28D9]'
+                                                                        : 'bg-white text-slate-700 border-slate-200'
+                                                                }`}
+                                                            >
+                                                                {opt.label}
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                    {data.gender === 'female' && (
+                                                        <label className="flex items-center space-x-2 text-xs text-slate-700 cursor-pointer select-none pt-1">
+                                                            <input
+                                                                type="checkbox"
+                                                                checked={Boolean(data.has_personal_cycle)}
+                                                                onChange={(e) => setData('has_personal_cycle', e.target.checked)}
+                                                                className="w-3.5 h-3.5 rounded border-slate-300 text-[#6D28D9] focus:ring-[#6D28D9]"
+                                                            />
+                                                            <span className="text-[11px] font-medium">
+                                                                I still have my cycle — enable Cycle Tracker
+                                                            </span>
+                                                        </label>
+                                                    )}
+                                                </div>
 
                                                 <p className="text-[10.5px] text-[#6E637C] bg-purple-50/70 rounded-xl px-3 py-2">
                                                     After signing up, you will upload your CV &amp; supporting documents for Admin review to unlock your assigned tools.
@@ -1090,11 +1134,10 @@ export default function Register({ initialInviteCode = '' }) {
                                                     <label className="block text-[11px] font-bold text-slate-800">
                                                         Gender &amp; Personal Cycle Tracker
                                                     </label>
-                                                    <div className="grid grid-cols-3 gap-1.5">
+                                                    <div className="grid grid-cols-2 gap-1.5">
                                                         {[
                                                             { id: 'female', label: 'Female' },
                                                             { id: 'male', label: 'Male' },
-                                                            { id: 'prefer_not_to_say', label: 'Other / Prefer not' },
                                                         ].map((opt) => (
                                                             <button
                                                                 key={opt.id}
