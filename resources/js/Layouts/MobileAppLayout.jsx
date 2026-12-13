@@ -16,7 +16,6 @@ import {
     Settings,
     LogOut,
     CheckCircle2,
-    ChevronRight,
     ChevronLeft,
     Wifi,
     BatteryMedium,
@@ -522,14 +521,137 @@ export default function MobileAppLayout({
     const navItems = getNavItems();
     const drawerSections = getDrawerSections();
 
-    return (
-        <div className="relative min-h-app-screen w-full overflow-hidden bg-[#F8FAFC] flex items-center justify-center p-0 md:py-6 md:px-4 font-sans selection:bg-purple-200/60 selection:text-[#0F172A]">
+    // Quick-disguise must hide everything identifying, including an open navigation drawer
+    useEffect(() => {
+        if (discreetMode) {
+            setDrawerOpen(false);
+        }
+    }, [discreetMode]);
 
-            {/* CLEAN APP SHELL (Edge-to-edge on phones, centered clean frame on tablets & desktop) */}
-            <div className="mwezi-app-shell relative z-10 w-full md:max-w-[460px] h-app-screen md:h-[860px] md:max-h-[92dvh] bg-white rounded-none md:rounded-[28px] shadow-none md:shadow-xl border-0 md:border md:border-slate-200 flex flex-col overflow-hidden [transform:translateZ(0)]">
+    const isPathActive = (href, exact = false) =>
+        exact ? currentUrl === href : (currentUrl === href || currentUrl.startsWith(href + '/'));
+
+    const userInitial = user?.name ? user.name.charAt(0).toUpperCase() : 'M';
+
+    const renderAvatar = (sizeClass = 'w-11 h-11 text-lg') =>
+        user?.avatar ? (
+            <img
+                src={`/storage/${user.avatar}`}
+                alt=""
+                className={`${sizeClass} rounded-full object-cover shrink-0`}
+            />
+        ) : (
+            <div
+                aria-hidden="true"
+                className={`${sizeClass} rounded-full bg-m3-secondary text-m3-on-secondary flex items-center justify-center font-bold shrink-0`}
+            >
+                {userInitial}
+            </div>
+        );
+
+    const enableAlerts = async () => {
+        const r = await enablePushNotifications(auth?.vapidPublicKey);
+        if (r.ok) {
+            setPushGranted(true);
+            setDevicePushState('subscribed');
+        }
+    };
+
+    /* M3 navigation-drawer destinations, shared by the modal drawer (compact/medium) and the
+       persistent drawer (expanded). Active destination = full-pill indicator, no chevrons. */
+    const renderDrawerSections = (onNavigate) =>
+        drawerSections.map((section, sectionIdx) => (
+            <div
+                key={section.title}
+                className={sectionIdx > 0 ? 'pt-3 mt-3 border-t border-m3-outline-variant' : ''}
+            >
+                <p className="text-m3-title-s text-m3-on-surface-variant px-4 pt-1 pb-2">
+                    {section.title}
+                </p>
+                <ul className="space-y-0.5">
+                    {section.items.map((item) => {
+                        const Icon = item.icon;
+                        const isActive = isPathActive(item.href, item.exact);
+                        const badgeCount = Number(item.badge) || 0;
+
+                        return (
+                            <li key={item.name}>
+                                <Link
+                                    href={item.href}
+                                    prefetch="hover"
+                                    onClick={onNavigate}
+                                    aria-current={isActive ? 'page' : undefined}
+                                    className={`group flex items-center gap-3 min-h-12 px-4 rounded-full text-m3-label-l transition-colors duration-m3-short ease-m3-standard ${
+                                        isActive
+                                            ? 'bg-m3-primary-container text-m3-on-primary-container'
+                                            : 'text-m3-on-surface-variant hover:bg-m3-on-surface/[0.08] hover:text-m3-on-surface'
+                                    }`}
+                                >
+                                    <Icon className="w-5 h-5 shrink-0" strokeWidth={isActive ? 2.2 : 1.8} />
+                                    <span className="truncate flex-1">{item.name}</span>
+                                    {badgeCount > 0 && (
+                                        <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-m3-error text-m3-on-error text-m3-label-s flex items-center justify-center shrink-0">
+                                            {badgeCount > 9 ? '9+' : badgeCount}
+                                            <span className="sr-only"> unread</span>
+                                        </span>
+                                    )}
+                                </Link>
+                            </li>
+                        );
+                    })}
+                </ul>
+            </div>
+        ));
+
+    const crisisLines = [
+        { title: 'Mental Health Support', org: 'Ministry of Health', tel: '116' },
+        { title: 'Gender-Based Violence Help', org: 'Zambia Police Service', tel: '933' },
+        { title: 'Reproductive Health Support', org: 'Family Health Division', tel: '992' },
+    ];
+
+    /* 24/7 Crisis Helpline (Zambia) — safety content stays one tap away in every drawer */
+    const renderCrisisCard = () => (
+        <section
+            aria-labelledby="mwezi-crisis-title"
+            className="rounded-m3-xl bg-m3-secondary-container text-m3-on-secondary-container p-4 space-y-2"
+        >
+            <h2 id="mwezi-crisis-title" className="flex items-center gap-2 text-m3-title-s">
+                <Phone className="w-4 h-4 shrink-0" aria-hidden="true" />
+                {t('drawer_crisis_btn', '24/7 Crisis Helpline (Zambia)')}
+            </h2>
+            <ul className="divide-y divide-m3-on-secondary-container/15">
+                {crisisLines.map((line) => (
+                    <li key={line.title} className="py-2.5 first:pt-1 last:pb-0 flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                            <p className="text-m3-label-l leading-snug truncate">{line.title}</p>
+                            <p className="text-m3-body-s opacity-80 truncate">{line.org}</p>
+                        </div>
+                        <a
+                            href={`tel:${line.tel}`}
+                            aria-label={`Call ${line.title} on ${line.tel}`}
+                            className="inline-flex items-center justify-center min-h-10 px-4 rounded-full bg-m3-surface-container-lowest text-m3-secondary text-m3-label-l shrink-0 transition-transform duration-m3-short ease-m3-standard active:scale-95"
+                        >
+                            Call {line.tel}
+                        </a>
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
+
+    const hasSideNavigation = showNav;
+
+    return (
+        <div className="relative min-h-app-screen w-full overflow-hidden bg-m3-surface-container font-sans selection:bg-purple-200/60 selection:text-[#0F172A]">
+
+            {/* ADAPTIVE APP SHELL
+                compact (<768px): edge-to-edge, bottom navigation bar
+                medium (768–1279px): navigation rail + content pane
+                expanded (>=1280px): persistent navigation drawer + content pane */}
+            <div className="mwezi-app-shell relative z-10 w-full h-app-screen bg-m3-surface md:bg-m3-surface-container flex overflow-hidden [transform:translateZ(0)]">
 
                 {discreetMode ? (
-                    /* DISCREET STUDY MODE SCREEN (Fully fits inside phone mockup, authentic school revision) */
+                    /* DISCREET STUDY MODE SCREEN (covers the whole window, including navigation) */
                     <div className="flex-1 flex flex-col min-h-0 bg-slate-50 text-slate-800 overflow-hidden font-sans">
                         {/* Study App Top Bar */}
                         <div className="bg-emerald-800 text-white px-4 pb-2.5 safe-top flex items-center justify-between shadow-xs shrink-0">
@@ -554,7 +676,8 @@ export default function MobileAppLayout({
                         </div>
 
                         {/* Study Content Body */}
-                        <div className="flex-1 overflow-y-auto p-4 space-y-3.5 hide-scrollbar">
+                        <div className="flex-1 overflow-y-auto hide-scrollbar">
+                          <div className="w-full max-w-3xl mx-auto p-4 md:p-6 space-y-3.5">
                             {/* Subject Banner */}
                             <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs">
                                 <span className="text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full uppercase tracking-wider">
@@ -655,42 +778,183 @@ export default function MobileAppLayout({
                             <div className="text-center pt-2 pb-1">
                                 <span className="text-[10px] text-slate-400">Class notes saved locally • Offline ready • Press ESC to return</span>
                             </div>
+                          </div>
                         </div>
                     </div>
                 ) : (
                     <>
-                        {/* 2. MINIMAL FROSTED TOP BAR */}
+                        {/* MEDIUM: M3 NAVIGATION RAIL (menu opens the full modal drawer) */}
+                        {hasSideNavigation && (
+                            <nav
+                                aria-label="Primary"
+                                className="hidden md:flex xl:hidden w-20 shrink-0 flex-col items-center gap-1 pb-4 safe-top"
+                            >
+                                <button
+                                    type="button"
+                                    onClick={() => setDrawerOpen(true)}
+                                    aria-label="Open app menu"
+                                    aria-expanded={drawerOpen}
+                                    className="w-12 h-12 rounded-full flex items-center justify-center text-m3-on-surface-variant hover:bg-m3-on-surface/[0.08] transition-colors duration-m3-short"
+                                >
+                                    <Menu className="w-6 h-6" />
+                                </button>
+                                <Link
+                                    href="/dashboard"
+                                    aria-label="Mwezi home"
+                                    className="mt-1 mb-4 w-14 h-14 rounded-m3-lg bg-gradient-to-tr from-rose-400 via-pink-400 to-purple-500 flex items-center justify-center text-white shadow-sm transition-transform duration-m3-short ease-m3-spatial active:scale-95"
+                                >
+                                    <Moon className="w-6 h-6 fill-white/20" />
+                                </Link>
+                                <ul className="flex flex-col items-center gap-3 w-full">
+                                    {navItems.map((item) => {
+                                        const Icon = item.icon;
+                                        const isActive = isPathActive(item.match, item.exact);
+                                        const badgeCount = Number(item.badge) || 0;
+
+                                        return (
+                                            <li key={item.name} className="w-full">
+                                                <Link
+                                                    href={item.href}
+                                                    prefetch={['mount', 'hover']}
+                                                    cacheFor="15s"
+                                                    aria-current={isActive ? 'page' : undefined}
+                                                    aria-label={badgeCount > 0 ? `${item.name}, ${badgeCount} unread` : undefined}
+                                                    className="group flex flex-col items-center gap-1 w-full min-h-[56px]"
+                                                >
+                                                    <span
+                                                        className={`relative w-14 h-8 rounded-full flex items-center justify-center transition-colors duration-m3-medium ease-m3-standard ${
+                                                            isActive
+                                                                ? 'bg-m3-primary-container text-m3-on-primary-container'
+                                                                : 'text-m3-on-surface-variant group-hover:bg-m3-on-surface/[0.08]'
+                                                        }`}
+                                                    >
+                                                        <Icon className="w-5 h-5" strokeWidth={isActive ? 2.4 : 1.8} />
+                                                        {badgeCount > 0 && (
+                                                            <span className="absolute top-0 right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-m3-error text-m3-on-error text-[10px] font-bold flex items-center justify-center leading-none">
+                                                                {badgeCount > 9 ? '9+' : badgeCount}
+                                                            </span>
+                                                        )}
+                                                    </span>
+                                                    <span
+                                                        className={`text-m3-label-m text-center px-1 leading-tight ${
+                                                            isActive ? 'text-m3-on-surface' : 'text-m3-on-surface-variant'
+                                                        }`}
+                                                    >
+                                                        {item.name}
+                                                    </span>
+                                                </Link>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                                <Link
+                                    href="/profile"
+                                    aria-label="Profile & settings"
+                                    className="mt-auto rounded-full transition-transform duration-m3-short active:scale-95"
+                                >
+                                    {renderAvatar('w-10 h-10 text-base')}
+                                </Link>
+                            </nav>
+                        )}
+
+                        {/* EXPANDED: M3 PERSISTENT NAVIGATION DRAWER (all destinations + crisis lines) */}
+                        {hasSideNavigation && (
+                            <aside
+                                aria-label="Main navigation"
+                                className="hidden xl:flex w-[300px] shrink-0 flex-col min-h-0 pl-3 pr-1 safe-top pb-3"
+                            >
+                                <div className="flex items-center gap-3 px-3 pb-4">
+                                    <Link
+                                        href="/dashboard"
+                                        aria-label="Mwezi home"
+                                        className="w-12 h-12 rounded-m3-lg bg-gradient-to-tr from-rose-400 via-pink-400 to-purple-500 flex items-center justify-center text-white shadow-sm shrink-0"
+                                    >
+                                        <Moon className="w-6 h-6 fill-white/20" />
+                                    </Link>
+                                    <span className="text-m3-title-l text-m3-on-surface tracking-tight">Mwezi</span>
+                                </div>
+                                <nav aria-label="Primary" className="flex-1 min-h-0 overflow-y-auto hide-scrollbar space-y-1 pr-2">
+                                    {renderDrawerSections(undefined)}
+                                    <div className="pt-4">{renderCrisisCard()}</div>
+                                </nav>
+                                <div className="mt-3 pt-3 pr-2 border-t border-m3-outline-variant flex items-center gap-3 px-3">
+                                    <Link href="/profile" className="flex items-center gap-3 min-w-0 flex-1 rounded-full">
+                                        {renderAvatar('w-10 h-10 text-base')}
+                                        <span className="text-m3-label-l text-m3-on-surface truncate">
+                                            {user?.name || t('drawer_title', 'Mwezi Member')}
+                                        </span>
+                                    </Link>
+                                    {isPushSupported() && !pushGranted && (
+                                        <button
+                                            type="button"
+                                            onClick={enableAlerts}
+                                            aria-label="Enable push notifications"
+                                            title="Enable push notifications"
+                                            className="w-10 h-10 rounded-full flex items-center justify-center text-m3-secondary hover:bg-m3-secondary/10 transition-colors shrink-0"
+                                        >
+                                            <Bell className="w-5 h-5" />
+                                        </button>
+                                    )}
+                                    <Link
+                                        href="/logout"
+                                        method="post"
+                                        as="button"
+                                        aria-label={t('drawer_sign_out', 'Logout')}
+                                        title={t('drawer_sign_out', 'Logout')}
+                                        className="w-10 h-10 rounded-full flex items-center justify-center text-m3-on-surface-variant hover:bg-m3-on-surface/[0.08] transition-colors shrink-0"
+                                    >
+                                        <LogOut className="w-5 h-5" />
+                                    </Link>
+                                </div>
+                            </aside>
+                        )}
+
+                        {/* CONTENT PANE (relative: page overlays & the bottom bar anchor here) */}
+                        <div
+                            className={`relative flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden bg-m3-surface md:rounded-m3-xl md:border md:border-m3-outline-variant/70 md:shadow-sm ${
+                                hasSideNavigation ? 'md:my-3 md:mr-3' : 'md:m-3'
+                            }`}
+                        >
+                        {/* TOP APP BAR */}
                         {!hideHeader && (
-                        <header className="bg-white/60 backdrop-blur-xl px-4 pb-3 safe-top border-b border-white/75 flex items-center justify-between sticky top-0 z-40 shrink-0 gap-2">
+                        <header className="bg-m3-surface/85 backdrop-blur-xl px-4 md:px-6 pb-3 safe-top border-b border-m3-outline-variant/60 sticky top-0 z-40 shrink-0">
+                          <div className="w-full max-w-3xl mx-auto flex items-center justify-between gap-2">
                             {/* Left: Back Button OR Brand Icon + Title */}
-                            <div className="flex items-center space-x-2.5 min-w-0 flex-1">
+                            <div className="flex items-center gap-3 min-w-0 flex-1">
                                 {backUrl ? (
                                     <Link
                                         href={backUrl}
-                                        className="w-8 h-8 rounded-full bg-white/75 hover:bg-white border border-white text-[#5E546B] hover:text-[#2D2638] flex items-center justify-center shrink-0 transition active:scale-90"
+                                        className="w-10 h-10 -ml-1 rounded-full text-m3-on-surface-variant hover:bg-m3-on-surface/[0.08] hover:text-m3-on-surface flex items-center justify-center shrink-0 transition active:scale-90"
                                         aria-label="Back"
                                     >
-                                        <ChevronLeft className="w-5 h-5" />
+                                        <ChevronLeft className="w-6 h-6" />
                                     </Link>
                                 ) : (
-                                    <Link href="/dashboard" className="w-8 h-8 rounded-full bg-gradient-to-tr from-rose-400 via-pink-400 to-purple-400 flex items-center justify-center text-white shrink-0 shadow-xs active:scale-95 transition">
-                                        <Moon className="w-4 h-4 text-white fill-white/20" />
+                                    <Link
+                                        href="/dashboard"
+                                        aria-label="Mwezi home"
+                                        className={`w-10 h-10 rounded-full bg-gradient-to-tr from-rose-400 via-pink-400 to-purple-400 flex items-center justify-center text-white shrink-0 shadow-xs active:scale-95 transition ${
+                                            hasSideNavigation ? 'md:hidden' : ''
+                                        }`}
+                                    >
+                                        <Moon className="w-5 h-5 text-white fill-white/20" />
                                     </Link>
                                 )}
                                 <div className="min-w-0 flex-1">
-                                    <span className="font-bold text-sm text-[#2D2638] tracking-tight leading-tight block truncate">
+                                    {/* Not an <h1>: pages own their primary heading */}
+                                    <span className="text-m3-title-m md:text-m3-title-l text-m3-on-surface tracking-tight block truncate">
                                         {title}
                                     </span>
                                     {subtitle ? (
-                                        <span className="text-[10px] text-[#6E637C] font-medium block truncate leading-tight">
+                                        <p className="text-m3-body-s text-m3-on-surface-variant block truncate">
                                             {subtitle}
-                                        </span>
+                                        </p>
                                     ) : null}
                                 </div>
                             </div>
 
                             {/* Right: Action Button, Parent Luna AI Quick Trigger, Quick Exit & Menu Trigger */}
-                            <div className="flex items-center space-x-2 shrink-0">
+                            <div className="flex items-center gap-1.5 shrink-0">
                                 {actionButton}
 
                                 {isTrustedContact && (
@@ -698,55 +962,56 @@ export default function MobileAppLayout({
                                         href="/luna"
                                         title="Ask Luna AI Assistant"
                                         aria-label="Ask Luna AI Assistant"
-                                        className={`w-10 h-10 rounded-full border border-white flex items-center justify-center shadow-2xs transition active:scale-90 ${
+                                        className={`w-10 h-10 rounded-full flex items-center justify-center transition active:scale-90 ${
                                             currentUrl.startsWith('/luna')
-                                                ? 'bg-[#7C3AED] text-white'
-                                                : 'bg-white/80 hover:bg-white text-[#7C3AED]'
+                                                ? 'bg-m3-primary text-m3-on-primary'
+                                                : 'bg-m3-primary-container text-m3-on-primary-container hover:brightness-95'
                                         }`}
                                     >
-                                        <Sparkles className="w-4 h-4" />
+                                        <Sparkles className="w-5 h-5" />
                                     </Link>
                                 )}
 
-                                {/* Discreet Safety Mode Trigger */}
+                                {/* Discreet Safety Mode Trigger (tonal: always findable, never the loudest thing) */}
                                 <button
+                                    type="button"
                                     onClick={() => setDiscreetMode(true)}
                                     title="Discreet Mode / Quick Disguise (ESC)"
-                                    className="w-10 h-10 rounded-full bg-white/80 hover:bg-white text-rose-500 border border-white flex items-center justify-center shadow-2xs transition active:scale-90"
+                                    className="w-10 h-10 rounded-full bg-m3-secondary-container text-m3-on-secondary-container hover:brightness-95 flex items-center justify-center transition active:scale-90"
                                     aria-label="Quick Exit"
                                 >
-                                    <Shield className="w-4 h-4" />
+                                    <Shield className="w-5 h-5" />
                                 </button>
 
-                                {/* Native Drawer Menu Trigger */}
+                                {/* Native Drawer Menu Trigger (rail/drawer take over on medium+ windows) */}
                                 <button
+                                    type="button"
                                     onClick={() => setDrawerOpen(true)}
                                     aria-label="Open App Menu"
-                                    className="w-10 h-10 rounded-full bg-white/80 hover:bg-white border border-white flex items-center justify-center text-[#3C334B] shadow-2xs transition active:scale-90"
+                                    aria-expanded={drawerOpen}
+                                    className={`w-10 h-10 rounded-full flex items-center justify-center text-m3-on-surface-variant hover:bg-m3-on-surface/[0.08] transition active:scale-90 ${
+                                        hasSideNavigation ? 'md:hidden' : ''
+                                    }`}
                                 >
-                                    <Menu className="w-4 h-4" />
+                                    <Menu className="w-6 h-6" />
                                 </button>
                             </div>
+                          </div>
                         </header>
                         )}
 
                         {/* iOS / PWA 1-TAP CLOSED-APP PUSH ACTIVATION STRIP (Shown when OS permission is granted but WebKit needs 1 user tap to bind PushManager) */}
                         {user && devicePushState === 'needs_gesture' && !currentUrl.startsWith('/family-connect') && (
-                            <div className="px-4 pt-2 z-40 shrink-0">
-                                <div className="bg-[#F5EEFF] border border-purple-200 rounded-2xl px-3.5 py-2 flex items-center justify-between gap-2 shadow-2xs">
-                                    <span className="text-[11px] font-medium text-[#2D2638] truncate">
-                                        🔔 Tap once to activate closed-app alerts on this phone
+                            <div className="px-4 md:px-6 pt-2 z-40 shrink-0">
+                                <div className="w-full max-w-3xl mx-auto bg-m3-primary-container text-m3-on-primary-container rounded-m3-lg pl-4 pr-1.5 py-1.5 flex items-center justify-between gap-2">
+                                    <span className="text-m3-body-s font-medium truncate">
+                                        <Bell className="inline w-3.5 h-3.5 mr-1.5 -mt-0.5" aria-hidden="true" />
+                                        Tap once to activate closed-app alerts on this device
                                     </span>
                                     <button
                                         type="button"
-                                        onClick={async () => {
-                                            const res = await enablePushNotifications(auth?.vapidPublicKey);
-                                            if (res.ok) {
-                                                setDevicePushState('subscribed');
-                                                setPushGranted(true);
-                                            }
-                                        }}
-                                        className="px-3 py-1 rounded-full bg-[#7C3AED] text-white text-[10.5px] font-bold shrink-0 active:scale-95 transition"
+                                        onClick={enableAlerts}
+                                        className="min-h-9 px-4 rounded-full bg-m3-primary text-m3-on-primary text-m3-label-m shrink-0 active:scale-95 transition"
                                     >
                                         Activate
                                     </button>
@@ -754,35 +1019,35 @@ export default function MobileAppLayout({
                             </div>
                         )}
 
-                        {/* LIVE REALTIME IN-APP NOTIFICATION TOAST */}
+                        {/* LIVE REALTIME IN-APP NOTIFICATION TOAST (M3 snackbar: inverse surface) */}
                         {liveToast && !currentUrl.startsWith('/family-connect') && (
-                            <div className="px-4 pt-2 z-50 shrink-0 animate-fadeIn">
-                                <div className="bg-[#2D2638] text-white rounded-2xl px-3.5 py-2.5 shadow-lg flex items-center justify-between gap-2.5">
+                            <div className="px-4 md:px-6 pt-2 z-50 shrink-0 animate-fadeIn" role="status" aria-live="polite">
+                                <div className="w-full max-w-3xl mx-auto bg-m3-inverse-surface text-m3-inverse-on-surface rounded-m3-lg px-3.5 py-2.5 shadow-lg flex items-center justify-between gap-2.5">
                                     <Link
                                         href={liveToast.url || '/family-connect'}
                                         onClick={() => setLiveToast(null)}
                                         className="flex items-center gap-2.5 min-w-0 flex-1"
                                     >
-                                        <Bell className="w-4 h-4 text-purple-300 shrink-0" />
+                                        <Bell className="w-4 h-4 text-m3-inverse-primary shrink-0" />
                                         <div className="min-w-0">
                                             <div className="flex items-center gap-1.5">
-                                                <p className="text-[11px] font-bold leading-tight truncate">{liveToast.title}</p>
+                                                <p className="text-m3-label-m leading-tight truncate">{liveToast.title}</p>
                                                 {liveToast.type_label && (
-                                                    <span className="px-1.5 py-0.5 rounded bg-white/15 text-[9px] font-semibold uppercase tracking-wide text-purple-200 shrink-0">
+                                                    <span className="px-1.5 py-0.5 rounded-m3-xs bg-m3-inverse-on-surface/15 text-m3-label-s uppercase text-m3-inverse-primary shrink-0">
                                                         {liveToast.type_label}
                                                     </span>
                                                 )}
                                             </div>
-                                            <p className="text-[10.5px] text-purple-100/90 truncate">{liveToast.body}</p>
+                                            <p className="text-m3-body-s opacity-90 truncate">{liveToast.body}</p>
                                         </div>
                                     </Link>
                                     <button
                                         type="button"
                                         onClick={() => setLiveToast(null)}
-                                        className="p-1 text-white/70 hover:text-white shrink-0"
+                                        className="w-9 h-9 rounded-full flex items-center justify-center opacity-80 hover:opacity-100 hover:bg-m3-inverse-on-surface/10 shrink-0"
                                         aria-label="Dismiss notification"
                                     >
-                                        <X className="w-3.5 h-3.5" />
+                                        <X className="w-4 h-4" />
                                     </button>
                                 </div>
                             </div>
@@ -794,226 +1059,148 @@ export default function MobileAppLayout({
                                 ? hideHeader
                                     ? `flex flex-col overflow-hidden safe-top-tight ${showNav ? 'pb-safe-nav' : 'safe-bottom'}`
                                     : `flex flex-col overflow-hidden safe-x pt-2 ${showNav ? 'pb-safe-nav' : 'safe-bottom'}`
-                                : `overflow-y-auto safe-x pt-4 hide-scrollbar ${showNav ? 'pb-safe-nav' : 'safe-bottom'}`
+                                : `overflow-y-auto safe-x pt-4 md:pt-6 hide-scrollbar ${showNav ? 'pb-safe-nav' : 'safe-bottom'}`
                         }`}>
-                            <div key={currentUrl} className={fullHeight ? 'flex-1 min-h-0 flex flex-col mwezi-page-enter' : 'mwezi-page-enter'}>
+                            {/* Readable content column: phone-first pages stay comfortable instead of stretching */}
+                            <div
+                                key={currentUrl}
+                                className={`w-full max-w-3xl mx-auto ${fullHeight ? 'flex-1 min-h-0 flex flex-col mwezi-page-enter' : 'mwezi-page-enter'}`}
+                            >
                                 {children}
                             </div>
                         </main>
 
-                        {/* 4. MINIMAL FLOATING FROSTED TAB BAR (Curved-edge safe + 48x48px touch targets) */}
+                        {/* COMPACT: M3 NAVIGATION BAR (floating, curved-edge safe, 48px+ targets) */}
                         {showNav && (
-                            <div className="absolute safe-bottom-nav inset-x-4 z-40 pointer-events-none">
-                                <nav className="mwezi-bottom-nav pointer-events-auto max-w-lg mx-auto bg-white/80 backdrop-blur-2xl rounded-full px-1.5 py-1 flex items-center justify-around">
-                                    {navItems.map((item) => {
-                                        const Icon = item.icon;
-                                        const isActive = item.exact
-                                            ? currentUrl === item.match
-                                            : (currentUrl === item.match || currentUrl.startsWith(item.match + '/'));
+                            <div className="md:hidden absolute safe-bottom-nav inset-x-4 z-40 pointer-events-none">
+                                <nav aria-label="Primary" className="mwezi-bottom-nav pointer-events-auto max-w-lg mx-auto bg-m3-surface-container-low/95 backdrop-blur-2xl rounded-full px-1.5 py-1.5">
+                                    <ul className="flex items-center justify-around">
+                                        {navItems.map((item) => {
+                                            const Icon = item.icon;
+                                            const isActive = isPathActive(item.match, item.exact);
+                                            const badgeCount = Number(item.badge) || 0;
 
-                                        return (
-                                            <Link
-                                                key={item.name}
-                                                href={item.href}
-                                                prefetch={['mount', 'hover']}
-                                                cacheFor="15s"
-                                                className={`min-w-[48px] min-h-[48px] flex flex-col items-center justify-center py-1 px-2 rounded-full transition-all duration-200 active:scale-90 ${isActive
-                                                    ? 'text-[#2D2638] font-bold'
-                                                    : 'text-[#7C718B] hover:text-[#2D2638] font-medium'
-                                                    }`}
-                                            >
-                                                <div className={`relative w-8 h-8 rounded-full flex items-center justify-center transition-all ${isActive ? 'bg-purple-50 text-[#6D28D9]' : ''
-                                                    }`}>
-                                                    <Icon className={`w-4 h-4 ${isActive ? 'stroke-[2.4]' : 'stroke-[1.8]'}`} />
-                                                    {Number(item.badge) > 0 && (
-                                                        <span className="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center leading-none shadow-xs">
-                                                            {item.badge > 9 ? '9+' : item.badge}
+                                            return (
+                                                <li key={item.name} className="flex-1 min-w-0 flex justify-center">
+                                                    <Link
+                                                        href={item.href}
+                                                        prefetch={['mount', 'hover']}
+                                                        cacheFor="15s"
+                                                        aria-current={isActive ? 'page' : undefined}
+                                                        aria-label={badgeCount > 0 ? `${item.name}, ${badgeCount} unread` : undefined}
+                                                        className="group min-w-[48px] min-h-[48px] w-full flex flex-col items-center justify-center gap-0.5 px-1 active:scale-95 transition-transform duration-m3-short ease-m3-standard"
+                                                    >
+                                                        <span
+                                                            className={`relative w-14 h-8 rounded-full flex items-center justify-center transition-colors duration-m3-medium ease-m3-standard ${
+                                                                isActive
+                                                                    ? 'bg-m3-primary-container text-m3-on-primary-container'
+                                                                    : 'text-m3-on-surface-variant group-hover:bg-m3-on-surface/[0.08]'
+                                                            }`}
+                                                        >
+                                                            <Icon className="w-5 h-5" strokeWidth={isActive ? 2.4 : 1.8} />
+                                                            {badgeCount > 0 && (
+                                                                <span className="absolute top-0 right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-m3-error text-m3-on-error text-[10px] font-bold flex items-center justify-center leading-none">
+                                                                    {badgeCount > 9 ? '9+' : badgeCount}
+                                                                </span>
+                                                            )}
                                                         </span>
-                                                    )}
-                                                </div>
-                                                <span className="text-[10px] tracking-tight mt-0.5 leading-none">
-                                                    {item.name}
-                                                </span>
-                                            </Link>
-                                        );
-                                    })}
+                                                        <span
+                                                            className={`text-m3-label-s leading-none truncate max-w-full ${
+                                                                isActive ? 'text-m3-on-surface font-bold' : 'text-m3-on-surface-variant'
+                                                            }`}
+                                                        >
+                                                            {item.name}
+                                                        </span>
+                                                    </Link>
+                                                </li>
+                                            );
+                                        })}
+                                    </ul>
                                 </nav>
                             </div>
                         )}
+                        </div>
                     </>
                 )}
 
-            {/* SLIDE-IN CLEAN SECTIONED APP DRAWER */}
-            {drawerOpen && (
-                <div className="absolute inset-0 z-50 flex items-center justify-center p-0 bg-[#2D2638]/35 backdrop-blur-sm animate-fadeIn overflow-hidden">
+            {/* M3 MODAL NAVIGATION DRAWER (compact & medium; scrim closes it) */}
+            {drawerOpen && !discreetMode && (
+                <div className="absolute inset-0 z-50 flex overflow-hidden">
                     <div
-                        className="absolute inset-0 bg-transparent"
+                        className="absolute inset-0 bg-m3-scrim/40 animate-fadeIn"
                         onClick={() => setDrawerOpen(false)}
+                        aria-hidden="true"
                     />
-                    <div className="relative w-full h-full bg-white px-5 safe-top safe-bottom flex flex-col z-10 overflow-hidden">
-                        {/* Top Fixed: Clean User Header (Pink Circle Avatar + Name + Close X) */}
-                        <div className="shrink-0 flex items-center justify-between pb-4 border-b border-slate-100">
+                    <div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label="App menu"
+                        className="relative z-10 w-[88%] max-w-[360px] h-full bg-m3-surface-container-low rounded-r-m3-xl shadow-2xl pl-3 pr-2 safe-top safe-bottom flex flex-col overflow-hidden animate-drawer-in"
+                    >
+                        {/* Header: avatar + name, close */}
+                        <div className="shrink-0 flex items-center justify-between gap-2 px-1 pb-3">
                             <Link
                                 href="/profile"
                                 onClick={() => setDrawerOpen(false)}
-                                className="flex items-center space-x-3.5 min-w-0"
+                                className="flex items-center gap-3 min-w-0 rounded-full"
                             >
-                                {user?.avatar ? (
-                                    <img
-                                        src={`/storage/${user.avatar}`}
-                                        alt={user?.name || 'Member'}
-                                        className="w-11 h-11 rounded-full object-cover shrink-0"
-                                    />
-                                ) : (
-                                    <div className="w-11 h-11 rounded-full bg-[#EC3B7C] flex items-center justify-center text-white font-bold text-lg shrink-0">
-                                        {user?.name ? user.name.charAt(0).toUpperCase() : 'M'}
-                                    </div>
-                                )}
-                                <h3 className="font-bold text-base text-[#1F182B] leading-tight truncate">
+                                {renderAvatar()}
+                                <span className="text-m3-title-m text-m3-on-surface truncate">
                                     {user?.name || t('drawer_title', 'Mwezi Member')}
-                                </h3>
+                                </span>
                             </Link>
-                            <div className="flex items-center space-x-1.5 shrink-0">
+                            <button
+                                type="button"
+                                onClick={() => setDrawerOpen(false)}
+                                className="w-10 h-10 rounded-full flex items-center justify-center text-m3-on-surface-variant hover:bg-m3-on-surface/[0.08] transition shrink-0"
+                                aria-label="Close Drawer"
+                            >
+                                <X className="w-5 h-5" />
+                            </button>
+                        </div>
+
+                        {(isTrustedContact || (isPushSupported() && !pushGranted)) && (
+                            <div className="shrink-0 flex flex-wrap gap-2 px-1 pb-3">
                                 {isTrustedContact && (
                                     <Link
                                         href="/luna"
                                         prefetch="hover"
                                         onClick={() => setDrawerOpen(false)}
-                                        className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-full bg-purple-50 hover:bg-purple-100 text-[#6D28D9] text-xs font-bold transition"
+                                        className="inline-flex items-center gap-1.5 min-h-9 px-3.5 rounded-full bg-m3-primary-container text-m3-on-primary-container text-m3-label-l transition hover:brightness-95"
                                     >
-                                        <Sparkles className="w-3.5 h-3.5" />
+                                        <Sparkles className="w-4 h-4" />
                                         <span>Luna AI</span>
                                     </Link>
                                 )}
                                 {isPushSupported() && !pushGranted && (
                                     <button
                                         type="button"
-                                        onClick={async () => {
-                                            const r = await enablePushNotifications(auth?.vapidPublicKey);
-                                            if (r.ok) {
-                                                setPushGranted(true);
-                                                setDevicePushState('subscribed');
-                                            }
-                                        }}
-                                        className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition"
+                                        onClick={enableAlerts}
+                                        className="inline-flex items-center gap-1.5 min-h-9 px-3.5 rounded-full bg-m3-secondary-container text-m3-on-secondary-container text-m3-label-l transition hover:brightness-95"
                                         title="Enable Push Notifications"
                                     >
-                                        <Bell className="w-3.5 h-3.5" />
-                                        <span>Alerts</span>
+                                        <Bell className="w-4 h-4" />
+                                        <span>Enable alerts</span>
                                     </button>
                                 )}
-                                <button
-                                    type="button"
-                                    onClick={() => setDrawerOpen(false)}
-                                    className="p-2 -mr-1 rounded-full hover:bg-slate-100 text-[#5E546B] transition"
-                                    aria-label="Close Drawer"
-                                >
-                                    <X className="w-5 h-5" />
-                                </button>
                             </div>
-                        </div>
+                        )}
 
-                        {/* Middle Scrollable: Categorized Sections + 24/7 Crisis Helpline Card */}
-                        <div className="flex-1 min-h-0 overflow-y-auto py-4 space-y-5 hide-scrollbar">
-                            {drawerSections.map((section, sectionIdx) => (
-                                <div
-                                    key={section.title}
-                                    className={sectionIdx > 0 ? 'pt-4 border-t border-slate-100' : ''}
-                                >
-                                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#6D667D] px-2 mb-2">
-                                        {section.title}
-                                    </p>
-                                    <div className="space-y-1">
-                                        {section.items.map((item) => {
-                                            const Icon = item.icon;
-                                            const isActive = item.exact
-                                                ? currentUrl === item.href
-                                                : (currentUrl === item.href || currentUrl.startsWith(item.href + '/'));
+                        {/* Scrollable: Categorized Sections + 24/7 Crisis Helpline Card */}
+                        <nav aria-label="All destinations" className="flex-1 min-h-0 overflow-y-auto pt-1 pb-4 space-y-1 hide-scrollbar">
+                            {renderDrawerSections(() => setDrawerOpen(false))}
+                            <div className="pt-4 px-1">{renderCrisisCard()}</div>
+                        </nav>
 
-                                            return (
-                                                <Link
-                                                    key={item.name}
-                                                    href={item.href}
-                                                    prefetch="hover"
-                                                    onClick={() => setDrawerOpen(false)}
-                                                    className={`flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-[15px] transition active:scale-[0.98] ${
-                                                        isActive
-                                                            ? 'bg-[#F2E8FF] text-[#6D28D9] font-semibold'
-                                                            : 'text-[#241C33] font-medium hover:bg-slate-50'
-                                                    }`}
-                                                >
-                                                    <div className="flex items-center space-x-3.5 min-w-0">
-                                                        <Icon
-                                                            className={`w-5 h-5 shrink-0 ${
-                                                                isActive ? 'text-[#6D28D9]' : 'text-[#3B3054]'
-                                                            }`}
-                                                            strokeWidth={1.8}
-                                                        />
-                                                        <span className="truncate">{item.name}</span>
-                                                    </div>
-                                                    <div className="flex items-center space-x-2 shrink-0">
-                                                        {Number(item.badge) > 0 && (
-                                                            <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">
-                                                                {item.badge > 9 ? '9+' : item.badge}
-                                                            </span>
-                                                        )}
-                                                        <ChevronRight
-                                                            className={`w-4 h-4 shrink-0 ${
-                                                                isActive ? 'text-[#6D28D9]' : 'text-[#5E546B]'
-                                                            }`}
-                                                        />
-                                                    </div>
-                                                </Link>
-                                            );
-                                        })}
-                                    </div>
-                                </div>
-                            ))}
-
-                            {/* Inline 24/7 Crisis Helpline (Zambia) Card */}
-                            <div className="rounded-2xl bg-[#FFF0F6] p-4 space-y-2.5">
-                                <div className="flex items-center space-x-2">
-                                    <Phone className="w-4 h-4 text-[#D81B60] fill-[#D81B60] shrink-0" />
-                                    <span className="text-[13px] font-bold text-[#C81E5A]">
-                                        {t('drawer_crisis_btn', '24/7 Crisis Helpline (Zambia)')}
-                                    </span>
-                                </div>
-
-                                <div className="divide-y divide-pink-200/60">
-                                    {[
-                                        { title: 'Mental Health Support', org: 'Ministry of Health', tel: '116' },
-                                        { title: 'Gender-Based Violence Help', org: 'Zambia Police Service', tel: '933' },
-                                        { title: 'Reproductive Health Support', org: 'Family Health Division', tel: '992' },
-                                    ].map((line) => (
-                                        <div key={line.title} className="py-2.5 first:pt-1 last:pb-0 flex items-center justify-between gap-3">
-                                            <div className="min-w-0">
-                                                <p className="text-[13px] font-semibold text-[#241C33] leading-snug truncate">
-                                                    {line.title}
-                                                </p>
-                                                <p className="text-[11px] text-[#7A6F8A] truncate">
-                                                    {line.org}
-                                                </p>
-                                            </div>
-                                            <a
-                                                href={`tel:${line.tel}`}
-                                                className="px-5 py-1.5 rounded-full border border-[#6D28D9]/50 bg-white/85 hover:bg-white text-xs font-bold text-[#3B2667] shrink-0 transition active:scale-95"
-                                            >
-                                                Call
-                                            </a>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Bottom Fixed: Centered Logout */}
-                        <div className="shrink-0 pt-3.5 pb-1 border-t border-slate-100 text-center">
+                        {/* Bottom Fixed: Logout */}
+                        <div className="shrink-0 pt-2 pb-1 border-t border-m3-outline-variant">
                             <Link
                                 href="/logout"
                                 method="post"
                                 as="button"
-                                className="w-full py-2 text-[15px] font-semibold text-[#C81E5A] hover:text-[#A31546] transition active:scale-95"
+                                className="w-full flex items-center gap-3 min-h-12 px-4 rounded-full text-m3-label-l text-m3-secondary hover:bg-m3-secondary/10 transition"
                             >
+                                <LogOut className="w-5 h-5" />
                                 {t('drawer_sign_out', 'Logout')}
                             </Link>
                         </div>

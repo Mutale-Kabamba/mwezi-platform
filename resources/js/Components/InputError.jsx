@@ -2,7 +2,8 @@ export default function InputError({ message, className = '', ...props }) {
     return message ? (
         <p
             {...props}
-            className={'text-sm text-red-600 ' + className}
+            role="alert"
+            className={'text-m3-body-s font-medium text-m3-error ' + className}
         >
             {message}
         </p>

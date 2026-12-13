@@ -10,6 +10,87 @@
         --sar: env(safe-area-inset-right, 0px);
         --sab: env(safe-area-inset-bottom, 0px);
         --sal: env(safe-area-inset-left, 0px);
+
+        /*
+         * Material 3 semantic color roles — Mwezi brand scheme (light).
+         * Hand-mapped from the existing brand (violet #6D28D9, rose #BE185D, teal #0F766E,
+         * plum ink #241C2E, warm blush surfaces). Not generated Material token values.
+         * RGB channels so Tailwind can apply opacity: bg-m3-primary/10.
+         */
+        --m3-primary: 109 40 217;                 /* #6D28D9 */
+        --m3-on-primary: 255 255 255;
+        --m3-primary-container: 237 228 255;      /* #EDE4FF */
+        --m3-on-primary-container: 46 16 101;     /* #2E1065 */
+        --m3-secondary: 190 24 93;                /* #BE185D */
+        --m3-on-secondary: 255 255 255;
+        --m3-secondary-container: 255 228 236;    /* #FFE4EC */
+        --m3-on-secondary-container: 80 7 36;     /* #500724 */
+        --m3-tertiary: 15 118 110;                /* #0F766E */
+        --m3-on-tertiary: 255 255 255;
+        --m3-tertiary-container: 214 245 239;     /* #D6F5EF */
+        --m3-on-tertiary-container: 4 47 46;      /* #042F2E */
+        --m3-error: 186 26 26;                    /* #BA1A1A */
+        --m3-on-error: 255 255 255;
+        --m3-error-container: 255 218 214;        /* #FFDAD6 */
+        --m3-on-error-container: 65 0 2;          /* #410002 */
+        --m3-surface: 255 251 252;                /* #FFFBFC */
+        --m3-surface-dim: 236 224 229;
+        --m3-surface-bright: 255 251 252;
+        --m3-surface-container-lowest: 255 255 255;
+        --m3-surface-container-low: 252 244 246;  /* #FCF4F6 */
+        --m3-surface-container: 248 237 240;      /* #F8EDF0 */
+        --m3-surface-container-high: 243 230 235; /* #F3E6EB */
+        --m3-surface-container-highest: 237 224 230;
+        --m3-on-surface: 36 28 46;                /* #241C2E */
+        --m3-on-surface-variant: 94 84 107;       /* #5E546B */
+        --m3-outline: 124 113 139;                /* #7C718B */
+        --m3-outline-variant: 226 215 228;        /* #E2D7E4 */
+        --m3-inverse-surface: 45 38 56;           /* #2D2638 */
+        --m3-inverse-on-surface: 247 240 250;
+        --m3-inverse-primary: 208 188 255;
+        --m3-scrim: 20 16 29;
+    }
+
+    html.dark {
+        /* Mwezi brand scheme (dark) — midnight plum surfaces already used across the app */
+        --m3-primary: 208 188 255;                /* #D0BCFF */
+        --m3-on-primary: 56 30 114;
+        --m3-primary-container: 79 55 139;        /* #4F378B */
+        --m3-on-primary-container: 237 228 255;
+        --m3-secondary: 255 176 200;              /* #FFB0C8 */
+        --m3-on-secondary: 94 17 51;
+        --m3-secondary-container: 123 41 73;      /* #7B2949 */
+        --m3-on-secondary-container: 255 217 227;
+        --m3-tertiary: 125 214 201;               /* #7DD6C9 */
+        --m3-on-tertiary: 0 55 50;
+        --m3-tertiary-container: 0 80 73;
+        --m3-on-tertiary-container: 214 245 239;
+        --m3-error: 255 180 171;
+        --m3-on-error: 105 0 5;
+        --m3-error-container: 147 0 10;
+        --m3-on-error-container: 255 218 214;
+        --m3-surface: 20 16 29;                   /* #14101D */
+        --m3-surface-dim: 20 16 29;
+        --m3-surface-bright: 59 52 72;
+        --m3-surface-container-lowest: 15 11 22;
+        --m3-surface-container-low: 26 20 38;     /* #1A1426 */
+        --m3-surface-container: 30 24 43;         /* #1E182B */
+        --m3-surface-container-high: 39 32 56;    /* #272038 */
+        --m3-surface-container-highest: 49 42 66;
+        --m3-on-surface: 243 239 250;             /* #F3EFFA */
+        --m3-on-surface-variant: 184 174 200;     /* #B8AEC8 */
+        --m3-outline: 142 131 163;                /* #8E83A3 */
+        --m3-outline-variant: 59 51 80;
+        --m3-inverse-surface: 243 239 250;
+        --m3-inverse-on-surface: 45 38 56;
+        --m3-inverse-primary: 109 40 217;
+        --m3-scrim: 0 0 0;
+    }
+
+    /* Visible keyboard focus everywhere (pointer/touch focus stays quiet) */
+    :focus-visible {
+        outline: 3px solid rgb(var(--m3-primary));
+        outline-offset: 2px;
     }
 
     html {
@@ -85,10 +166,25 @@
     padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
 }
 
+/* Medium+ windows use a navigation rail / drawer instead of the bottom bar: no bar clearance needed */
+@media (min-width: 768px) {
+    .pb-safe-nav {
+        padding-bottom: max(2rem, env(safe-area-inset-bottom, 0px));
+    }
+}
+
 /* Curved-edge display clearance (>= 16px horizontal safe padding for Infinix Note Edge, Galaxy S Ultra) */
 .safe-x {
     padding-left: max(1rem, env(safe-area-inset-left, 0px));
     padding-right: max(1rem, env(safe-area-inset-right, 0px));
+}
+
+/* Roomier gutters inside the tablet/desktop content pane */
+@media (min-width: 768px) {
+    .mwezi-app-shell main.safe-x {
+        padding-left: max(1.5rem, env(safe-area-inset-left, 0px));
+        padding-right: max(1.5rem, env(safe-area-inset-right, 0px));
+    }
 }
 
 /* Accessible >= 48x48px touch target helper */
@@ -313,7 +409,7 @@ html.dark .mwezi-ambient-mesh {
     opacity: 0 !important;
 }
 
-html.dark .mwezi-app-shell,
+/* The app shell itself is themed by --m3-* surface tokens (it needs its pane contrast on tablet/desktop) */
 html.dark header,
 html.dark .luna-solid-canvas {
     background: #14101D !important;
@@ -495,13 +591,59 @@ html.dark [class*="divide-gray-"] {
     }
 }
 
+/*
+ * No persistent will-change: a lasting transform hint turns this wrapper into the containing
+ * block for position:fixed descendants, trapping page dialogs inside the scroll area.
+ */
 .mwezi-page-enter {
     animation: mweziPageEnter 140ms cubic-bezier(0.22, 1, 0.36, 1);
-    will-change: opacity, transform;
+}
+
+/* Shared overlay entrance (used by scrims, dialogs and toasts across pages) */
+@keyframes mweziFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.animate-fadeIn {
+    animation: mweziFadeIn 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* M3 modal navigation drawer: emphasized-decelerate slide in from the leading edge */
+@keyframes mweziDrawerIn {
+    from { transform: translate3d(-24px, 0, 0); opacity: 0; }
+    to { transform: translate3d(0, 0, 0); opacity: 1; }
+}
+
+.animate-drawer-in {
+    animation: mweziDrawerIn 300ms cubic-bezier(0.05, 0.7, 0.1, 1);
+}
+
+[dir="rtl"] .animate-drawer-in {
+    animation-name: mweziDrawerInRtl;
+}
+
+@keyframes mweziDrawerInRtl {
+    from { transform: translate3d(24px, 0, 0); opacity: 0; }
+    to { transform: translate3d(0, 0, 0); opacity: 1; }
+}
+
+/* Error feedback for PIN / form validation */
+@keyframes mweziShake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-4px); }
+    75% { transform: translateX(4px); }
+}
+
+.animate-shake {
+    animation: mweziShake 240ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .mwezi-page-enter {
+    .mwezi-page-enter,
+    .animate-fadeIn,
+    .animate-drawer-in,
+    .animate-shake {
         animation: none;
     }
 }
