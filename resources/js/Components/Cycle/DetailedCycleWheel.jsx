@@ -34,7 +34,7 @@ export default function DetailedCycleWheel({
         {
             id: 'follicular',
             label: 'Follicular Phase',
-            range: `Days 1–${ovStartDay - 1}`,
+            range: `Days ${periodLength + 1}–${ovStartDay - 1}`,
             color: '#E871B5',
             softBg: 'bg-m3-secondary-container text-m3-on-secondary-container',
             swatches: [
@@ -214,40 +214,40 @@ export default function DetailedCycleWheel({
                             of {cycleLength} · Next in {daysUntilNextPeriod}d
                         </text>
 
-                        {/* OUTER PHASE LABELS (matching reference diagram) */}
+                        {/* OUTER PHASE LABELS (hugging each phase arc cleanly) */}
                         {/* Top-Right: Menstruation */}
                         <g onClick={() => onSelectPhase('menstrual')} className="cursor-pointer">
-                            <text x="322" y="42" textAnchor="start" fill="#2F7A70" fontSize="11.5" fontWeight="700">
+                            <text x="278" y="54" textAnchor="start" fill="#2F7A70" fontSize="11.5" fontWeight="700">
                                 Days 1–{periodLength}
                             </text>
-                            <text x="322" y="57" textAnchor="start" fill="#2F7A70" fontSize="11.5" fontWeight="600">
+                            <text x="278" y="69" textAnchor="start" fill="#2F7A70" fontSize="11.5" fontWeight="600">
                                 Menstruation
                             </text>
                         </g>
 
                         {/* Mid-Right: Follicular Phase */}
                         <g onClick={() => onSelectPhase('follicular')} className="cursor-pointer">
-                            <text x="332" y="164" textAnchor="start" fill="#C2418A" fontSize="11.5" fontWeight="700">
-                                Days 1–{ovPeakDay}
+                            <text x="328" y="164" textAnchor="start" fill="#C2418A" fontSize="11.5" fontWeight="700">
+                                Days {periodLength + 1}–{ovStartDay - 1}
                             </text>
-                            <text x="332" y="179" textAnchor="start" fill="#C2418A" fontSize="11.5" fontWeight="600">
+                            <text x="328" y="179" textAnchor="start" fill="#C2418A" fontSize="11.5" fontWeight="600">
                                 Follicular Phase
                             </text>
                         </g>
 
                         {/* Bottom: Ovulation */}
                         <g onClick={() => onSelectPhase('ovulation')} className="cursor-pointer">
-                            <text x="210" y="308" textAnchor="middle" fill="#227994" fontSize="12" fontWeight="700">
+                            <text x="210" y="302" textAnchor="middle" fill="#227994" fontSize="12" fontWeight="700">
                                 Days {ovStartDay}–{ovEndDay} Ovulation
                             </text>
                         </g>
 
                         {/* Mid-Left: Luteal Phase */}
                         <g onClick={() => onSelectPhase('luteal')} className="cursor-pointer">
-                            <text x="86" y="164" textAnchor="end" fill="#C86D0D" fontSize="11.5" fontWeight="700">
+                            <text x="90" y="164" textAnchor="end" fill="#C86D0D" fontSize="11.5" fontWeight="700">
                                 Days {ovEndDay + 1}–{cycleLength}
                             </text>
-                            <text x="86" y="179" textAnchor="end" fill="#C86D0D" fontSize="11.5" fontWeight="600">
+                            <text x="90" y="179" textAnchor="end" fill="#C86D0D" fontSize="11.5" fontWeight="600">
                                 Luteal Phase
                             </text>
                         </g>

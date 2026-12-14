@@ -474,6 +474,7 @@ export default function CycleIndex({
 
             const isToday = fullDateStr === todayYmd;
             const isSelected = fullDateStr === selectedDate;
+            const isOvulationPeak = cycleDayForDate !== null && cycleDayForDate === ovPeakDay;
 
             days.push({
                 dayNum: d,
@@ -482,12 +483,13 @@ export default function CycleIndex({
                 isLoggedPeriod,
                 phaseKey,
                 cycleDayForDate,
+                isOvulationPeak,
                 isToday,
                 isSelected,
             });
         }
         return days;
-    }, [currentYear, currentMonth, daysInMonth, firstDayIndex, logsMap, profile?.last_period_start, cycleLength, periodLength, ovStartDay, ovEndDay, todayYmd, selectedDate]);
+    }, [currentYear, currentMonth, daysInMonth, firstDayIndex, logsMap, profile?.last_period_start, cycleLength, periodLength, ovStartDay, ovPeakDay, ovEndDay, todayYmd, selectedDate]);
 
     return (
         <MobileAppLayout
@@ -1007,6 +1009,16 @@ export default function CycleIndex({
                                             onClick={() => setSelectedDate(item.dateString)}
                                             className={`h-11 rounded-2xl flex flex-col items-center justify-center text-xs relative transition active:scale-90 border ${bgClass} ${ringClass}`}
                                         >
+                                            {canViewFertility && item.isOvulationPeak && (
+                                                <Heart
+                                                    aria-label="Ovulation day"
+                                                    className={`w-2.5 h-2.5 absolute top-1 right-1 ${
+                                                        item.isToday
+                                                            ? 'text-white fill-white'
+                                                            : 'text-[#E11D48] fill-[#E11D48]'
+                                                    }`}
+                                                />
+                                            )}
                                             <span className="text-xs leading-none">{item.dayNum}</span>
 
                                             {/* Micro-indicators for logged flow / symptoms / moods */}
@@ -1037,10 +1049,16 @@ export default function CycleIndex({
                                     <span>Follicular</span>
                                 </span>
                                 {canViewFertility && (
-                                    <span className="inline-flex items-center gap-1.5">
-                                        <span className="w-2.5 h-2.5 rounded-full bg-[#3B9BB8]" />
-                                        <span>Ovulation</span>
-                                    </span>
+                                    <>
+                                        <span className="inline-flex items-center gap-1.5">
+                                            <span className="w-2.5 h-2.5 rounded-full bg-[#3B9BB8]" />
+                                            <span>Ovulation</span>
+                                        </span>
+                                        <span className="inline-flex items-center gap-1">
+                                            <Heart className="w-2.5 h-2.5 text-[#E11D48] fill-[#E11D48]" />
+                                            <span>Peak Day</span>
+                                        </span>
+                                    </>
                                 )}
                                 <span className="inline-flex items-center gap-1.5">
                                     <span className="w-2.5 h-2.5 rounded-full bg-[#F29938]" />
