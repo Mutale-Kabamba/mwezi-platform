@@ -374,7 +374,11 @@ export default function Onboarding() {
                         <span>{t('onboarding_sponsor_pack', "Sponsor a Girl's Dignity Pack")}</span>
                     </Link>
 
-                    <div className="flex items-center justify-center space-x-2 text-[10.5px] text-[#8A7F99] font-medium">
+                    <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[10.5px] text-[#8A7F99] font-medium">
+                        <Link href="/team" className="hover:text-[#2D2638] transition">
+                            Mwezi Team
+                        </Link>
+                        <span>·</span>
                         <Link href="/terms" className="hover:text-[#2D2638] transition">
                             T&amp;Cs
                         </Link>

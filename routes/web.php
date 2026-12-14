@@ -33,10 +33,11 @@ Route::get('/onboarding', function () {
     return Inertia::render('Onboarding');
 })->name('onboarding');
 
-// Public Legal & Safeguarding Pages
+// Public Legal, Safeguarding & About Pages
 Route::get('/terms', fn () => Inertia::render('Legal/Document', ['type' => 'terms']))->name('legal.terms');
 Route::get('/privacy', fn () => Inertia::render('Legal/Document', ['type' => 'privacy']))->name('legal.privacy');
 Route::get('/data-protection', fn () => Inertia::render('Legal/Document', ['type' => 'data-protection']))->name('legal.data-protection');
+Route::get('/team', fn () => Inertia::render('Team'))->name('team');
 
 // Public Donation Portal Entry & BroadPay Lenco Gateway
 Route::get('/sponsor', [SupportController::class, 'sponsorView'])->name('public.sponsor');

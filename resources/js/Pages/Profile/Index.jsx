@@ -33,6 +33,7 @@ import {
     LogOut,
     Headphones,
     Smartphone,
+    Users,
 } from 'lucide-react';
 
 const HELP_TOPICS = [
@@ -474,6 +475,16 @@ export default function ProfileIndex({
                                     </button>
                                 );
                             })}
+                            <Link
+                                href="/team"
+                                className="w-full px-4 py-4 flex items-center justify-between text-left hover:bg-purple-50/40 transition active:scale-[0.99]"
+                            >
+                                <div className="flex items-center space-x-3.5">
+                                    <Users className="w-5 h-5 text-[#2D2638] stroke-[1.8]" />
+                                    <span className="text-[15px] font-medium text-[#2D2638]">Mwezi Team</span>
+                                </div>
+                                <ChevronRight className="w-4 h-4 text-[#8A7F99]" />
+                            </Link>
                         </div>
 
                         {/* Sign Out */}
