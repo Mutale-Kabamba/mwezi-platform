@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -33,7 +34,25 @@ class Donation extends Model
         'confirmed_at',
         'gateway_transaction_id',
         'allocated_count',
+        'listed_as_partner_at',
     ];
+
+    /**
+     * Placeholder donor names that never identify a real sponsor.
+     *
+     * @var list<string>
+     */
+    public const ANONYMOUS_DONOR_NAMES = ['Anonymous', 'Anonymous Donor', 'Anonymous Champion', 'Former Sponsor'];
+
+    /**
+     * Completed donations from a sponsor who gave a real name.
+     */
+    public function scopeFromNamedDonors(Builder $query): Builder
+    {
+        return $query->where('payment_status', 'completed')
+            ->whereNotNull('donor_name')
+            ->whereNotIn('donor_name', self::ANONYMOUS_DONOR_NAMES);
+    }
 
     protected function casts(): array
     {
@@ -43,6 +62,7 @@ class Donation extends Model
             'girls_supported_count' => 'integer',
             'allocated_count' => 'integer',
             'confirmed_at' => 'datetime',
+            'listed_as_partner_at' => 'datetime',
         ];
     }
 

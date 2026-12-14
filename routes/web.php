@@ -1,30 +1,31 @@
 <?php
 
+use App\Http\Controllers\AdminPortalController;
+use App\Http\Controllers\CommunityController;
+use App\Http\Controllers\CycleController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\EducatorController;
+use App\Http\Controllers\FamilyConnectController;
+use App\Http\Controllers\LearnController;
+use App\Http\Controllers\LunaAiController;
+use App\Http\Controllers\OnboardingWizardController;
+use App\Http\Controllers\PartnerPortalController;
+use App\Http\Controllers\PortalController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PushNotificationController;
+use App\Http\Controllers\ReviewerPortalController;
+use App\Http\Controllers\SupportController;
+use App\Http\Controllers\TrustedCircleController;
+use App\Http\Controllers\UssdController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
-use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\CycleController;
-use App\Http\Controllers\LearnController;
-use App\Http\Controllers\EducatorController;
-use App\Http\Controllers\LunaAiController;
-use App\Http\Controllers\SupportController;
-use App\Http\Controllers\CommunityController;
-use App\Http\Controllers\FamilyConnectController;
-use App\Http\Controllers\PushNotificationController;
-use App\Http\Controllers\TrustedCircleController;
-use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\PortalController;
-use App\Http\Controllers\AdminPortalController;
-use App\Http\Controllers\PartnerPortalController;
-use App\Http\Controllers\ReviewerPortalController;
-use App\Http\Controllers\OnboardingWizardController;
-use App\Http\Controllers\UssdController;
 
 // Public Onboarding & Splash
 Route::get('/', function () {
     if (auth()->check()) {
         return redirect()->route('dashboard');
     }
+
     return Inertia::render('Onboarding');
 })->name('home');
 
@@ -118,6 +119,7 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('/referrals/{referral}', [SupportController::class, 'destroyReferral'])->name('referrals.destroy');
 
         Route::get('/map', [SupportController::class, 'mapView'])->name('map');
+        Route::get('/partners', [SupportController::class, 'partnersView'])->name('partners');
         Route::get('/sponsor', [SupportController::class, 'sponsorView'])->name('sponsor');
         Route::post('/sponsor', [SupportController::class, 'storeDonation'])->name('sponsor.store');
         Route::patch('/donations/{donation}', [SupportController::class, 'updateDonation'])->name('sponsor.update');
@@ -268,6 +270,7 @@ Route::middleware(['auth'])->group(function () {
 
             Route::get('/admin/partners', [AdminPortalController::class, 'partners'])->name('admin.partners');
             Route::patch('/admin/hubs/{hub}/status', [AdminPortalController::class, 'updateHubStatus'])->name('admin.hubs.status');
+            Route::patch('/admin/sponsors/{donation}/listing', [AdminPortalController::class, 'updateSponsorListing'])->name('admin.sponsors.listing');
             Route::post('/admin/mous', [AdminPortalController::class, 'storeMou'])->name('admin.mous.store');
             Route::patch('/admin/mous/{mou}/status', [AdminPortalController::class, 'updateMouStatus'])->name('admin.mous.status');
             Route::delete('/admin/mous/{mou}', [AdminPortalController::class, 'destroyMou'])->name('admin.mous.destroy');

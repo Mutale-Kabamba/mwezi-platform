@@ -1,35 +1,29 @@
 import React, { useState } from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
 import MobileAppLayout from '@/Layouts/MobileAppLayout';
-import AppModal from '@/Components/AppModal';
+import PartnerLogo from '@/Components/PartnerLogo';
+import PartnerDetailsModal from '@/Components/PartnerDetailsModal';
 import { useTranslation } from '@/i18n/LanguageContext';
 import * as Accordion from '@radix-ui/react-accordion';
-import { 
-    HelpCircle, 
-    ChevronDown, 
-    Building2, 
-    Heart, 
-    MapPin, 
-    MessageSquare, 
-    Send, 
-    ShieldCheck, 
-    X,
+import {
+    BriefcaseMedical,
+    ChevronDown,
+    ChevronRight,
+    HelpCircle,
     LifeBuoy,
-    ExternalLink
+    MapPin,
+    MessageSquare,
+    X,
 } from 'lucide-react';
 
-export default function SupportIndex({ faqs = [], activeRequests = [], campaign, partnersAndSponsors = { partners: [], sponsors: [] } }) {
-    const { t } = useTranslation();
-    const [faqSearch, setFaqSearch] = useState('');
-    const [showTicketModal, setShowTicketModal] = useState(false);
-    const [selectedOrg, setSelectedOrg] = useState(null);
-    const partnersList = partnersAndSponsors?.partners || [];
-    const sponsorsList = partnersAndSponsors?.sponsors || [];
+// Below this many partners the strip stays still (duplicating a short list looks repetitive)
+const MIN_PARTNERS_TO_SLIDE = 4;
 
-    const filteredFaqs = faqs.filter(f => 
-        f.question.toLowerCase().includes(faqSearch.toLowerCase()) ||
-        f.answer.toLowerCase().includes(faqSearch.toLowerCase())
-    );
+export default function SupportIndex({ faqs = [], activeRequests = [], partners = [] }) {
+    const { t } = useTranslation();
+    const [showTicketModal, setShowTicketModal] = useState(false);
+    const [selectedPartner, setSelectedPartner] = useState(null);
+    const isPartnerStripSliding = partners.length >= MIN_PARTNERS_TO_SLIDE;
 
     const { data, setData, post, processing, reset } = useForm({
         subject: '',
@@ -48,240 +42,163 @@ export default function SupportIndex({ faqs = [], activeRequests = [], campaign,
         });
     };
 
+    const quickLinks = [
+        { href: '/support/request', icon: BriefcaseMedical, label: t('support_request_btn', 'Request Emergency Supplies') },
+        { href: '/support/map', icon: MapPin, label: t('support_map_btn', 'Find Free Pad Hubs & Clinics') },
+    ];
+
+    const renderPartnerRow = (isClone = false) => (
+        <ul
+            className={`flex shrink-0 items-start gap-6 pr-6 ${isClone ? 'mwezi-marquee-clone' : ''}`}
+            aria-hidden={isClone || undefined}
+        >
+            {partners.map((partner) => (
+                <li key={partner.id} className="w-24 shrink-0">
+                    <PartnerLogo
+                        partner={partner}
+                        onSelect={setSelectedPartner}
+                        className="w-full"
+                        {...(isClone ? { tabIndex: -1 } : {})}
+                    />
+                </li>
+            ))}
+        </ul>
+    );
+
     return (
         <MobileAppLayout title={t('support_title', 'Support & Hubs')}>
             <Head title="Get Support & FAQ - Mwezi" />
 
-            <div className="space-y-4">
-                
-                {/* 1. PARTNERS & SPONSORS (CLICKABLE LOGOS) */}
-                <div className="bg-white rounded-[20px] p-4 border border-slate-200 shadow-xs space-y-3">
-                    <div className="flex items-center justify-between">
-                        <div className="flex items-center space-x-2">
-                            <Building2 className="w-4 h-4 text-[#6D28D9]" />
-                            <h2 className="font-heading font-bold text-xs text-slate-900 uppercase tracking-wider">
-                                Verified Partners &amp; Sponsors
-                            </h2>
-                        </div>
-                        <Link href="/support/sponsor" className="text-[11px] font-semibold text-[#6D28D9] hover:underline">
-                            Sponsor →
-                        </Link>
-                    </div>
-
-                    {partnersList.length === 0 && sponsorsList.length === 0 ? (
-                        <p className="text-xs text-slate-500 py-2">
-                            Verified partner hubs and community sponsors will appear here once approved.
-                        </p>
-                    ) : (
-                        <div className="grid grid-cols-3 gap-2">
-                            {partnersList.slice(0, 6).map((p) => {
-                                const initials = (p.name || 'P').split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
-                                return (
-                                    <button
-                                        key={`partner-${p.id}`}
-                                        type="button"
-                                        onClick={() => setSelectedOrg(p)}
-                                        className="flex flex-col items-center justify-center p-2.5 rounded-2xl bg-slate-50 hover:bg-purple-50/70 border border-slate-200 hover:border-purple-200 transition text-center group"
-                                    >
-                                        {p.logo_url ? (
-                                            <img
-                                                src={p.logo_url}
-                                                alt={p.name}
-                                                className="w-10 h-10 rounded-xl object-cover border border-slate-200 mb-1.5"
-                                            />
-                                        ) : (
-                                            <div className="w-10 h-10 rounded-xl bg-[#6D28D9]/10 text-[#6D28D9] font-extrabold text-xs flex items-center justify-center mb-1.5 border border-[#6D28D9]/20">
-                                                {initials}
-                                            </div>
-                                        )}
-                                        <span className="text-[10.5px] font-bold text-slate-800 line-clamp-1 w-full">
-                                            {p.name}
-                                        </span>
-                                        <span className="text-[9px] text-slate-500 capitalize">
-                                            {p.hub_type?.replace('_', ' ') || 'Partner'}
-                                        </span>
-                                    </button>
-                                );
-                            })}
-
-                            {sponsorsList.slice(0, 3).map((s) => {
-                                const initials = (s.name || 'S').split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
-                                return (
-                                    <button
-                                        key={`sponsor-${s.id}`}
-                                        type="button"
-                                        onClick={() => setSelectedOrg(s)}
-                                        className="flex flex-col items-center justify-center p-2.5 rounded-2xl bg-rose-50/40 hover:bg-rose-50 border border-rose-200/70 transition text-center group"
-                                    >
-                                        <div className="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 font-extrabold text-xs flex items-center justify-center mb-1.5 border border-rose-200">
-                                            {initials}
-                                        </div>
-                                        <span className="text-[10.5px] font-bold text-slate-800 line-clamp-1 w-full">
-                                            {s.name}
-                                        </span>
-                                        <span className="text-[9px] text-rose-700 font-semibold">
-                                            Sponsor
-                                        </span>
-                                    </button>
-                                );
-                            })}
-                        </div>
-                    )}
-                </div>
-
-                <AppModal
-                    open={Boolean(selectedOrg)}
-                    onClose={() => setSelectedOrg(null)}
-                    title={selectedOrg?.name || 'Partner & Sponsor Details'}
-                    subtitle={selectedOrg?.kind === 'sponsor' ? 'Dignity Champion & Sponsor' : 'Verified Mwezi Partner Hub'}
-                >
-                    {selectedOrg && (
-                        <div className="space-y-3 text-xs text-slate-700">
-                            {selectedOrg.kind === 'partner' ? (
-                                <>
-                                    <p><span className="font-semibold text-slate-900">Type:</span> <span className="capitalize">{selectedOrg.hub_type?.replace('_', ' ')}</span></p>
-                                    <p><span className="font-semibold text-slate-900">Location:</span> {selectedOrg.location}</p>
-                                    {selectedOrg.contact_phone && (
-                                        <p><span className="font-semibold text-slate-900">Phone:</span> {selectedOrg.contact_phone}</p>
-                                    )}
-                                    <div className="flex flex-wrap gap-2 pt-2">
-                                        <Link
-                                            href={selectedOrg.map_url || '/support/map'}
-                                            className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-full bg-[#6D28D9] text-white font-bold text-[11px]"
-                                        >
-                                            <MapPin className="w-3.5 h-3.5" />
-                                            <span>View on Hub Map</span>
-                                        </Link>
-                                        {selectedOrg.website_url && (
-                                            <a
-                                                href={selectedOrg.website_url}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-full bg-slate-100 text-slate-800 font-bold text-[11px]"
-                                            >
-                                                <ExternalLink className="w-3.5 h-3.5" />
-                                                <span>Visit Website</span>
-                                            </a>
-                                        )}
-                                    </div>
-                                </>
-                            ) : (
-                                <>
-                                    <p>
-                                        <strong>{selectedOrg.name}</strong> has supported{' '}
-                                        <strong>{selectedOrg.girls_supported}</strong> girl(s) through Mwezi Dignity Kits
-                                        {selectedOrg.amount_zmw > 0 ? ` (ZMW ${Number(selectedOrg.amount_zmw).toLocaleString()})` : ''}.
-                                    </p>
-                                    <Link
-                                        href={selectedOrg.sponsor_url || '/support/sponsor'}
-                                        className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-full bg-[#6D28D9] text-white font-bold text-[11px]"
-                                    >
-                                        <Heart className="w-3.5 h-3.5" />
-                                        <span>Join as a Sponsor</span>
-                                    </Link>
-                                </>
-                            )}
-                        </div>
-                    )}
-                </AppModal>
-
-                {/* 2. EMERGENCY SUPPLIES & DIRECTORY SHORTCUTS */}
-                <div className="grid grid-cols-2 gap-2.5">
-                    <Link
-                        href="/support/request"
-                        className="p-4 bg-mwezi-accent text-white rounded-[20px] shadow-sm hover:shadow-md transition flex flex-col justify-between group"
-                    >
-                        <Heart className="w-6 h-6 text-white mb-2" />
-                        <div>
-                            <span className="bg-white/20 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase mb-1 inline-block">Free Packs</span>
-                            <h3 className="font-heading font-bold text-xs leading-tight">{t('support_request_btn', 'Request Emergency Supplies')}</h3>
-                            <p className="text-[10px] text-white/90 mt-0.5">{t('support_request_card_desc', 'Discreet pickup at schools or local partner clinics.')}</p>
-                        </div>
-                    </Link>
-
-                    <Link
-                        href="/support/map"
-                        className="p-4 bg-mwezi-secondary text-mwezi-tertiary rounded-[20px] shadow-sm hover:shadow-md transition flex flex-col justify-between group"
-                    >
-                        <MapPin className="w-6 h-6 text-mwezi-tertiary mb-2" />
-                        <div>
-                            <span className="bg-white/80 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase mb-1 inline-block">Locator</span>
-                            <h3 className="font-heading font-bold text-xs leading-tight">{t('support_map_btn', 'Find Free Pad Hubs & Clinics')}</h3>
-                            <p className="text-[10px] text-gray-700 mt-0.5">{t('support_map_card_desc', 'Check real-time pad stocks.')}</p>
-                        </div>
-                    </Link>
-                </div>
-
-                {/* 3. SEARCHABLE RADIX FAQ ACCORDION */}
-                <div className="bg-white rounded-[20px] p-4 shadow-sm border border-gray-100 space-y-3">
-                    <div className="flex items-center justify-between">
-                        <div className="flex items-center space-x-1.5">
-                            <HelpCircle className="w-4 h-4 text-mwezi-tertiary" />
-                            <h3 className="font-heading font-bold text-xs text-mwezi-tertiary uppercase tracking-wider">
-                                Frequently Asked Questions
-                            </h3>
-                        </div>
-                        <button
-                            onClick={() => setShowTicketModal(true)}
-                            className="text-[11px] font-bold text-mwezi-accent hover:underline flex items-center space-x-1"
-                        >
-                            <LifeBuoy className="w-3.5 h-3.5" />
-                            <span>Contact Helpdesk</span>
-                        </button>
-                    </div>
-
-                    <input
-                        type="text"
-                        value={faqSearch}
-                        onChange={(e) => setFaqSearch(e.target.value)}
-                        placeholder="Search FAQ questions..."
-                        className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-[14px] text-xs focus:ring-2 focus:ring-mwezi-accent"
-                    />
-
-                    <Accordion.Root type="single" collapsible className="space-y-2">
-                        {filteredFaqs.map((faq) => (
-                            <Accordion.Item
-                                key={faq.id}
-                                value={`faq-${faq.id}`}
-                                className="border border-gray-100 rounded-xl overflow-hidden shadow-xs"
+            <div className="space-y-6">
+                {/* 1. VERIFIED PARTNERS: borderless sliding logos */}
+                <section aria-labelledby="verified-partners-heading" className="space-y-3">
+                    <div className="flex items-center justify-between px-1">
+                        <h2 id="verified-partners-heading" className="text-m3-title-s text-m3-on-surface">
+                            Verified Partners
+                        </h2>
+                        {partners.length > 0 && (
+                            <Link
+                                href={route('support.partners')}
+                                className="inline-flex items-center min-h-10 px-3 -mr-3 rounded-full text-m3-label-l text-m3-primary hover:bg-m3-primary/[0.08] transition"
                             >
-                                <Accordion.Header>
-                                    <Accordion.Trigger className="w-full p-3 text-left text-xs font-semibold text-gray-800 flex justify-between items-center hover:bg-mwezi-primary/10 transition group">
-                                        <span className="pr-2">{faq.question}</span>
-                                        <ChevronDown className="w-4 h-4 text-gray-400 group-data-[state=open]:rotate-180 transition-transform shrink-0" />
-                                    </Accordion.Trigger>
-                                </Accordion.Header>
-                                <Accordion.Content className="p-3 bg-gray-50/70 text-xs text-gray-600 leading-relaxed border-t border-gray-100 font-body">
-                                    {faq.answer}
-                                </Accordion.Content>
-                            </Accordion.Item>
-                        ))}
-                    </Accordion.Root>
-                </div>
+                                View All
+                            </Link>
+                        )}
+                    </div>
 
-                {/* 4. ACTIVE REQUESTS HISTORY */}
+                    {partners.length === 0 ? (
+                        <p className="px-1 text-m3-body-s text-m3-on-surface-variant">
+                            Verified partners will appear here once approved by the Mwezi team.
+                        </p>
+                    ) : isPartnerStripSliding ? (
+                        <div
+                            className="mwezi-marquee"
+                            style={{ '--marquee-duration': `${Math.max(20, partners.length * 5)}s` }}
+                        >
+                            <div className="mwezi-marquee-track flex w-max">
+                                {renderPartnerRow()}
+                                {renderPartnerRow(true)}
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="overflow-x-auto hide-scrollbar">{renderPartnerRow()}</div>
+                    )}
+                </section>
+
+                {/* 2. MINIMAL QUICK LINKS */}
+                <nav aria-label="Supplies and hubs">
+                    <ul className="divide-y divide-m3-outline-variant border-y border-m3-outline-variant">
+                        {quickLinks.map(({ href, icon: Icon, label }) => (
+                            <li key={href}>
+                                <Link
+                                    href={href}
+                                    prefetch="hover"
+                                    className="flex items-center gap-3 min-h-14 px-1 text-m3-body-l text-m3-on-surface hover:bg-m3-on-surface/[0.04] transition"
+                                >
+                                    <Icon className="w-5 h-5 text-m3-primary shrink-0" />
+                                    <span className="flex-1">{label}</span>
+                                    <ChevronRight className="w-5 h-5 text-m3-on-surface-variant shrink-0" />
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                </nav>
+
+                {/* 3. FAQ: whole section collapsed by default, one question open at a time inside */}
+                <Accordion.Root type="single" collapsible>
+                    <Accordion.Item value="faq-section" className="border-b border-m3-outline-variant">
+                        <Accordion.Header asChild>
+                            <h2>
+                                <Accordion.Trigger className="group w-full flex items-center gap-3 min-h-14 px-1 text-left text-m3-title-s text-m3-on-surface">
+                                    <HelpCircle className="w-5 h-5 text-m3-primary shrink-0" />
+                                    <span className="flex-1">
+                                        Frequently asked questions
+                                        {faqs.length > 0 && <span className="text-m3-on-surface-variant font-normal"> ({faqs.length})</span>}
+                                    </span>
+                                    <ChevronDown className="w-5 h-5 text-m3-on-surface-variant shrink-0 transition-transform duration-m3-short group-data-[state=open]:rotate-180" />
+                                </Accordion.Trigger>
+                            </h2>
+                        </Accordion.Header>
+                        <Accordion.Content className="pb-3">
+                            {faqs.length === 0 ? (
+                                <p className="px-1 pb-2 text-m3-body-m text-m3-on-surface-variant">No questions yet.</p>
+                            ) : (
+                                <Accordion.Root type="single" collapsible className="divide-y divide-m3-outline-variant/60">
+                                    {faqs.map((faq) => (
+                                        <Accordion.Item key={faq.id} value={`faq-${faq.id}`}>
+                                            <Accordion.Header>
+                                                <Accordion.Trigger className="group w-full flex items-center justify-between gap-3 min-h-12 py-2 pl-9 pr-1 text-left text-m3-body-m font-medium text-m3-on-surface">
+                                                    <span>{faq.question}</span>
+                                                    <ChevronDown className="w-4 h-4 text-m3-on-surface-variant shrink-0 transition-transform duration-m3-short group-data-[state=open]:rotate-180" />
+                                                </Accordion.Trigger>
+                                            </Accordion.Header>
+                                            <Accordion.Content className="pl-9 pr-1 pb-3 text-m3-body-m text-m3-on-surface-variant leading-relaxed">
+                                                {faq.answer}
+                                            </Accordion.Content>
+                                        </Accordion.Item>
+                                    ))}
+                                </Accordion.Root>
+                            )}
+                            <button
+                                type="button"
+                                onClick={() => setShowTicketModal(true)}
+                                className="mt-2 ml-7 inline-flex items-center gap-1.5 min-h-10 px-3 rounded-full text-m3-label-l text-m3-primary hover:bg-m3-primary/[0.08] transition"
+                            >
+                                <LifeBuoy className="w-4 h-4" />
+                                <span>Still need help? Contact helpdesk</span>
+                            </button>
+                        </Accordion.Content>
+                    </Accordion.Item>
+                </Accordion.Root>
+
+                {/* 4. MY RECENT REQUESTS */}
                 {activeRequests.length > 0 && (
-                    <div className="bg-white rounded-[20px] p-4 shadow-sm border border-gray-100">
-                        <h3 className="font-heading font-bold text-xs text-mwezi-tertiary uppercase tracking-wider mb-2.5">
-                            My Recent Requests
-                        </h3>
-                        <div className="space-y-2">
+                    <section aria-labelledby="recent-requests-heading" className="space-y-1">
+                        <h2 id="recent-requests-heading" className="px-1 text-m3-title-s text-m3-on-surface">
+                            My recent requests
+                        </h2>
+                        <ul className="divide-y divide-m3-outline-variant">
                             {activeRequests.map((req) => (
-                                <div key={req.id} className="p-3 rounded-xl bg-gray-50 border border-gray-100 flex items-center justify-between">
-                                    <div>
-                                        <span className="font-mono text-[10px] text-gray-500">{req.request_code}</span>
-                                        <p className="text-xs font-bold text-gray-800 capitalize">{req.request_type.replace('_', ' ')}</p>
-                                        <p className="text-[10px] text-gray-500">Hub: {req.hub?.organization_name || 'Community Hub'}</p>
+                                <li key={req.id} className="flex items-center justify-between gap-3 py-3 px-1">
+                                    <div className="min-w-0">
+                                        <p className="text-m3-body-m font-medium text-m3-on-surface capitalize">
+                                            {req.request_type.replace('_', ' ')}
+                                        </p>
+                                        <p className="text-m3-body-s text-m3-on-surface-variant truncate">
+                                            <span className="font-mono">{req.request_code}</span> · {req.hub?.organization_name || 'Community Hub'}
+                                        </p>
                                     </div>
-                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-mwezi-secondary text-mwezi-tertiary uppercase">
+                                    <span className="shrink-0 px-2.5 py-1 rounded-full bg-m3-secondary-container text-m3-on-secondary-container text-m3-label-s capitalize">
                                         {req.status.replace('_', ' ')}
                                     </span>
-                                </div>
+                                </li>
                             ))}
-                        </div>
-                    </div>
+                        </ul>
+                    </section>
                 )}
             </div>
+
+            <PartnerDetailsModal partner={selectedPartner} onClose={() => setSelectedPartner(null)} />
 
             {/* HELPDESK TICKET MODAL */}
             {showTicketModal && (

@@ -608,16 +608,15 @@ export default function CycleIndex({
                 {viewMode === 'doughnut' && (
                     <div className="space-y-3.5 animate-fadeIn">
                         {/* Purple Cycle Analysis Banner */}
-                        <div className="bg-gradient-to-r from-[#A855F7] via-[#9333EA] to-[#7C3AED] rounded-2xl p-4 text-white shadow-md shadow-purple-300/35 relative overflow-hidden">
-                            <div className="absolute -right-6 -bottom-6 w-24 h-24 rounded-full bg-white/10 blur-xl pointer-events-none" />
-                            <div className="space-y-1 text-xs relative z-10">
+                        <div className="bg-m3-primary-container text-m3-on-primary-container rounded-2xl p-4">
+                            <div className="space-y-1 text-xs">
                                 <p className="font-semibold">
                                     Next cycle in : <span className="font-extrabold">{daysUntilNextPeriod} Days</span>
                                 </p>
-                                <p className="text-purple-100 text-[11px]">
+                                <p className="text-m3-on-primary-container/80 text-[11px]">
                                     Cycle rhythm : {cycleLength} days • Period : {periodLength} days
                                 </p>
-                                <p className="text-purple-50 text-[11px] font-medium">
+                                <p className="text-m3-on-primary-container/80 text-[11px] font-medium">
                                     You&apos;re currently in : <span className="font-bold">{currentPhase.name}</span>
                                 </p>
                             </div>

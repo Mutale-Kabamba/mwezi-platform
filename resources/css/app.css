@@ -628,6 +628,42 @@ html.dark [class*="divide-gray-"] {
     to { transform: translate3d(0, 0, 0); opacity: 1; }
 }
 
+/* Verified Partners logo strip: an endless, borderless slide (track holds the list twice) */
+@keyframes mweziMarquee {
+    from { transform: translate3d(0, 0, 0); }
+    to { transform: translate3d(-50%, 0, 0); }
+}
+
+.mwezi-marquee {
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+}
+
+.mwezi-marquee-track {
+    animation: mweziMarquee var(--marquee-duration, 40s) linear infinite;
+}
+
+.mwezi-marquee:hover .mwezi-marquee-track,
+.mwezi-marquee:focus-within .mwezi-marquee-track {
+    animation-play-state: paused;
+}
+
+[dir="rtl"] .mwezi-marquee-track {
+    animation-direction: reverse;
+}
+
+/* Still strip: a plain swipeable row with the duplicate copy removed */
+@media (prefers-reduced-motion: reduce) {
+    .mwezi-marquee { overflow-x: auto; scrollbar-width: none; }
+    .mwezi-marquee-track { animation: none !important; }
+    .mwezi-marquee-clone { display: none; }
+}
+
+html[data-perf-tier="lite"] .mwezi-marquee { overflow-x: auto; scrollbar-width: none; }
+html[data-perf-tier="lite"] .mwezi-marquee-track { animation: none !important; }
+html[data-perf-tier="lite"] .mwezi-marquee-clone { display: none; }
+
 /* Error feedback for PIN / form validation */
 @keyframes mweziShake {
     0%, 100% { transform: translateX(0); }

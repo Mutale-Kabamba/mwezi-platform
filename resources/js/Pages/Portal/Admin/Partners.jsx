@@ -14,9 +14,10 @@ import {
     Download,
     CheckCircle2,
     X,
+    UserRound,
 } from 'lucide-react';
 
-export default function AdminPartners({ hubs = [], mous = [], communications = [] }) {
+export default function AdminPartners({ hubs = [], mous = [], communications = [], sponsors = [] }) {
     const { flash } = usePage().props;
     const [activeTab, setActiveTab] = useState('orgs');
     const [showMouModal, setShowMouModal] = useState(false);
@@ -41,6 +42,10 @@ export default function AdminPartners({ hubs = [], mous = [], communications = [
 
     const handleHubStatus = (hubId, verification_status) => {
         router.patch(route('portal.admin.hubs.status', hubId), { verification_status }, { preserveScroll: true });
+    };
+
+    const handleSponsorListing = (donationId, listed) => {
+        router.patch(route('portal.admin.sponsors.listing', donationId), { listed }, { preserveScroll: true });
     };
 
     const handleStoreMou = (e) => {
@@ -79,9 +84,10 @@ export default function AdminPartners({ hubs = [], mous = [], communications = [
                 )}
 
                 {/* 3-Tab Switcher */}
-                <div className="grid grid-cols-3 gap-1.5 p-1 bg-white/80 backdrop-blur-xl rounded-2xl border border-white shadow-2xs">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 bg-white/80 backdrop-blur-xl rounded-2xl border border-white shadow-2xs">
                     {[
                         { id: 'orgs', label: `Orgs (${hubs.length})`, icon: Building2 },
+                        { id: 'individuals', label: `Individuals (${sponsors.length})`, icon: UserRound },
                         { id: 'mous', label: `MOUs (${mous.length})`, icon: FileSignature },
                         { id: 'comms', label: `Comms (${communications.length})`, icon: MessageSquare },
                     ].map((tab) => {
@@ -188,6 +194,44 @@ export default function AdminPartners({ hubs = [], mous = [], communications = [
                                     </div>
                                 </div>
                             ))
+                        )}
+                    </div>
+                )}
+
+                {/* TAB: INDIVIDUAL SPONSORS (approve for the public Verified Partners list) */}
+                {activeTab === 'individuals' && (
+                    <div className="space-y-2.5">
+                        <p className="px-1 text-[11px] text-[#7A6F8A]">
+                            Named sponsors with completed donations. Only approved individuals appear on Support → Verified Partners.
+                        </p>
+                        {sponsors.length === 0 ? (
+                            <div className="bg-white/85 rounded-3xl p-6 text-center text-xs text-[#8A7F99] border border-white">
+                                No named sponsors yet.
+                            </div>
+                        ) : (
+                            sponsors.map((sponsor) => {
+                                const isListed = Boolean(sponsor.listed_as_partner_at);
+                                return (
+                                    <div key={sponsor.id} className="bg-white/85 backdrop-blur-xl rounded-[22px] p-4 border border-white shadow-2xs flex items-center justify-between gap-3">
+                                        <div className="min-w-0">
+                                            <p className="text-sm font-bold text-[#2D2638] truncate">{sponsor.donor_name}</p>
+                                            <p className="text-[11px] text-[#7A6F8A]">
+                                                {Number(sponsor.amount_zmw) > 0 ? `Latest gift ZMW ${Number(sponsor.amount_zmw).toLocaleString()} · ` : ''}
+                                                {sponsor.girls_supported_count || 0} girl(s) supported
+                                            </p>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleSponsorListing(sponsor.id, !isListed)}
+                                            className={`shrink-0 px-3.5 py-2 rounded-xl text-[11px] font-bold ${
+                                                isListed ? 'bg-rose-50 text-rose-700' : 'bg-emerald-600 text-white'
+                                            }`}
+                                        >
+                                            {isListed ? 'Remove listing' : 'Approve listing'}
+                                        </button>
+                                    </div>
+                                );
+                            })
                         )}
                     </div>
                 )}

@@ -2,23 +2,42 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Inertia\Response;
-use App\Models\Faq;
 use App\Models\CommunityServiceHub;
+use App\Models\Donation;
+use App\Models\Faq;
+use App\Models\HealthReferral;
+use App\Models\MeImpactEvent;
 use App\Models\MenstrualProductCatalog;
 use App\Models\ProductAndEmergencyRequest;
 use App\Models\SponsorshipCampaign;
-use App\Models\Donation;
 use App\Models\SupportTicket;
-use App\Models\HealthReferral;
-use App\Models\MeImpactEvent;
 use App\Services\BroadPayLencoService;
+use App\Services\PlatformGuardrailService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class SupportController extends Controller
 {
+    /**
+     * Display labels for partner categories, in directory order.
+     *
+     * @var array<string, string>
+     */
+    private const PARTNER_CATEGORY_LABELS = [
+        'ngo' => 'NGOs',
+        'clinic' => 'Clinics',
+        'school' => 'Schools',
+        'pharmacy' => 'Pharmacies',
+        'youth_center' => 'Youth Centres',
+        'safe_space' => 'Safe Spaces',
+        'faith_based' => 'Faith-based Organisations',
+        'community_group' => 'Community Groups',
+        'other' => 'Other Organisations',
+        'individual' => 'Individual Sponsors',
+    ];
+
     public function index(Request $request): Response
     {
         $faqs = Faq::orderBy('sort_order')->get();
@@ -40,49 +59,87 @@ class SupportController extends Controller
 
         $campaign = SponsorshipCampaign::where('active', true)->first();
 
-        $verifiedHubs = CommunityServiceHub::where('verification_status', 'verified')
-            ->orderBy('organization_name')
-            ->get(['id', 'organization_name', 'hub_type', 'province', 'district', 'logo_url', 'website_url', 'contact_phone']);
-
-        $namedSponsors = Donation::where('payment_status', 'completed')
-            ->whereNotNull('donor_name')
-            ->whereNotIn('donor_name', ['Anonymous', 'Anonymous Donor', 'Anonymous Champion', 'Former Sponsor'])
-            ->orderByDesc('id')
-            ->get(['id', 'donor_name', 'donation_type', 'amount_zmw', 'girls_supported_count', 'created_at'])
-            ->unique('donor_name')
-            ->take(8)
-            ->values();
-
-        $partnersAndSponsors = [
-            'partners' => $verifiedHubs->map(fn ($h) => [
-                'id' => $h->id,
-                'name' => $h->organization_name,
-                'kind' => 'partner',
-                'hub_type' => $h->hub_type,
-                'location' => trim(($h->district ? "{$h->district}, " : '') . ($h->province ?? 'Zambia')),
-                'logo_url' => $h->logo_url,
-                'website_url' => $h->website_url,
-                'contact_phone' => $h->contact_phone,
-                'map_url' => "/support/map?province=" . urlencode((string) ($h->province ?? '')),
-            ])->values(),
-            'sponsors' => $namedSponsors->map(fn ($d) => [
-                'id' => $d->id,
-                'name' => $d->donor_name,
-                'kind' => 'sponsor',
-                'girls_supported' => (int) ($d->girls_supported_count ?? 1),
-                'amount_zmw' => (float) ($d->amount_zmw ?? 0),
-                'sponsor_url' => '/support/sponsor',
-            ])->values(),
-        ];
-
         return Inertia::render('Support/Index', [
             'faqs' => $faqs,
             'activeRequests' => $activeRequests,
             'userReferrals' => $userReferrals,
             'userTickets' => $userTickets,
             'campaign' => $campaign,
-            'partnersAndSponsors' => $partnersAndSponsors,
+            'partners' => $this->verifiedPartners(),
         ]);
+    }
+
+    /**
+     * Full directory of admin-verified partners, grouped by category.
+     */
+    public function partnersView(): Response
+    {
+        $partners = collect($this->verifiedPartners());
+
+        $categories = collect(self::PARTNER_CATEGORY_LABELS)
+            ->map(fn (string $label, string $key) => [
+                'key' => $key,
+                'label' => $label,
+                'partners' => $partners->where('category', $key)->values(),
+            ])
+            ->filter(fn (array $category) => $category['partners']->isNotEmpty())
+            ->values();
+
+        return Inertia::render('Support/Partners', [
+            'categories' => $categories,
+        ]);
+    }
+
+    /**
+     * Admin-verified organisations and admin-approved individual sponsors.
+     *
+     * @return list<array{id: string, name: string, kind: string, category: string, category_label: string, logo_url: ?string, location: ?string, website_url: ?string, contact_phone: ?string, map_url: ?string, girls_supported: ?int}>
+     */
+    private function verifiedPartners(): array
+    {
+        $organisations = CommunityServiceHub::where('verification_status', 'verified')
+            ->orderBy('organization_name')
+            ->get(['id', 'organization_name', 'hub_type', 'province', 'district', 'logo_url', 'website_url', 'contact_phone'])
+            ->map(function (CommunityServiceHub $hub) {
+                $category = array_key_exists((string) $hub->hub_type, self::PARTNER_CATEGORY_LABELS) && $hub->hub_type !== 'individual'
+                    ? $hub->hub_type
+                    : 'other';
+
+                return [
+                    'id' => "org-{$hub->id}",
+                    'name' => $hub->organization_name,
+                    'kind' => 'organization',
+                    'category' => $category,
+                    'category_label' => self::PARTNER_CATEGORY_LABELS[$category],
+                    'logo_url' => $hub->logo_url,
+                    'location' => trim(($hub->district ? "{$hub->district}, " : '').($hub->province ?? 'Zambia')),
+                    'website_url' => $hub->website_url,
+                    'contact_phone' => $hub->contact_phone,
+                    'map_url' => '/support/map?province='.urlencode((string) ($hub->province ?? '')),
+                    'girls_supported' => null,
+                ];
+            });
+
+        $individuals = Donation::fromNamedDonors()
+            ->whereNotNull('listed_as_partner_at')
+            ->orderBy('donor_name')
+            ->get(['id', 'donor_name', 'girls_supported_count'])
+            ->groupBy('donor_name')
+            ->map(fn ($donations, string $donorName) => [
+                'id' => 'person-'.$donations->first()->id,
+                'name' => $donorName,
+                'kind' => 'individual',
+                'category' => 'individual',
+                'category_label' => self::PARTNER_CATEGORY_LABELS['individual'],
+                'logo_url' => null,
+                'location' => null,
+                'website_url' => null,
+                'contact_phone' => null,
+                'map_url' => null,
+                'girls_supported' => (int) $donations->sum(fn (Donation $d) => $d->girls_supported_count ?? 0),
+            ]);
+
+        return $organisations->concat($individuals->values())->values()->all();
     }
 
     public function requestView(Request $request): Response
@@ -92,15 +149,22 @@ class SupportController extends Controller
         $hubs = CommunityServiceHub::where('verification_status', 'verified')
             ->where(function ($q) {
                 $q->where('offers_free_pads', true)
-                  ->orWhere('offers_emergency_kits', true);
+                    ->orWhere('offers_emergency_kits', true);
             })
             ->get();
 
         // Location & Default Hub Intelligence: prioritize user's default hub or matching district/province
         $sortedHubs = $hubs->sortByDesc(function ($hub) use ($user) {
-            if ($user && $user->default_hub_id === $hub->id) return 30;
-            if ($user && $user->district && $user->district === $hub->district) return 20;
-            if ($user && $user->province && $user->province === $hub->province) return 10;
+            if ($user && $user->default_hub_id === $hub->id) {
+                return 30;
+            }
+            if ($user && $user->district && $user->district === $hub->district) {
+                return 20;
+            }
+            if ($user && $user->province && $user->province === $hub->province) {
+                return 10;
+            }
+
             return 0;
         })->values();
 
@@ -128,9 +192,9 @@ class SupportController extends Controller
 
         $user = $request->user();
 
-        $distCheck = app(\App\Services\PlatformGuardrailService::class)
+        $distCheck = app(PlatformGuardrailService::class)
             ->evaluateSupplyDistribution($user, $validated['request_type']);
-        if (!$distCheck['allowed']) {
+        if (! $distCheck['allowed']) {
             return back()->withErrors(['request_type' => $distCheck['warning']]);
         }
 
@@ -149,7 +213,7 @@ class SupportController extends Controller
             }
         }
 
-        $requestCode = 'MWEZI-REQ-' . strtoupper(Str::random(6));
+        $requestCode = 'MWEZI-REQ-'.strtoupper(Str::random(6));
 
         $req = ProductAndEmergencyRequest::create([
             'request_code' => $requestCode,
@@ -205,7 +269,7 @@ class SupportController extends Controller
     public function sponsorView(Request $request)
     {
         $user = $request->user();
-        if ($user && !($user->tierPolicy()['can_view_sponsor_portal'] ?? true)) {
+        if ($user && ! ($user->tierPolicy()['can_view_sponsor_portal'] ?? true)) {
             return redirect()->route('dashboard')
                 ->with('info', 'Sponsor a Girl financial tools are restricted to adult accounts (18+).');
         }
@@ -288,29 +352,29 @@ class SupportController extends Controller
                 'item_description' => 'required|string|max:255',
                 'quantity' => 'required|integer|min:1|max:100000',
                 'unit' => 'required|string|max:50',
-                'target_hub_id' => ($category === 'materials' && $hasVerifiedHubs ? 'required' : 'nullable') . '|exists:community_service_hubs,id',
+                'target_hub_id' => ($category === 'materials' && $hasVerifiedHubs ? 'required' : 'nullable').'|exists:community_service_hubs,id',
             ]);
         }
 
         $validated = $request->validate($rules);
 
         $user = $request->user();
-        if ($user && !$user->tierPolicy()['can_donate']) {
+        if ($user && ! $user->tierPolicy()['can_donate']) {
             abort(403, 'Direct sponsorships are restricted to adult accounts (18+).');
         }
 
-        $campaign = !empty($validated['campaign_id'])
+        $campaign = ! empty($validated['campaign_id'])
             ? SponsorshipCampaign::where('id', $validated['campaign_id'])->where('active', true)->first()
             : SponsorshipCampaign::where('active', true)->latest()->first();
 
         $redirectRoute = $user ? 'support.sponsor' : 'public.sponsor';
 
         if ($category !== 'money') {
-            $hub = !empty($validated['target_hub_id'])
+            $hub = ! empty($validated['target_hub_id'])
                 ? CommunityServiceHub::find($validated['target_hub_id'])
                 : null;
 
-            $dropoffCode = 'MWZ-DROP-' . strtoupper(Str::random(6));
+            $dropoffCode = 'MWZ-DROP-'.strtoupper(Str::random(6));
             $quantity = (int) $validated['quantity'];
 
             $donation = Donation::create([
@@ -327,7 +391,7 @@ class SupportController extends Controller
                 'amount_zmw' => 0,
                 'girls_supported_count' => $category === 'materials' ? max(1, $quantity) : 1,
                 'target_hub_id' => $hub?->id,
-                'payment_reference' => 'ZMW-IN-KIND-' . strtoupper(Str::random(8)),
+                'payment_reference' => 'ZMW-IN-KIND-'.strtoupper(Str::random(8)),
                 'payment_method' => 'in_kind_dropoff',
                 'payment_status' => 'pending',
                 'dropoff_status' => 'awaiting_dropoff',
@@ -381,7 +445,7 @@ class SupportController extends Controller
             'amount_zmw' => $validated['amount_zmw'],
             'girls_supported_count' => $girlsSupported,
             'target_hub_id' => $validated['target_hub_id'] ?? null,
-            'payment_reference' => 'ZMW-SPON-' . strtoupper(Str::random(8)),
+            'payment_reference' => 'ZMW-SPON-'.strtoupper(Str::random(8)),
             'payment_method' => $validated['payment_method'],
             'payment_status' => 'pending',
             'allocated_count' => 0,
@@ -417,6 +481,7 @@ class SupportController extends Controller
     public function verifyDonationStatus(string $reference, BroadPayLencoService $broadPayService)
     {
         $status = $broadPayService->verifyPaymentStatus($reference);
+
         return response()->json($status);
     }
 
@@ -430,14 +495,14 @@ class SupportController extends Controller
         ]);
 
         $user = $request->user();
-        $guardrail = app(\App\Services\PlatformGuardrailService::class)
-            ->evaluateContent($validated['subject'] . "\n" . $validated['description'], 'support_ticket');
+        $guardrail = app(PlatformGuardrailService::class)
+            ->evaluateContent($validated['subject']."\n".$validated['description'], 'support_ticket');
         if ($guardrail['status'] === 'blocked') {
             return back()->withErrors(['description' => $guardrail['reason']]);
         }
 
         $ticket = SupportTicket::create([
-            'ticket_number' => 'TICK-' . strtoupper(Str::random(8)),
+            'ticket_number' => 'TICK-'.strtoupper(Str::random(8)),
             'user_id' => $user->id,
             'subject' => $validated['subject'],
             'description' => $validated['description'],
@@ -482,10 +547,12 @@ class SupportController extends Controller
 
         if ($productRequest->status === 'submitted') {
             $productRequest->delete();
+
             return back()->with('success', 'Supply request cancelled and removed.');
         }
 
         $productRequest->update(['status' => 'cancelled']);
+
         return back()->with('success', 'Supply request marked as cancelled.');
     }
 
@@ -511,7 +578,8 @@ class SupportController extends Controller
             'is_anonymous_voucher' => $validated['is_anonymous_voucher'],
         ]);
 
-        $code = 'MWZ-CLINIC-' . str_pad($referral->id, 4, '0', STR_PAD_LEFT);
+        $code = 'MWZ-CLINIC-'.str_pad($referral->id, 4, '0', STR_PAD_LEFT);
+
         return back()->with('success', "Referral voucher {$code} generated successfully.");
     }
 
@@ -521,7 +589,7 @@ class SupportController extends Controller
     public function updateReferral(Request $request, HealthReferral $referral)
     {
         $user = $request->user();
-        if ($referral->user_id !== $user->id && !in_array($user->role, ['health_reviewer', 'admin'], true)) {
+        if ($referral->user_id !== $user->id && ! in_array($user->role, ['health_reviewer', 'admin'], true)) {
             abort(403);
         }
 
@@ -531,6 +599,7 @@ class SupportController extends Controller
         ]);
 
         $referral->update($validated);
+
         return back()->with('success', 'Referral voucher updated.');
     }
 
@@ -545,6 +614,7 @@ class SupportController extends Controller
         }
 
         $referral->delete();
+
         return back()->with('success', 'Referral voucher removed.');
     }
 
@@ -567,6 +637,7 @@ class SupportController extends Controller
         ]);
 
         $ticket->update($validated);
+
         return back()->with('success', 'Support ticket updated.');
     }
 
@@ -581,6 +652,7 @@ class SupportController extends Controller
         }
 
         $ticket->delete();
+
         return back()->with('success', 'Support ticket closed and deleted.');
     }
 
@@ -601,6 +673,7 @@ class SupportController extends Controller
         ]);
 
         $donation->update($validated);
+
         return back()->with('success', 'Donation attribution updated.');
     }
 
@@ -619,7 +692,7 @@ class SupportController extends Controller
         }
 
         $donation->delete();
+
         return back()->with('success', 'Pending donation pledge cancelled.');
     }
 }
-

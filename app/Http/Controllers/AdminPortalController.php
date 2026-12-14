@@ -7,20 +7,23 @@ use App\Models\CommunityServiceHub;
 use App\Models\Donation;
 use App\Models\EducationalCategory;
 use App\Models\EducationalResource;
-use App\Models\EducationalResourceAttachment;
 use App\Models\HouseRule;
 use App\Models\MeImpactEvent;
 use App\Models\MythAndFact;
 use App\Models\PartnerCommunication;
 use App\Models\PartnerMou;
 use App\Models\ProductAndEmergencyRequest;
+use App\Models\PushSubscription;
+use App\Models\SmsAlertLog;
 use App\Models\SponsorshipCampaign;
 use App\Models\SupportTicket;
 use App\Models\User;
 use App\Models\UserLearningProgress;
 use App\Services\EStudioImportService;
 use App\Services\EStudioMediaService;
+use App\Services\PlatformGuardrailService;
 use App\Services\ReportExportService;
+use App\Support\AdminRoles;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -134,7 +137,7 @@ class AdminPortalController extends Controller
             'amount_zmw' => $amount,
             'girls_supported_count' => (int) ($validated['girls_supported_count'] ?? ($category === 'money' ? max(1, (int) floor($amount / 150)) : 1)),
             'target_hub_id' => $validated['target_hub_id'] ?? null,
-            'payment_reference' => 'MWZ-ADM-' . strtoupper(Str::random(8)),
+            'payment_reference' => 'MWZ-ADM-'.strtoupper(Str::random(8)),
             'payment_method' => $category === 'money' ? 'admin_recorded' : 'in_kind',
             'payment_status' => $status,
         ]);
@@ -164,11 +167,45 @@ class AdminPortalController extends Controller
             ->latest()
             ->get();
 
+        $sponsors = Donation::fromNamedDonors()
+            ->orderByDesc('id')
+            ->get(['id', 'donor_name', 'amount_zmw', 'girls_supported_count', 'listed_as_partner_at'])
+            ->unique('donor_name')
+            ->values();
+
         return Inertia::render('Portal/Admin/Partners', [
             'hubs' => $hubs,
             'mous' => $mous,
             'communications' => $communications,
+            'sponsors' => $sponsors,
         ]);
+    }
+
+    /**
+     * Approve or remove an individual sponsor from the public Verified Partners list.
+     * Applies to every donation by the same named donor so the approval survives future gifts.
+     */
+    public function updateSponsorListing(Request $request, Donation $donation): RedirectResponse
+    {
+        $validated = $request->validate([
+            'listed' => 'required|boolean',
+        ]);
+
+        abort_if(
+            blank($donation->donor_name) || in_array($donation->donor_name, Donation::ANONYMOUS_DONOR_NAMES, true),
+            422,
+            'Anonymous donations cannot be listed as partners.'
+        );
+
+        $isListed = (bool) $validated['listed'];
+
+        Donation::fromNamedDonors()
+            ->where('donor_name', $donation->donor_name)
+            ->update(['listed_as_partner_at' => $isListed ? now() : null]);
+
+        return back()->with('success', $isListed
+            ? "{$donation->donor_name} is now listed as a Verified Partner."
+            : "{$donation->donor_name} was removed from Verified Partners.");
     }
 
     public function updateHubStatus(Request $request, CommunityServiceHub $hub): RedirectResponse
@@ -363,7 +400,7 @@ class AdminPortalController extends Controller
         $user->update($updates);
 
         $msg = match ($decision) {
-            'approved' => "Approved {$user->name} with " . count($permissions) . ' granted tool permission(s).',
+            'approved' => "Approved {$user->name} with ".count($permissions).' granted tool permission(s).',
             'changes_requested' => "Requested updated documents from {$user->name}.",
             default => "Declined specialist application for {$user->name}.",
         };
@@ -377,7 +414,7 @@ class AdminPortalController extends Controller
     public function updateHubManagerPermissions(Request $request, CommunityServiceHub $hub): RedirectResponse
     {
         $manager = $hub->manager;
-        if (!$manager) {
+        if (! $manager) {
             return back()->withErrors(['hub' => 'This hub does not have an assigned manager account yet.']);
         }
 
@@ -422,7 +459,7 @@ class AdminPortalController extends Controller
         }
 
         if ($search !== '') {
-            $like = '%' . strtolower($search) . '%';
+            $like = '%'.strtolower($search).'%';
             $query->where(function ($q) use ($like) {
                 $q->whereRaw('LOWER(name) LIKE ?', [$like])
                     ->orWhereRaw("LOWER(COALESCE(email, '')) LIKE ?", [$like])
@@ -453,7 +490,7 @@ class AdminPortalController extends Controller
         return Inertia::render('Portal/Admin/Users', [
             'users' => $users,
             'counts' => $counts,
-            'adminRoleOptions' => \App\Support\AdminRoles::optionsForUi(),
+            'adminRoleOptions' => AdminRoles::optionsForUi(),
             'filters' => [
                 'role' => $roleFilter,
                 'search' => $search,
@@ -516,7 +553,7 @@ class AdminPortalController extends Controller
                 'quiz_questions.*.explanation' => 'nullable|string|max:500',
             ]);
 
-            $courseTitle = !empty($validated['course_title']) ? trim($validated['course_title']) : null;
+            $courseTitle = ! empty($validated['course_title']) ? trim($validated['course_title']) : null;
             $courseGroupSlug = $this->resolveOrCreateCourseGroupSlug($courseTitle);
 
             $quiz = EducationalResource::create([
@@ -526,7 +563,7 @@ class AdminPortalController extends Controller
                 'review_status' => 'approved',
                 'format' => 'quiz',
                 'title' => $validated['title'],
-                'slug' => Str::slug($validated['title']) . '-' . strtolower(Str::random(4)),
+                'slug' => Str::slug($validated['title']).'-'.strtolower(Str::random(4)),
                 'course_group_slug' => $courseGroupSlug,
                 'course_title' => $courseTitle,
                 'module_order' => $courseGroupSlug ? ($validated['module_order'] ?? 99) : null,
@@ -538,7 +575,7 @@ class AdminPortalController extends Controller
                 'offline_cacheable' => true,
             ]);
 
-            return back()->with('success', "Interactive quiz '{$quiz->title}' published with " . count($validated['quiz_questions']) . ' questions!');
+            return back()->with('success', "Interactive quiz '{$quiz->title}' published with ".count($validated['quiz_questions']).' questions!');
         }
 
         // Default: Course / Lesson / Module from scratch
@@ -575,7 +612,7 @@ class AdminPortalController extends Controller
             ])->withInput();
         }
 
-        $courseTitle = !empty($validated['course_title']) ? trim($validated['course_title']) : null;
+        $courseTitle = ! empty($validated['course_title']) ? trim($validated['course_title']) : null;
         $courseGroupSlug = $this->resolveOrCreateCourseGroupSlug($courseTitle);
 
         $resource = EducationalResource::create([
@@ -585,7 +622,7 @@ class AdminPortalController extends Controller
             'review_status' => 'approved',
             'format' => $validated['format'],
             'title' => $validated['title'],
-            'slug' => Str::slug($validated['title']) . '-' . strtolower(Str::random(4)),
+            'slug' => Str::slug($validated['title']).'-'.strtolower(Str::random(4)),
             'course_group_slug' => $courseGroupSlug,
             'course_title' => $courseTitle,
             'module_order' => $courseGroupSlug ? ($validated['module_order'] ?? 1) : null,
@@ -618,7 +655,7 @@ class AdminPortalController extends Controller
 
         $file = $request->file('file');
         $ext = strtolower($file->getClientOriginalExtension());
-        if (!in_array($ext, ['json', 'csv', 'xlsx', 'txt'], true)) {
+        if (! in_array($ext, ['json', 'csv', 'xlsx', 'txt'], true)) {
             return back()->withErrors([
                 'file' => 'Please upload a valid Excel (.xlsx), CSV (.csv), or JSON (.json) file.',
             ]);
@@ -649,7 +686,7 @@ class AdminPortalController extends Controller
 
         $msg = empty($parts)
             ? 'File processed, but no recognized course, quiz, or myth rows were found.'
-            : 'Smart Upload unpacked ' . implode(', ', $parts) . ' and published to Learn Hub!';
+            : 'Smart Upload unpacked '.implode(', ', $parts).' and published to Learn Hub!';
 
         return back()->with([
             'success' => $msg,
@@ -733,14 +770,14 @@ class AdminPortalController extends Controller
 
     protected function resolveOrCreateCourseGroupSlug(?string $courseTitle): ?string
     {
-        if (!$courseTitle) {
+        if (! $courseTitle) {
             return null;
         }
         $existing = EducationalResource::whereRaw('LOWER(course_title) = ?', [strtolower($courseTitle)])
             ->whereNotNull('course_group_slug')
             ->value('course_group_slug');
 
-        return $existing ?: Str::slug($courseTitle) . '-' . strtolower(Str::random(4));
+        return $existing ?: Str::slug($courseTitle).'-'.strtolower(Str::random(4));
     }
 
     /**
@@ -768,7 +805,7 @@ class AdminPortalController extends Controller
             'review_status' => 'approved',
             'format' => $validated['format'],
             'title' => $validated['title'],
-            'slug' => Str::slug($validated['title']) . '-' . strtolower(Str::random(4)),
+            'slug' => Str::slug($validated['title']).'-'.strtolower(Str::random(4)),
             'summary' => $validated['summary'],
             'body_content' => $validated['body_content'],
             'video_url' => $validated['video_url'] ?? null,
@@ -803,7 +840,7 @@ class AdminPortalController extends Controller
             'impact_events' => MeImpactEvent::count(),
         ];
 
-        app(\App\Services\PlatformGuardrailService::class)->ensureDefaultRules();
+        app(PlatformGuardrailService::class)->ensureDefaultRules();
         $houseRules = HouseRule::orderBy('category')->orderBy('sort_order')->latest()->get();
         $documents = AdminDocument::with('uploader:id,name')->latest()->get();
 
@@ -812,10 +849,10 @@ class AdminPortalController extends Controller
             'houseRules' => $houseRules,
             'documents' => $documents,
             'systemLogs' => $this->collectSystemLogs((string) $request->query('level', 'all')),
-            'smsLogs' => \App\Models\SmsAlertLog::latest()->take(40)->get(),
+            'smsLogs' => SmsAlertLog::latest()->take(40)->get(),
             'impactLogs' => MeImpactEvent::latest('created_at')->take(40)->get(),
             'pushStats' => [
-                'active_subscriptions' => \App\Models\PushSubscription::count(),
+                'active_subscriptions' => PushSubscription::count(),
                 'log_file_bytes' => is_file(storage_path('logs/laravel.log')) ? filesize(storage_path('logs/laravel.log')) : 0,
             ],
             'logFilter' => (string) $request->query('level', 'all'),
@@ -837,7 +874,7 @@ class AdminPortalController extends Controller
 
         return response($content, 200, [
             'Content-Type' => 'text/plain; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="mwezi-laravel-' . now()->format('Ymd-His') . '.log"',
+            'Content-Disposition' => 'attachment; filename="mwezi-laravel-'.now()->format('Ymd-His').'.log"',
         ]);
     }
 
@@ -854,7 +891,7 @@ class AdminPortalController extends Controller
     private function collectSystemLogs(string $levelFilter = 'all'): array
     {
         $logPath = storage_path('logs/laravel.log');
-        if (!is_file($logPath)) {
+        if (! is_file($logPath)) {
             return [];
         }
 
@@ -869,10 +906,10 @@ class AdminPortalController extends Controller
                     'level' => strtoupper($m[2]),
                     'message' => mb_strimwidth($m[3], 0, 500, '...'),
                 ];
-            } elseif (!empty($entries)) {
+            } elseif (! empty($entries)) {
                 $lastIdx = count($entries) - 1;
                 if (strlen($entries[$lastIdx]['message']) < 650) {
-                    $entries[$lastIdx]['message'] .= ' | ' . mb_strimwidth(trim($line), 0, 140, '');
+                    $entries[$lastIdx]['message'] .= ' | '.mb_strimwidth(trim($line), 0, 140, '');
                 }
             }
         }
@@ -892,7 +929,7 @@ class AdminPortalController extends Controller
     public function exportReport(Request $request, string $type, ReportExportService $exporter): HttpResponse
     {
         $format = strtolower((string) $request->query('format', 'csv'));
-        if (!in_array($format, ['pdf', 'xlsx', 'excel', 'csv'], true)) {
+        if (! in_array($format, ['pdf', 'xlsx', 'excel', 'csv'], true)) {
             $format = 'csv';
         }
 

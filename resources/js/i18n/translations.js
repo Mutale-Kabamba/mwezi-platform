@@ -18,6 +18,7 @@ export const translations = {
     "nav_learn": "Learn",
     "nav_luna": "Luna AI",
     "nav_support": "Support",
+    "nav_community_short": "Connect",
     "quick_exit": "Quick Exit",
     "quick_exit_tooltip": "Discreet Mode / Quick Disguise (ESC)",
     "open_menu": "Open App Menu",

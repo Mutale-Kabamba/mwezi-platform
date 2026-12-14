@@ -366,7 +366,7 @@ export default function MobileAppLayout({
                     match: '/family-connect',
                     badge: liveConnectUnread,
                 },
-                { name: t('nav_community', 'Community'), href: '/community', icon: Users, match: '/community' },
+                { name: t('nav_community', 'Community'), shortName: t('nav_community_short', 'Connect'), href: '/community', icon: Users, match: '/community' },
                 { name: 'Manage', href: '/trusted-circle/companion', icon: HeartHandshake, match: '/trusted-circle' },
             ];
         }
@@ -377,7 +377,7 @@ export default function MobileAppLayout({
             { name: t('nav_learn', 'Learn'), href: '/learn', icon: BookOpen, match: '/learn' },
             { name: t('nav_luna', 'Luna AI'), href: '/luna', icon: Sparkles, match: '/luna' },
             ...(!isTier1
-                ? [{ name: t('nav_community', 'Community'), href: '/community', icon: Users, match: '/community' }]
+                ? [{ name: t('nav_community', 'Community'), shortName: t('nav_community_short', 'Connect'), href: '/community', icon: Users, match: '/community' }]
                 : [{ name: t('nav_support', 'Support'), href: '/support', icon: MapPin, match: '/support' }]),
         ];
     };
@@ -1087,7 +1087,7 @@ export default function MobileAppLayout({
                                                         prefetch={['mount', 'hover']}
                                                         cacheFor="15s"
                                                         aria-current={isActive ? 'page' : undefined}
-                                                        aria-label={badgeCount > 0 ? `${item.name}, ${badgeCount} unread` : undefined}
+                                                        aria-label={badgeCount > 0 ? `${item.name}, ${badgeCount} unread` : (item.shortName ? item.name : undefined)}
                                                         className="group min-w-[48px] min-h-[48px] w-full flex flex-col items-center justify-center gap-0.5 px-1 active:scale-95 transition-transform duration-m3-short ease-m3-standard"
                                                     >
                                                         <span
@@ -1109,7 +1109,7 @@ export default function MobileAppLayout({
                                                                 isActive ? 'text-m3-on-surface font-bold' : 'text-m3-on-surface-variant'
                                                             }`}
                                                         >
-                                                            {item.name}
+                                                            {item.shortName ?? item.name}
                                                         </span>
                                                     </Link>
                                                 </li>
