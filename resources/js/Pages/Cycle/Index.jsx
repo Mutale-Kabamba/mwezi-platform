@@ -436,6 +436,8 @@ export default function CycleIndex({
 
     const calendarDays = useMemo(() => {
         const days = [];
+        const anchorStart = parseLocalYmd(profile?.last_period_start);
+
         for (let i = 0; i < firstDayIndex; i++) {
             days.push(null);
         }
@@ -446,16 +448,28 @@ export default function CycleIndex({
             const dayDate = new Date(currentYear, currentMonth, d);
 
             const log = logsMap[fullDateStr];
-            const isLoggedPeriod = log && log.flow_intensity && log.flow_intensity !== 'none';
+            const isLoggedPeriod = Boolean(log && log.flow_intensity && log.flow_intensity !== 'none');
 
-            let isPredictedPeriod = false;
-            if (predictedStart && predictedEnd && dayDate >= predictedStart && dayDate <= predictedEnd) {
-                isPredictedPeriod = true;
+            let cycleDayForDate = null;
+            let phaseKey = null;
+            if (anchorStart) {
+                const diff = Math.round((dayDate.getTime() - anchorStart.getTime()) / (1000 * 60 * 60 * 24));
+                const mod = ((diff % cycleLength) + cycleLength) % cycleLength;
+                cycleDayForDate = mod + 1;
+
+                if (cycleDayForDate <= periodLength) {
+                    phaseKey = 'menstrual';
+                } else if (cycleDayForDate >= ovStartDay && cycleDayForDate <= ovEndDay) {
+                    phaseKey = 'ovulation';
+                } else if (cycleDayForDate > ovEndDay) {
+                    phaseKey = 'luteal';
+                } else {
+                    phaseKey = 'follicular';
+                }
             }
 
-            let isOvulation = false;
-            if (ovStart && ovEnd && dayDate >= ovStart && dayDate <= ovEnd) {
-                isOvulation = true;
+            if (isLoggedPeriod) {
+                phaseKey = 'menstrual';
             }
 
             const isToday = fullDateStr === todayYmd;
@@ -466,14 +480,14 @@ export default function CycleIndex({
                 dateString: fullDateStr,
                 log,
                 isLoggedPeriod,
-                isPredictedPeriod,
-                isOvulation,
+                phaseKey,
+                cycleDayForDate,
                 isToday,
                 isSelected,
             });
         }
         return days;
-    }, [currentYear, currentMonth, daysInMonth, firstDayIndex, logsMap, predictedStart, predictedEnd, ovStart, ovEnd, todayYmd, selectedDate]);
+    }, [currentYear, currentMonth, daysInMonth, firstDayIndex, logsMap, profile?.last_period_start, cycleLength, periodLength, ovStartDay, ovEndDay, todayYmd, selectedDate]);
 
     return (
         <MobileAppLayout
@@ -521,6 +535,43 @@ export default function CycleIndex({
                         )}
                     </div>
                 )}
+
+                {/* 0.5 VISIBLE CURRENT PHASE BANNER */}
+                {(() => {
+                    const phaseAccentMap = {
+                        menstrual: { dot: '#4D9A8F', bg: 'bg-[#4D9A8F]/15 border-[#4D9A8F]/40 text-[#1F564F]', badge: 'bg-[#3A8479] text-white' },
+                        follicular: { dot: '#E871B5', bg: 'bg-[#E871B5]/15 border-[#E871B5]/40 text-[#7A2255]', badge: 'bg-[#D94A9B] text-white' },
+                        ovulation: { dot: '#3B9BB8', bg: 'bg-[#3B9BB8]/15 border-[#3B9BB8]/40 text-[#165163]', badge: 'bg-[#24829E] text-white' },
+                        luteal: { dot: '#F29938', bg: 'bg-[#F29938]/15 border-[#F29938]/40 text-[#7C4308]', badge: 'bg-[#E07F18] text-white' },
+                    };
+                    const accent = phaseAccentMap[currentPhase.id] || phaseAccentMap.follicular;
+                    return (
+                        <div className={`rounded-m3-xl p-3.5 border flex items-center justify-between gap-3 ${accent.bg}`}>
+                            <div className="flex items-center gap-2.5 min-w-0">
+                                <span
+                                    className="w-3.5 h-3.5 rounded-full shrink-0 ring-4 ring-white/60"
+                                    style={{ backgroundColor: accent.dot }}
+                                />
+                                <div className="min-w-0">
+                                    <span className="text-[10px] font-bold uppercase tracking-wider opacity-75 block">
+                                        Current Phase
+                                    </span>
+                                    <p className="text-sm font-extrabold leading-tight">
+                                        {currentPhase.name}
+                                    </p>
+                                </div>
+                            </div>
+                            <div className="text-right shrink-0">
+                                <span className={`inline-block px-2.5 py-1 rounded-full text-[11px] font-bold ${accent.badge}`}>
+                                    Day {currentCycleDay} / {cycleLength}
+                                </span>
+                                <span className="block text-[10px] font-semibold opacity-80 mt-0.5">
+                                    Next in {daysUntilNextPeriod}d
+                                </span>
+                            </div>
+                        </div>
+                    );
+                })()}
 
                 {/* 1. UNIFIED CYCLE SUMMARY BAR */}
                 <div className="bg-white/75 backdrop-blur-xl rounded-3xl p-3.5 shadow-xs border border-white/90 grid grid-cols-3 divide-x divide-purple-100/80">
@@ -913,18 +964,40 @@ export default function CycleIndex({
                                     let bgClass = "bg-slate-50/70 text-slate-700 hover:bg-rose-50/50 hover:text-rose-700 border border-transparent";
                                     let ringClass = "";
 
-                                    if (item.isLoggedPeriod) {
-                                        bgClass = "bg-[#BE123C] text-white font-bold shadow-2xs border-[#BE123C]";
-                                    } else if (item.isPredictedPeriod) {
-                                        bgClass = "bg-rose-100/80 text-rose-900 font-bold border-rose-200";
-                                    } else if (canViewFertility && item.isOvulation) {
-                                        bgClass = "bg-purple-100/90 text-purple-900 font-bold border-purple-200";
+                                    const phaseStyles = {
+                                        menstrual: {
+                                            soft: 'bg-[#4D9A8F]/20 text-[#1F564F] border-[#4D9A8F]/45 font-bold',
+                                            vivid: 'bg-[#3A8479] text-white border-[#245952] font-extrabold shadow-sm',
+                                        },
+                                        follicular: {
+                                            soft: 'bg-[#E871B5]/18 text-[#7A2255] border-[#E871B5]/40 font-semibold',
+                                            vivid: 'bg-[#D94A9B] text-white border-[#9E286B] font-extrabold shadow-sm',
+                                        },
+                                        ovulation: {
+                                            soft: 'bg-[#3B9BB8]/20 text-[#165163] border-[#3B9BB8]/45 font-bold',
+                                            vivid: 'bg-[#24829E] text-white border-[#145569] font-extrabold shadow-sm',
+                                        },
+                                        luteal: {
+                                            soft: 'bg-[#F29938]/20 text-[#7C4308] border-[#F29938]/45 font-semibold',
+                                            vivid: 'bg-[#E07F18] text-white border-[#9C5409] font-extrabold shadow-sm',
+                                        },
+                                    };
+
+                                    const effectivePhase =
+                                        item.phaseKey === 'ovulation' && !canViewFertility
+                                            ? 'follicular'
+                                            : item.phaseKey;
+
+                                    if (effectivePhase && phaseStyles[effectivePhase]) {
+                                        bgClass = item.isToday
+                                            ? phaseStyles[effectivePhase].vivid
+                                            : phaseStyles[effectivePhase].soft;
                                     }
 
-                                    if (item.isSelected) {
-                                        ringClass = "ring-2 ring-rose-600 ring-offset-1 scale-[1.03] z-10 font-black";
-                                    } else if (item.isToday) {
-                                        ringClass = "ring-1.5 ring-slate-400 ring-offset-1 font-extrabold";
+                                    if (item.isToday) {
+                                        ringClass = 'ring-2 ring-[#241C2E] ring-offset-1 scale-[1.04] z-10';
+                                    } else if (item.isSelected) {
+                                        ringClass = 'ring-2 ring-m3-primary ring-offset-1 z-10 font-black';
                                     }
 
                                     return (
@@ -932,19 +1005,20 @@ export default function CycleIndex({
                                             key={idx}
                                             type="button"
                                             onClick={() => setSelectedDate(item.dateString)}
-                                            className={`h-11 rounded-2xl flex flex-col items-center justify-center text-xs relative transition active:scale-90 ${bgClass} ${ringClass}`}
+                                            className={`h-11 rounded-2xl flex flex-col items-center justify-center text-xs relative transition active:scale-90 border ${bgClass} ${ringClass}`}
                                         >
-                                            <span className="text-xs">{item.dayNum}</span>
+                                            <span className="text-xs leading-none">{item.dayNum}</span>
 
-                                            {/* Micro-indicators for symptoms/pads */}
+                                            {/* Micro-indicators for logged flow / symptoms / moods */}
                                             <div className="flex items-center space-x-0.5 absolute bottom-1">
+                                                {item.isLoggedPeriod && (
+                                                    <span className={`w-1.5 h-1.5 rounded-full ${item.isToday ? 'bg-white' : 'bg-[#245952]'}`} />
+                                                )}
                                                 {item.log?.symptoms?.length > 0 && (
-                                                    <span className={`w-1.5 h-1.5 rounded-full ${item.isLoggedPeriod ? 'bg-white' : 'bg-rose-500'
-                                                        }`} />
+                                                    <span className={`w-1.5 h-1.5 rounded-full ${item.isToday ? 'bg-white/90' : 'bg-rose-500'}`} />
                                                 )}
                                                 {item.log?.moods?.length > 0 && (
-                                                    <span className={`w-1.5 h-1.5 rounded-full ${item.isLoggedPeriod ? 'bg-rose-200' : 'bg-purple-400'
-                                                        }`} />
+                                                    <span className={`w-1.5 h-1.5 rounded-full ${item.isToday ? 'bg-white/75' : 'bg-purple-500'}`} />
                                                 )}
                                             </div>
                                         </button>
@@ -952,22 +1026,30 @@ export default function CycleIndex({
                                 })}
                             </div>
 
-                            {/* Calendar Color Legend */}
-                            <div className="mt-3.5 pt-3 border-t border-slate-100 flex items-center justify-around text-[10px] text-slate-600">
-                                <div className="flex items-center space-x-1.5">
-                                    <span className="w-2.5 h-2.5 rounded-full bg-[#BE123C] shadow-2xs" />
-                                    <span>Logged Flow</span>
-                                </div>
-                                <div className="flex items-center space-x-1.5">
-                                    <span className="w-2.5 h-2.5 rounded-full bg-rose-200" />
-                                    <span>Predicted</span>
-                                </div>
+                            {/* 4-Phase Calendar Color Legend */}
+                            <div className="mt-3.5 pt-3 border-t border-m3-outline-variant/60 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-[10.5px] font-semibold text-m3-on-surface-variant">
+                                <span className="inline-flex items-center gap-1.5">
+                                    <span className="w-2.5 h-2.5 rounded-full bg-[#4D9A8F]" />
+                                    <span>Period</span>
+                                </span>
+                                <span className="inline-flex items-center gap-1.5">
+                                    <span className="w-2.5 h-2.5 rounded-full bg-[#E871B5]" />
+                                    <span>Follicular</span>
+                                </span>
                                 {canViewFertility && (
-                                    <div className="flex items-center space-x-1.5">
-                                        <span className="w-2.5 h-2.5 rounded-full bg-purple-200" />
+                                    <span className="inline-flex items-center gap-1.5">
+                                        <span className="w-2.5 h-2.5 rounded-full bg-[#3B9BB8]" />
                                         <span>Ovulation</span>
-                                    </div>
+                                    </span>
                                 )}
+                                <span className="inline-flex items-center gap-1.5">
+                                    <span className="w-2.5 h-2.5 rounded-full bg-[#F29938]" />
+                                    <span>Luteal</span>
+                                </span>
+                                <span className="inline-flex items-center gap-1.5 text-m3-on-surface">
+                                    <span className="w-2.5 h-2.5 rounded-full bg-[#241C2E]" />
+                                    <span>Today (Vivid)</span>
+                                </span>
                             </div>
                         </div>
 

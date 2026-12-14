@@ -83,12 +83,12 @@ export default function DetailedCycleWheel({
     const currentPhase = getPhaseForDay(currentCycleDay);
     const activePhase = phaseMeta.find((p) => p.id === (selectedPhaseId || currentPhase.id)) || currentPhase;
 
-    // SVG geometry: center (150, 150), outer radius 132, inner ring radius 94
-    const cx = 150;
-    const cy = 150;
-    const rOuter = 132;
-    const rInner = 94;
-    const rLabel = 113;
+    // SVG geometry with generous margins for outer phase labels (matching reference diagram)
+    const cx = 210;
+    const cy = 166;
+    const rOuter = 112;
+    const rInner = 78;
+    const rLabel = 95;
 
     const polar = (r, deg) => {
         const rad = ((deg - 90) * Math.PI) / 180;
@@ -115,16 +115,22 @@ export default function DetailedCycleWheel({
 
     const stepDeg = 360 / cycleLength;
     const days = Array.from({ length: cycleLength }, (_, idx) => idx + 1);
-    const labelFontSize = cycleLength > 34 ? 7.5 : cycleLength > 30 ? 8.5 : 9.5;
+    const labelFontSize = cycleLength > 34 ? 7 : cycleLength > 30 ? 7.8 : 8.8;
 
     return (
         <div className="space-y-3">
-            {/* Numbered Segmented Menstrual Cycle Wheel */}
-            <div className="rounded-m3-xl bg-m3-surface-container-low border border-m3-outline-variant/60 p-3.5 flex flex-col items-center">
-                <div className="relative w-[276px] h-[276px] sm:w-[296px] sm:h-[296px] flex items-center justify-center">
-                    <svg viewBox="0 0 300 300" className="w-full h-full" role="img" aria-label={`Menstrual cycle wheel, Day ${currentCycleDay} of ${cycleLength}`}>
+            {/* Numbered Segmented Menstrual Cycle Wheel with Outer Phase Labels */}
+            <div className="rounded-m3-xl bg-m3-surface-container-low border border-m3-outline-variant/60 p-3 flex flex-col items-center">
+                <p className="text-m3-title-s text-m3-on-surface mb-1">The Menstrual Cycle</p>
+                <div className="relative w-full max-w-[360px]">
+                    <svg
+                        viewBox="0 0 420 326"
+                        className="w-full h-auto"
+                        role="img"
+                        aria-label={`Menstrual cycle wheel, Day ${currentCycleDay} of ${cycleLength}, currently in ${currentPhase.label}`}
+                    >
                         {/* Soft inner background disc */}
-                        <circle cx={cx} cy={cy} r={rInner - 2} fill="rgb(var(--m3-surface))" />
+                        <circle cx={cx} cy={cy} r={rInner - 2} fill="rgb(var(--m3-primary-container))" />
 
                         {/* Day 1..N outer numbered wedges */}
                         {days.map((day) => {
@@ -145,9 +151,9 @@ export default function DetailedCycleWheel({
                                     <path
                                         d={wedgePath(startDeg + 0.35, endDeg - 0.35)}
                                         fill={phase.color}
-                                        opacity={isToday ? 1 : isActivePhase ? 0.95 : 0.72}
+                                        opacity={isToday ? 1 : isActivePhase ? 0.94 : 0.72}
                                         stroke={isToday ? '#241C2E' : '#FFFFFF'}
-                                        strokeWidth={isToday ? 2.2 : 0.9}
+                                        strokeWidth={isToday ? 2.4 : 0.9}
                                     />
                                     <text
                                         x={labelPos.x}
@@ -173,22 +179,79 @@ export default function DetailedCycleWheel({
                             stroke="rgb(var(--m3-surface))"
                             strokeWidth="2"
                         />
-                    </svg>
 
-                    {/* Center Readout */}
-                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                        <div className="w-[144px] h-[144px] rounded-full bg-m3-primary-container text-m3-on-primary-container flex flex-col items-center justify-center text-center px-3">
-                            <span className="text-[10px] font-bold uppercase tracking-wider opacity-75">
-                                {currentPhase.label}
-                            </span>
-                            <span className="text-3xl font-black tracking-tight leading-none my-1">
-                                Day {currentCycleDay}
-                            </span>
-                            <span className="text-[10.5px] font-semibold opacity-80">
-                                of {cycleLength} · Next in {daysUntilNextPeriod}d
-                            </span>
-                        </div>
-                    </div>
+                        {/* Center Readout inside SVG so it scales seamlessly */}
+                        <text
+                            x={cx}
+                            y={cy - 22}
+                            textAnchor="middle"
+                            fill="rgb(var(--m3-on-primary-container))"
+                            fontSize="9.5"
+                            fontWeight="700"
+                            opacity="0.8"
+                        >
+                            {currentPhase.label.toUpperCase()}
+                        </text>
+                        <text
+                            x={cx}
+                            y={cy + 4}
+                            textAnchor="middle"
+                            fill="rgb(var(--m3-on-primary-container))"
+                            fontSize="24"
+                            fontWeight="900"
+                        >
+                            Day {currentCycleDay}
+                        </text>
+                        <text
+                            x={cx}
+                            y={cy + 24}
+                            textAnchor="middle"
+                            fill="rgb(var(--m3-on-primary-container))"
+                            fontSize="9.5"
+                            fontWeight="600"
+                            opacity="0.85"
+                        >
+                            of {cycleLength} · Next in {daysUntilNextPeriod}d
+                        </text>
+
+                        {/* OUTER PHASE LABELS (matching reference diagram) */}
+                        {/* Top-Right: Menstruation */}
+                        <g onClick={() => onSelectPhase('menstrual')} className="cursor-pointer">
+                            <text x="322" y="42" textAnchor="start" fill="#2F7A70" fontSize="11.5" fontWeight="700">
+                                Days 1–{periodLength}
+                            </text>
+                            <text x="322" y="57" textAnchor="start" fill="#2F7A70" fontSize="11.5" fontWeight="600">
+                                Menstruation
+                            </text>
+                        </g>
+
+                        {/* Mid-Right: Follicular Phase */}
+                        <g onClick={() => onSelectPhase('follicular')} className="cursor-pointer">
+                            <text x="332" y="164" textAnchor="start" fill="#C2418A" fontSize="11.5" fontWeight="700">
+                                Days 1–{ovPeakDay}
+                            </text>
+                            <text x="332" y="179" textAnchor="start" fill="#C2418A" fontSize="11.5" fontWeight="600">
+                                Follicular Phase
+                            </text>
+                        </g>
+
+                        {/* Bottom: Ovulation */}
+                        <g onClick={() => onSelectPhase('ovulation')} className="cursor-pointer">
+                            <text x="210" y="308" textAnchor="middle" fill="#227994" fontSize="12" fontWeight="700">
+                                Days {ovStartDay}–{ovEndDay} Ovulation
+                            </text>
+                        </g>
+
+                        {/* Mid-Left: Luteal Phase */}
+                        <g onClick={() => onSelectPhase('luteal')} className="cursor-pointer">
+                            <text x="86" y="164" textAnchor="end" fill="#C86D0D" fontSize="11.5" fontWeight="700">
+                                Days {ovEndDay + 1}–{cycleLength}
+                            </text>
+                            <text x="86" y="179" textAnchor="end" fill="#C86D0D" fontSize="11.5" fontWeight="600">
+                                Luteal Phase
+                            </text>
+                        </g>
+                    </svg>
                 </div>
 
                 {/* Compact 2x2 Phase Legend Selector */}
