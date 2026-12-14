@@ -2,32 +2,34 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Inertia\Response;
+use App\Models\CommunityPost;
 use App\Models\CommunityServiceHub;
-use App\Models\ProductAndEmergencyRequest;
-use App\Models\EducationalResource;
+use App\Models\CommunityTopic;
+use App\Models\Donation;
 use App\Models\EducationalCategory;
+use App\Models\EducationalResource;
 use App\Models\EducationalResourceAttachment;
 use App\Models\EducationalResourceTranslation;
-use App\Models\SponsorshipCampaign;
-use App\Models\Donation;
-use App\Models\User;
+use App\Models\Faq;
+use App\Models\HealthReferral;
+use App\Models\LunaKnowledgeChunk;
 use App\Models\MeImpactEvent;
 use App\Models\MenstrualProductCatalog;
 use App\Models\MythAndFact;
-use App\Models\LunaKnowledgeChunk;
-use App\Models\HealthReferral;
-use App\Models\CommunityTopic;
-use App\Models\CommunityPost;
-use App\Models\CommunityComment;
-use App\Models\Faq;
+use App\Models\ProductAndEmergencyRequest;
+use App\Models\SponsorshipCampaign;
 use App\Models\SupportTicket;
-use Carbon\Carbon;
-use Illuminate\Support\Str;
+use App\Models\User;
+use App\Services\HpczVerificationService;
+use App\Services\SmsAlertService;
+use App\Services\UserDeletionService;
+use App\Support\AdminRoles;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Inertia\Inertia;
+use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PortalController extends Controller
@@ -99,7 +101,7 @@ class PortalController extends Controller
 
         if ($user->role !== 'admin') {
             $hub = CommunityServiceHub::where('manager_user_id', $user->id)->first();
-            if (!$hub || $donation->target_hub_id !== $hub->id) {
+            if (! $hub || $donation->target_hub_id !== $hub->id) {
                 abort(403, 'You are not authorized to confirm drop-offs for this hub.');
             }
         } else {
@@ -292,7 +294,7 @@ class PortalController extends Controller
         $user = $request->user();
         $hub = $productRequest->hub;
 
-        if ($user->role !== 'admin' && (!$hub || $hub->manager_user_id !== $user->id)) {
+        if ($user->role !== 'admin' && (! $hub || $hub->manager_user_id !== $user->id)) {
             abort(403);
         }
 
@@ -301,11 +303,11 @@ class PortalController extends Controller
         ]);
 
         $newStatus = $validated['status'];
-        $wasAlreadyFulfilled = !is_null($productRequest->fulfilled_at);
+        $wasAlreadyFulfilled = ! is_null($productRequest->fulfilled_at);
 
         $productRequest->status = $newStatus;
 
-        if ($newStatus === 'fulfilled' && !$wasAlreadyFulfilled) {
+        if ($newStatus === 'fulfilled' && ! $wasAlreadyFulfilled) {
             $productRequest->fulfilled_at = now();
 
             if ($hub) {
@@ -325,7 +327,7 @@ class PortalController extends Controller
         $productRequest->save();
 
         if (in_array($newStatus, ['ready_for_pickup', 'dispatched'], true)) {
-            app(\App\Services\SmsAlertService::class)->sendSupplyPickupAlert($productRequest);
+            app(SmsAlertService::class)->sendSupplyPickupAlert($productRequest);
         }
 
         return back()->with('success', "Request {$productRequest->request_code} updated to {$validated['status']}.");
@@ -412,7 +414,7 @@ class PortalController extends Controller
             'category_id' => $validated['category_id'],
             'author_id' => $user->id,
             'title' => $validated['title'],
-            'slug' => Str::slug($validated['title']) . '-' . rand(100, 999),
+            'slug' => Str::slug($validated['title']).'-'.rand(100, 999),
             'summary' => $validated['summary'],
             'body_content' => $validated['body_content'],
             'format' => $validated['format'],
@@ -496,7 +498,7 @@ class PortalController extends Controller
     public function approveResource(Request $request, EducationalResource $resource)
     {
         $user = $request->user();
-        if (!$user->canApproveLearningContent()) {
+        if (! $user->canApproveLearningContent()) {
             abort(403, 'Only Admins or verified health personnel can approve learning content.');
         }
 
@@ -511,7 +513,7 @@ class PortalController extends Controller
     public function rejectResource(Request $request, EducationalResource $resource)
     {
         $user = $request->user();
-        if (!$user->canApproveLearningContent()) {
+        if (! $user->canApproveLearningContent()) {
             abort(403, 'Only Admins or verified health personnel can review learning content.');
         }
 
@@ -526,7 +528,7 @@ class PortalController extends Controller
     public function reviewEducatorApplication(Request $request, User $user)
     {
         $reviewer = $request->user();
-        if (!$reviewer->canApproveLearningContent()) {
+        if (! $reviewer->canApproveLearningContent()) {
             abort(403, 'Only Admins or verified health personnel can approve educator applications.');
         }
 
@@ -569,7 +571,7 @@ class PortalController extends Controller
             'author_id' => $user->id,
             'reviewed_by_health_pro_id' => $user->id,
             'title' => $validated['title'],
-            'slug' => Str::slug($validated['title']) . '-' . rand(100, 999),
+            'slug' => Str::slug($validated['title']).'-'.rand(100, 999),
             'summary' => $validated['summary'],
             'body_content' => $validated['body_content'],
             'format' => $validated['format'],
@@ -629,6 +631,7 @@ class PortalController extends Controller
             Storage::disk('local')->delete($attachment->file_path);
         }
         $resource->delete();
+
         return back()->with('success', 'Resource deleted.');
     }
 
@@ -659,6 +662,7 @@ class PortalController extends Controller
     {
         Storage::disk('local')->delete($attachment->file_path);
         $attachment->delete();
+
         return back()->with('success', 'Document material removed.');
     }
 
@@ -686,6 +690,7 @@ class PortalController extends Controller
     public function destroyTranslation(Request $request, EducationalResourceTranslation $translation)
     {
         $translation->delete();
+
         return back()->with('success', 'Translation deleted.');
     }
 
@@ -724,6 +729,7 @@ class PortalController extends Controller
     public function destroyMyth(Request $request, MythAndFact $myth)
     {
         $myth->delete();
+
         return back()->with('success', 'Myth & Fact removed.');
     }
 
@@ -758,6 +764,7 @@ class PortalController extends Controller
     public function destroyChunk(Request $request, LunaKnowledgeChunk $chunk)
     {
         $chunk->delete();
+
         return back()->with('success', 'Knowledge chunk deleted.');
     }
 
@@ -777,6 +784,7 @@ class PortalController extends Controller
     public function destroyReviewerReferral(Request $request, HealthReferral $referral)
     {
         $referral->delete();
+
         return back()->with('success', 'Referral voucher closed/deleted.');
     }
 
@@ -855,11 +863,11 @@ class PortalController extends Controller
             'password' => 'required|string|min:8',
             'province' => 'nullable|string',
             'district' => 'nullable|string',
-            'admin_scope' => ['nullable', 'string', 'in:' . implode(',', \App\Support\AdminRoles::acceptedInputKeys())],
+            'admin_scope' => ['nullable', 'string', 'in:'.implode(',', AdminRoles::acceptedInputKeys())],
         ]);
 
-        if (!empty($validated['admin_scope'])) {
-            $validated['admin_scope'] = \App\Support\AdminRoles::normalize($validated['admin_scope']);
+        if (! empty($validated['admin_scope'])) {
+            $validated['admin_scope'] = AdminRoles::normalize($validated['admin_scope']);
         }
 
         User::create([
@@ -874,20 +882,20 @@ class PortalController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'nullable|email|max:255|unique:users,email,' . $user->id,
-            'phone' => 'nullable|string|max:30|unique:users,phone,' . $user->id,
+            'email' => 'nullable|email|max:255|unique:users,email,'.$user->id,
+            'phone' => 'nullable|string|max:30|unique:users,phone,'.$user->id,
             'role' => 'required|in:primary_user,trusted_contact,community_partner,health_reviewer,donor_sponsor,admin',
             'province' => 'nullable|string|max:100',
             'district' => 'nullable|string|max:100',
-            'admin_scope' => ['nullable', 'string', 'max:100', 'in:' . implode(',', \App\Support\AdminRoles::acceptedInputKeys())],
+            'admin_scope' => ['nullable', 'string', 'max:100', 'in:'.implode(',', AdminRoles::acceptedInputKeys())],
             'primary_track' => 'nullable|string|in:clinician_midwife,educator,counselor,peer_coach,researcher,activist',
             'credential_verification_status' => 'nullable|string|in:unsubmitted,submitted,approved,changes_requested,rejected',
             'portal_permissions' => 'nullable|array|max:10',
             'portal_permissions.*' => 'string|in:create_courses,review_approve_content,manage_clinical_care,manage_luna_knowledge,moderate_community,view_research_insights',
         ]);
 
-        if (!empty($validated['admin_scope'])) {
-            $validated['admin_scope'] = \App\Support\AdminRoles::normalize($validated['admin_scope']);
+        if (! empty($validated['admin_scope'])) {
+            $validated['admin_scope'] = AdminRoles::normalize($validated['admin_scope']);
         }
 
         if ($user->id === $request->user()->id && $validated['role'] !== 'admin') {
@@ -899,7 +907,7 @@ class PortalController extends Controller
         return back()->with('success', "User {$user->name} updated.");
     }
 
-    public function destroyUser(Request $request, User $user, \App\Services\UserDeletionService $deletionService)
+    public function destroyUser(Request $request, User $user, UserDeletionService $deletionService)
     {
         if ($user->id === $request->user()->id) {
             abort(403, 'Cannot delete your own administrator account.');
@@ -947,10 +955,20 @@ class PortalController extends Controller
         return back()->with('success', "Hub '{$hub->organization_name}' updated.");
     }
 
-    public function destroyAdminHub(Request $request, CommunityServiceHub $hub)
+    public function destroyAdminHub(Request $request, CommunityServiceHub $hub, UserDeletionService $deletionService)
     {
-        $hub->delete();
-        return back()->with('success', 'Hub removed.');
+        $orgName = $hub->organization_name;
+        $shouldDeleteManager = $request->boolean('delete_manager')
+            && $hub->manager_user_id !== null
+            && $hub->manager_user_id !== $request->user()->id;
+
+        $deletionService->deleteHubCompletely($hub, $shouldDeleteManager);
+
+        $message = $shouldDeleteManager
+            ? "Organization '{$orgName}', its records, and its manager account were permanently deleted."
+            : "Organization '{$orgName}' and all associated records were permanently deleted.";
+
+        return back()->with('success', $message);
     }
 
     // Admin: Sponsorship Campaign CRUD
@@ -991,6 +1009,7 @@ class PortalController extends Controller
     public function destroyCampaign(Request $request, SponsorshipCampaign $campaign)
     {
         $campaign->delete();
+
         return back()->with('success', 'Campaign removed.');
     }
 
@@ -1032,6 +1051,7 @@ class PortalController extends Controller
     public function destroyTopic(Request $request, CommunityTopic $topic)
     {
         $topic->delete();
+
         return back()->with('success', 'Forum topic removed.');
     }
 
@@ -1090,6 +1110,7 @@ class PortalController extends Controller
     public function destroyFaq(Request $request, Faq $faq)
     {
         $faq->delete();
+
         return back()->with('success', 'FAQ deleted.');
     }
 
@@ -1109,6 +1130,7 @@ class PortalController extends Controller
     public function destroyAdminTicket(Request $request, SupportTicket $ticket)
     {
         $ticket->delete();
+
         return back()->with('success', 'Ticket removed.');
     }
 
@@ -1117,7 +1139,7 @@ class PortalController extends Controller
     {
         $headers = [
             'Content-Type' => 'text/csv',
-            'Content-Disposition' => 'attachment; filename="mwezi-telemetry-export-' . date('Y-m-d') . '.csv"',
+            'Content-Disposition' => 'attachment; filename="mwezi-telemetry-export-'.date('Y-m-d').'.csv"',
         ];
 
         return response()->stream(function () {
@@ -1145,7 +1167,7 @@ class PortalController extends Controller
     /**
      * Admin: Manually approve or reject a clinician's HPCZ registration status.
      */
-    public function verifyHpczReviewer(Request $request, User $user, \App\Services\HpczVerificationService $hpczService)
+    public function verifyHpczReviewer(Request $request, User $user, HpczVerificationService $hpczService)
     {
         $validated = $request->validate([
             'status' => 'required|in:verified,rejected,pending_review',

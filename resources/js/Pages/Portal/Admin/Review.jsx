@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import MobileAppLayout from '@/Layouts/MobileAppLayout';
+import AppModal from '@/Components/AppModal';
 import EStudioPanel from '@/Components/EStudioPanel';
 import {
     PORTAL_PERMISSIONS,
@@ -22,6 +23,7 @@ import {
     FileText,
     ShieldCheck,
     SlidersHorizontal,
+    Trash2,
 } from 'lucide-react';
 
 export default function AdminReview({
@@ -39,6 +41,23 @@ export default function AdminReview({
     const [editingSpecialistId, setEditingSpecialistId] = useState(null);
     const [draftPerms, setDraftPerms] = useState({});
     const [draftNotes, setDraftNotes] = useState({});
+    const [deletingHub, setDeletingHub] = useState(null);
+    const [deleteManagerToo, setDeleteManagerToo] = useState(false);
+    const [deletingBusy, setDeletingBusy] = useState(false);
+
+    const handleConfirmDeleteHub = () => {
+        if (!deletingHub || deletingBusy) return;
+        setDeletingBusy(true);
+        router.delete(route('portal.admin.hubs.destroy', deletingHub.id), {
+            data: { delete_manager: deleteManagerToo },
+            preserveScroll: true,
+            onFinish: () => {
+                setDeletingBusy(false);
+                setDeletingHub(null);
+                setDeleteManagerToo(false);
+            },
+        });
+    };
 
     const getPermsFor = (rev) => {
         if (draftPerms[rev.id] !== undefined) return draftPerms[rev.id];
@@ -445,11 +464,23 @@ export default function AdminReview({
                                             <button
                                                 type="button"
                                                 onClick={() => handleHubStatus(hub.id, 'suspended')}
-                                                className="px-3.5 py-2 rounded-xl bg-rose-50 text-rose-700 text-[11px] font-bold"
+                                                className="px-3.5 py-2 rounded-xl bg-amber-50 text-amber-800 text-[11px] font-bold"
                                             >
                                                 Suspend
                                             </button>
                                         )}
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setDeleteManagerToo(false);
+                                                setDeletingHub(hub);
+                                            }}
+                                            className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold transition"
+                                            aria-label={`Delete ${hub.organization_name}`}
+                                        >
+                                            <Trash2 className="w-3.5 h-3.5" />
+                                            <span>Delete</span>
+                                        </button>
                                     </div>
                                 </div>
                             ))
@@ -586,6 +617,58 @@ export default function AdminReview({
                     </div>
                 )}
             </div>
+            <AppModal
+                open={Boolean(deletingHub)}
+                onClose={() => {
+                    if (!deletingBusy) {
+                        setDeletingHub(null);
+                        setDeleteManagerToo(false);
+                    }
+                }}
+                title="Delete Organization Permanently"
+            >
+                <div className="space-y-3">
+                    <p className="text-xs text-[#4A4158] leading-relaxed">
+                        This will permanently delete <strong className="text-[#2D2638]">{deletingHub?.organization_name}</strong> along with all of its MOUs, uploaded files, product catalog, referrals, and communication logs. This action cannot be undone.
+                    </p>
+
+                    {deletingHub?.manager && (
+                        <label className="flex items-start gap-2.5 p-3 rounded-2xl bg-rose-50/70 border border-rose-200/70 cursor-pointer">
+                            <input
+                                type="checkbox"
+                                checked={deleteManagerToo}
+                                onChange={(e) => setDeleteManagerToo(e.target.checked)}
+                                className="mt-0.5 rounded border-rose-300 text-rose-600 focus:ring-rose-500"
+                            />
+                            <span className="text-[11px] text-rose-900 leading-snug">
+                                Also permanently delete the manager user account (<strong>{deletingHub.manager.name}</strong>{deletingHub.manager.email ? ` · ${deletingHub.manager.email}` : ''}) and all of their data.
+                            </span>
+                        </label>
+                    )}
+
+                    <div className="flex items-center gap-2 pt-1">
+                        <button
+                            type="button"
+                            disabled={deletingBusy}
+                            onClick={() => {
+                                setDeletingHub(null);
+                                setDeleteManagerToo(false);
+                            }}
+                            className="flex-1 py-2.5 rounded-full bg-slate-100 text-[#4A4158] text-xs font-bold"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="button"
+                            disabled={deletingBusy}
+                            onClick={handleConfirmDeleteHub}
+                            className="flex-1 py-2.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold disabled:opacity-50"
+                        >
+                            {deletingBusy ? 'Deleting...' : 'Delete Permanently'}
+                        </button>
+                    </div>
+                </div>
+            </AppModal>
         </MobileAppLayout>
     );
 }

@@ -13,7 +13,6 @@ use App\Models\Donation;
 use App\Models\EducationalResource;
 use App\Models\HealthReferral;
 use App\Models\LunaConversation;
-use App\Models\MeImpactEvent;
 use App\Models\MythAndFact;
 use App\Models\ParentChildMessage;
 use App\Models\ProductAndEmergencyRequest;
@@ -36,6 +35,11 @@ class UserDeletionService
      */
     public function deleteCompletely(User $user): void
     {
+        $managedHubs = CommunityServiceHub::where('manager_user_id', $user->id)->get();
+        foreach ($managedHubs as $hub) {
+            $this->deleteHubCompletely($hub, false);
+        }
+
         $filesToDelete = $this->collectUserMediaPaths($user);
 
         DB::transaction(function () use ($user) {
@@ -102,9 +106,7 @@ class UserDeletionService
                 DB::table('password_reset_tokens')->where('email', $user->email)->delete();
             }
 
-            // 7. Partner Hubs managed solely by this user & sponsorship records
-            CommunityServiceHub::where('manager_user_id', $userId)->delete();
-
+            // 7. Sponsorship records
             // Completed sponsorship payments remain anonymized for financial audit; pending pledges removed.
             Donation::where('donor_user_id', $userId)
                 ->where('payment_status', '!=', 'completed')
@@ -136,17 +138,110 @@ class UserDeletionService
             if (Schema::hasTable('admin_documents')) {
                 DB::table('admin_documents')->where('uploaded_by', $userId)->update(['uploaded_by' => null]);
             }
+            if (Schema::hasTable('educational_resource_attachments') && Schema::hasColumn('educational_resource_attachments', 'uploaded_by')) {
+                DB::table('educational_resource_attachments')->where('uploaded_by', $userId)->update(['uploaded_by' => null]);
+            }
+            if (Schema::hasColumn('users', 'educator_approved_by')) {
+                User::where('educator_approved_by', $userId)->update(['educator_approved_by' => null]);
+            }
+            if (Schema::hasColumn('users', 'credential_reviewed_by')) {
+                User::where('credential_reviewed_by', $userId)->update(['credential_reviewed_by' => null]);
+            }
 
             $user->delete();
         });
 
         // Remove physical media files outside the DB transaction
         foreach ($filesToDelete as $entry) {
-            if (!$entry['path']) {
+            if (! $entry['path']) {
                 continue;
             }
             Storage::disk($entry['disk'])->delete($entry['path']);
         }
+    }
+
+    /**
+     * Permanently delete a support organization (CommunityServiceHub) and all its
+     * associated products, MOUs, communications, referrals, and uploaded files.
+     * Optionally deletes the non-admin manager account as well.
+     */
+    public function deleteHubCompletely(CommunityServiceHub $hub, bool $deleteManager = false): void
+    {
+        $filesToDelete = $this->collectHubMediaPaths($hub);
+        $managerToDelete = null;
+
+        DB::transaction(function () use ($hub, $deleteManager, &$managerToDelete) {
+            $hubId = $hub->id;
+
+            if ($deleteManager && $hub->manager_user_id) {
+                $candidate = User::find($hub->manager_user_id);
+                if ($candidate && $candidate->role !== 'admin') {
+                    $managerToDelete = $candidate;
+                }
+            }
+
+            if (Schema::hasColumn('users', 'default_hub_id')) {
+                User::where('default_hub_id', $hubId)->update(['default_hub_id' => null]);
+            }
+
+            if (Schema::hasColumn('donations', 'target_hub_id')) {
+                Donation::where('target_hub_id', $hubId)->update(['target_hub_id' => null]);
+            }
+
+            ProductAndEmergencyRequest::where('assigned_hub_id', $hubId)
+                ->update(['assigned_hub_id' => null]);
+
+            HealthReferral::where('hub_id', $hubId)->delete();
+            $hub->products()->delete();
+
+            if (Schema::hasTable('partner_mous')) {
+                DB::table('partner_mous')->where('hub_id', $hubId)->delete();
+            }
+            if (Schema::hasTable('partner_communications')) {
+                DB::table('partner_communications')->where('hub_id', $hubId)->delete();
+            }
+
+            $hub->delete();
+        });
+
+        foreach ($filesToDelete as $entry) {
+            if (! $entry['path']) {
+                continue;
+            }
+            Storage::disk($entry['disk'])->delete($entry['path']);
+        }
+
+        if ($managerToDelete) {
+            $this->deleteCompletely($managerToDelete);
+        }
+    }
+
+    /**
+     * Collect local/public disk paths owned by a hub (MOU files, local logo) before deletion.
+     *
+     * @return array<int, array{disk: string, path: string}>
+     */
+    private function collectHubMediaPaths(CommunityServiceHub $hub): array
+    {
+        $paths = [];
+
+        if ($hub->logo_url && ! str_starts_with($hub->logo_url, 'http')) {
+            $paths[] = ['disk' => 'public', 'path' => ltrim(str_replace('/storage/', '', $hub->logo_url), '/')];
+        }
+
+        if (Schema::hasTable('partner_mous')) {
+            $mouPaths = DB::table('partner_mous')
+                ->where('hub_id', $hub->id)
+                ->whereNotNull('document_path')
+                ->pluck('document_path');
+
+            foreach ($mouPaths as $docPath) {
+                $paths[] = ['disk' => 'public', 'path' => $docPath];
+                $paths[] = ['disk' => 'local', 'path' => $docPath];
+            }
+        }
+
+        return $paths;
     }
 
     /**
@@ -157,7 +252,7 @@ class UserDeletionService
         $paths = [];
         $userId = $user->id;
 
-        if ($user->avatar && !str_starts_with($user->avatar, 'http')) {
+        if ($user->avatar && ! str_starts_with($user->avatar, 'http')) {
             $paths[] = ['disk' => 'public', 'path' => ltrim(str_replace('/storage/', '', $user->avatar), '/')];
         }
 

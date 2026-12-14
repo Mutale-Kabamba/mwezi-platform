@@ -167,10 +167,24 @@ export default function AdminUsers({ users = [], counts = {}, adminRoleOptions =
         });
     };
 
+    const [deletingUser, setDeletingUser] = useState(null);
+    const [deletingBusy, setDeletingBusy] = useState(false);
+
     const handleDelete = (u) => {
         if (u.id === currentUserId) return;
-        if (!window.confirm(`Delete account for ${u.name}? This cannot be undone.`)) return;
-        router.delete(route('portal.admin.users.destroy', u.id), { preserveScroll: true });
+        setDeletingUser(u);
+    };
+
+    const handleConfirmDeleteUser = () => {
+        if (!deletingUser || deletingBusy) return;
+        setDeletingBusy(true);
+        router.delete(route('portal.admin.users.destroy', deletingUser.id), {
+            preserveScroll: true,
+            onFinish: () => {
+                setDeletingBusy(false);
+                setDeletingUser(null);
+            },
+        });
     };
 
     return (
@@ -615,6 +629,21 @@ export default function AdminUsers({ users = [], counts = {}, adminRoleOptions =
                     >
                         {editForm.processing ? 'Saving...' : 'Save Changes'}
                     </button>
+
+                    {editingUser && editingUser.id !== currentUserId && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                const target = editingUser;
+                                setEditingUser(null);
+                                setDeletingUser(target);
+                            }}
+                            className="w-full py-2.5 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition"
+                        >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>Delete Account Permanently</span>
+                        </button>
+                    )}
                 </form>
             </AppModal>
 
@@ -642,6 +671,38 @@ export default function AdminUsers({ users = [], counts = {}, adminRoleOptions =
                         {passwordForm.processing ? 'Updating...' : 'Set New Password'}
                     </button>
                 </form>
+            </AppModal>
+            {/* DELETE USER CONFIRMATION MODAL */}
+            <AppModal
+                open={Boolean(deletingUser)}
+                onClose={() => !deletingBusy && setDeletingUser(null)}
+                title="Delete User Permanently"
+            >
+                <div className="space-y-3">
+                    <p className="text-xs text-[#4A4158] leading-relaxed">
+                        Permanently delete <strong className="text-[#2D2638]">{deletingUser?.name}</strong>
+                        {deletingUser?.email || deletingUser?.phone ? ` (${deletingUser.email || deletingUser.phone})` : ''}?
+                        This removes their account, any organization they solely manage, uploaded files, messages, and all associated platform data. This cannot be undone.
+                    </p>
+                    <div className="flex items-center gap-2 pt-1">
+                        <button
+                            type="button"
+                            disabled={deletingBusy}
+                            onClick={() => setDeletingUser(null)}
+                            className="flex-1 py-2.5 rounded-full bg-slate-100 text-[#4A4158] text-xs font-bold"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="button"
+                            disabled={deletingBusy}
+                            onClick={handleConfirmDeleteUser}
+                            className="flex-1 py-2.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold disabled:opacity-50"
+                        >
+                            {deletingBusy ? 'Deleting...' : 'Delete Permanently'}
+                        </button>
+                    </div>
+                </div>
             </AppModal>
         </MobileAppLayout>
     );

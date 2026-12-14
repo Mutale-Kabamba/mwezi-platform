@@ -22,6 +22,9 @@ export default function AdminPartners({ hubs = [], mous = [], communications = [
     const [activeTab, setActiveTab] = useState('orgs');
     const [showMouModal, setShowMouModal] = useState(false);
     const [showCommModal, setShowCommModal] = useState(false);
+    const [deletingHub, setDeletingHub] = useState(null);
+    const [deleteManagerToo, setDeleteManagerToo] = useState(false);
+    const [deletingBusy, setDeletingBusy] = useState(false);
 
     const mouForm = useForm({
         hub_id: hubs[0]?.id || '',
@@ -42,6 +45,20 @@ export default function AdminPartners({ hubs = [], mous = [], communications = [
 
     const handleHubStatus = (hubId, verification_status) => {
         router.patch(route('portal.admin.hubs.status', hubId), { verification_status }, { preserveScroll: true });
+    };
+
+    const handleConfirmDeleteHub = () => {
+        if (!deletingHub || deletingBusy) return;
+        setDeletingBusy(true);
+        router.delete(route('portal.admin.hubs.destroy', deletingHub.id), {
+            data: { delete_manager: deleteManagerToo },
+            preserveScroll: true,
+            onFinish: () => {
+                setDeletingBusy(false);
+                setDeletingHub(null);
+                setDeleteManagerToo(false);
+            },
+        });
     };
 
     const handleSponsorListing = (donationId, listed) => {
@@ -172,12 +189,12 @@ export default function AdminPartners({ hubs = [], mous = [], communications = [
                                         )}
                                     </div>
 
-                                    <div className="flex items-center space-x-2 pt-1">
+                                    <div className="flex flex-wrap items-center gap-2 pt-1">
                                         {hub.verification_status !== 'verified' && (
                                             <button
                                                 type="button"
                                                 onClick={() => handleHubStatus(hub.id, 'verified')}
-                                                className="flex-1 py-2 rounded-xl bg-emerald-600 text-white text-[11px] font-bold"
+                                                className="flex-1 py-2 px-3 rounded-xl bg-emerald-600 text-white text-[11px] font-bold"
                                             >
                                                 Approve Partner
                                             </button>
@@ -186,11 +203,23 @@ export default function AdminPartners({ hubs = [], mous = [], communications = [
                                             <button
                                                 type="button"
                                                 onClick={() => handleHubStatus(hub.id, 'suspended')}
-                                                className="px-3.5 py-2 rounded-xl bg-rose-50 text-rose-700 text-[11px] font-bold"
+                                                className="px-3.5 py-2 rounded-xl bg-amber-50 text-amber-800 text-[11px] font-bold"
                                             >
                                                 Suspend
                                             </button>
                                         )}
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setDeleteManagerToo(false);
+                                                setDeletingHub(hub);
+                                            }}
+                                            className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold transition"
+                                            aria-label={`Delete ${hub.organization_name}`}
+                                        >
+                                            <Trash2 className="w-3.5 h-3.5" />
+                                            <span>Delete</span>
+                                        </button>
                                     </div>
                                 </div>
                             ))
@@ -472,6 +501,59 @@ export default function AdminPartners({ hubs = [], mous = [], communications = [
                         {commForm.processing ? 'Saving...' : 'Save Log'}
                     </button>
                 </form>
+            </AppModal>
+            {/* DELETE ORGANIZATION CONFIRMATION MODAL */}
+            <AppModal
+                open={Boolean(deletingHub)}
+                onClose={() => {
+                    if (!deletingBusy) {
+                        setDeletingHub(null);
+                        setDeleteManagerToo(false);
+                    }
+                }}
+                title="Delete Organization Permanently"
+            >
+                <div className="space-y-3">
+                    <p className="text-xs text-[#4A4158] leading-relaxed">
+                        This will permanently delete <strong className="text-[#2D2638]">{deletingHub?.organization_name}</strong> along with all of its MOUs, uploaded files, product catalog, referrals, and communication logs. This action cannot be undone.
+                    </p>
+
+                    {deletingHub?.manager && (
+                        <label className="flex items-start gap-2.5 p-3 rounded-2xl bg-rose-50/70 border border-rose-200/70 cursor-pointer">
+                            <input
+                                type="checkbox"
+                                checked={deleteManagerToo}
+                                onChange={(e) => setDeleteManagerToo(e.target.checked)}
+                                className="mt-0.5 rounded border-rose-300 text-rose-600 focus:ring-rose-500"
+                            />
+                            <span className="text-[11px] text-rose-900 leading-snug">
+                                Also permanently delete the manager user account (<strong>{deletingHub.manager.name}</strong>{deletingHub.manager.email ? ` · ${deletingHub.manager.email}` : ''}) and all of their data.
+                            </span>
+                        </label>
+                    )}
+
+                    <div className="flex items-center gap-2 pt-1">
+                        <button
+                            type="button"
+                            disabled={deletingBusy}
+                            onClick={() => {
+                                setDeletingHub(null);
+                                setDeleteManagerToo(false);
+                            }}
+                            className="flex-1 py-2.5 rounded-full bg-slate-100 text-[#4A4158] text-xs font-bold"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="button"
+                            disabled={deletingBusy}
+                            onClick={handleConfirmDeleteHub}
+                            className="flex-1 py-2.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold disabled:opacity-50"
+                        >
+                            {deletingBusy ? 'Deleting...' : 'Delete Permanently'}
+                        </button>
+                    </div>
+                </div>
             </AppModal>
         </MobileAppLayout>
     );
