@@ -29,43 +29,43 @@ const FORMAT_META = {
         label: 'Video',
         icon: Play,
         tint: 'bg-purple-50 text-[#7C3AED]',
-        coverBg: 'bg-gradient-to-br from-[#6D28D9] to-[#9333EA] text-white',
+        coverBg: 'bg-m3-primary text-m3-on-primary',
     },
     checklist: {
         label: 'Checklist',
         icon: ListChecks,
         tint: 'bg-emerald-50 text-emerald-600',
-        coverBg: 'bg-gradient-to-br from-emerald-50 to-teal-100/90 text-emerald-700 border border-emerald-200/70',
+        coverBg: 'bg-m3-tertiary-container text-m3-on-tertiary-container',
     },
     step_by_step_guide: {
         label: 'Guide',
         icon: ListChecks,
         tint: 'bg-indigo-50 text-indigo-600',
-        coverBg: 'bg-gradient-to-br from-indigo-50 to-purple-100/90 text-indigo-700 border border-indigo-200/70',
+        coverBg: 'bg-m3-primary-container text-m3-on-primary-container',
     },
     infographic: {
         label: 'Visual',
         icon: ImageIcon,
         tint: 'bg-amber-50 text-amber-600',
-        coverBg: 'bg-gradient-to-br from-amber-50 to-orange-100/90 text-amber-700 border border-amber-200/70',
+        coverBg: 'bg-m3-secondary-container text-m3-on-secondary-container',
     },
     audio_guide: {
         label: 'Audio',
         icon: Volume2,
         tint: 'bg-rose-50 text-rose-500',
-        coverBg: 'bg-gradient-to-br from-rose-50 to-pink-100/90 text-rose-600 border border-rose-200/70',
+        coverBg: 'bg-m3-secondary-container text-m3-on-secondary-container',
     },
     quiz: {
         label: 'Quiz',
         icon: HelpCircle,
         tint: 'bg-purple-50 text-[#7C3AED]',
-        coverBg: 'bg-gradient-to-br from-purple-50 to-fuchsia-100/90 text-[#6D28D9] border border-purple-200/70',
+        coverBg: 'bg-m3-primary-container text-m3-on-primary-container',
     },
     article: {
         label: 'Read',
         icon: BookOpen,
         tint: 'bg-slate-100/90 text-[#5E546B]',
-        coverBg: 'bg-gradient-to-br from-[#F3EEFC] to-[#E9DFFC] text-[#6D28D9] border border-purple-200/70',
+        coverBg: 'bg-m3-primary-container text-m3-on-primary-container',
     },
 };
 
@@ -165,7 +165,7 @@ export default function LearnIndex({
                 {/* 2. SLEEK FEATURED QUIZ CARD (Myths vs Facts) */}
                 <Link
                     href="/learn/myths-facts"
-                    className="flex items-center justify-between p-4 bg-gradient-to-br from-[#7C3AED] via-[#6D28D9] to-[#5B21B6] rounded-[24px] text-white shadow-[0_12px_28px_-10px_rgba(124,58,237,0.45)] group transition active:scale-[0.99]"
+                    className="flex items-center justify-between p-4 bg-m3-primary text-m3-on-primary rounded-m3-xl group transition active:scale-[0.99]"
                 >
                     <div className="space-y-1 min-w-0 pr-3">
                         <span className="inline-flex items-center space-x-1 text-[10px] font-medium text-purple-200">
@@ -340,7 +340,7 @@ export default function LearnIndex({
                                         className="block bg-white/95 backdrop-blur-xl rounded-[24px] border border-purple-100/80 shadow-[0_8px_24px_-12px_rgba(45,38,56,0.12)] overflow-hidden hover:shadow-md transition group active:scale-[0.99]"
                                     >
                                         {/* Top: Full-width Video Thumbnail with Centered Play Button */}
-                                        <div className="relative w-full aspect-video bg-gradient-to-br from-[#3B1764] via-[#5B21B6] to-[#7C3AED] overflow-hidden">
+                                        <div className="relative w-full aspect-video bg-m3-inverse-surface overflow-hidden">
                                             {videoThumb ? (
                                                 <img
                                                     src={videoThumb}

@@ -4,23 +4,26 @@ import MobileAppLayout from '@/Layouts/MobileAppLayout';
 import { useTranslation } from '@/i18n/LanguageContext';
 import { PROVINCE_NAMES } from '@/constants/zambiaLocations';
 import {
-    ArrowLeft,
+    Check,
+    Clock,
     MapPin,
     Phone,
-    Clock,
-    CheckCircle2,
-    AlertTriangle,
-    Building2,
-    Filter,
-    Navigation
 } from 'lucide-react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
+const HUB_TYPE_CHIPS = [
+    { value: '', label: 'All' },
+    { value: 'school', label: 'Schools' },
+    { value: 'ngo', label: 'NGOs' },
+    { value: 'clinic', label: 'Clinics' },
+    { value: 'safe_space', label: 'Safe Spaces' },
+];
+
 export default function DirectoryMap({
     hubs = [],
     selectedProvince = '',
-    selectedHubType = ''
+    selectedHubType = '',
 }) {
     const { t } = useTranslation();
     const mapContainerRef = useRef(null);
@@ -29,18 +32,20 @@ export default function DirectoryMap({
 
     const [activeHub, setActiveHub] = useState(hubs[0] || null);
 
-    // Initialize Leaflet map
+    useEffect(() => {
+        setActiveHub(hubs[0] || null);
+    }, [hubs]);
+
     useEffect(() => {
         if (!mapContainerRef.current) return;
 
-        // Default Lusaka coordinates
         const centerLat = hubs.length > 0 ? hubs[0].latitude : -15.4167;
         const centerLng = hubs.length > 0 ? hubs[0].longitude : 28.2833;
 
         if (!mapInstanceRef.current) {
             const map = L.map(mapContainerRef.current).setView([centerLat, centerLng], 12);
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                attribution: '&copy; OpenStreetMap contributors'
+                attribution: '&copy; OpenStreetMap contributors',
             }).addTo(map);
 
             mapInstanceRef.current = map;
@@ -48,26 +53,24 @@ export default function DirectoryMap({
 
         const map = mapInstanceRef.current;
 
-        // Clear existing markers
-        markersRef.current.forEach(m => map.removeLayer(m));
+        markersRef.current.forEach((m) => map.removeLayer(m));
         markersRef.current = [];
 
-        // Custom Mwezi Map Marker Icon
         const mweziIcon = L.divIcon({
             className: 'custom-mwezi-pin',
-            html: `<div style="background-color: #F98B88; width: 28px; height: 28px; border-radius: 50%; border: 3px solid white; box-shadow: 0 4px 10px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 11px;">M</div>`,
+            html: '<div style="background-color: #6D28D9; width: 28px; height: 28px; border-radius: 50%; border: 3px solid white; box-shadow: 0 4px 10px rgba(46,16,101,0.35); display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 11px;">M</div>',
             iconSize: [28, 28],
             iconAnchor: [14, 28],
         });
 
-        hubs.forEach(hub => {
+        hubs.forEach((hub) => {
             const marker = L.marker([hub.latitude, hub.longitude], { icon: mweziIcon })
                 .addTo(map)
                 .bindPopup(`
                     <div style="font-family: Poppins, sans-serif; font-size: 11px;">
                         <strong>${hub.organization_name}</strong><br/>
                         ${hub.address}<br/>
-                        <span style="color: #8E484B; font-weight: bold;">Free Pads: ${hub.free_pad_stock_level}</span>
+                        <span style="color: #6D28D9; font-weight: bold;">Free Pads: ${hub.free_pad_stock_level}</span>
                     </div>
                 `);
 
@@ -92,20 +95,26 @@ export default function DirectoryMap({
     };
 
     return (
-        <MobileAppLayout title={t('support_map_btn', 'Hub Locator')} backUrl="/support">
+        <MobileAppLayout
+            title={t('support_map_btn', 'Hub Locator')}
+            subtitle={`${hubs.length} verified hub${hubs.length === 1 ? '' : 's'}`}
+            backUrl="/support"
+        >
             <Head title="Service Directory & Free Pad Map - Mwezi" />
 
-            <div className="space-y-3">
-
-                {/* Filters */}
-                <div className="flex items-center justify-end">
-
-                    <div className="flex items-center space-x-1.5">
+            <div className="space-y-3 pb-6">
+                {/* Compact M3 Filter Row: Province select + Expressive Type Filter Chips */}
+                <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                        <span className="text-m3-label-m text-m3-on-surface-variant inline-flex items-center gap-1">
+                            <MapPin className="w-3.5 h-3.5 text-m3-primary" />
+                            <span>Province</span>
+                        </span>
                         <select
                             value={selectedProvince}
                             onChange={(e) => handleFilter(e.target.value, selectedHubType)}
                             aria-label="Filter by province"
-                            className="py-1.5 px-2 bg-white border border-gray-200 rounded-xl text-xs font-semibold text-gray-700"
+                            className="py-1.5 px-3 bg-m3-surface-container-low border border-m3-outline-variant rounded-full text-m3-label-m text-m3-on-surface focus:border-m3-primary focus:ring-2 focus:ring-m3-primary/20"
                         >
                             <option value="">All Provinces</option>
                             {PROVINCE_NAMES.map((prov) => (
@@ -114,112 +123,149 @@ export default function DirectoryMap({
                                 </option>
                             ))}
                         </select>
+                    </div>
 
-                        <select
-                            value={selectedHubType}
-                            onChange={(e) => handleFilter(selectedProvince, e.target.value)}
-                            aria-label="Filter by facility type"
-                            className="py-1.5 px-2 bg-white border border-gray-200 rounded-xl text-xs font-semibold text-gray-700"
-                        >
-                            <option value="">All Types</option>
-                            <option value="school">Schools</option>
-                            <option value="ngo">NGOs</option>
-                            <option value="clinic">Clinics</option>
-                            <option value="safe_space">Safe Spaces</option>
-                        </select>
+                    <div role="group" aria-label="Filter by facility type" className="-mx-1 px-1 flex gap-1.5 overflow-x-auto hide-scrollbar">
+                        {HUB_TYPE_CHIPS.map((chip) => {
+                            const isSelected = selectedHubType === chip.value;
+                            return (
+                                <button
+                                    key={chip.value || 'all'}
+                                    type="button"
+                                    aria-pressed={isSelected}
+                                    onClick={() => handleFilter(selectedProvince, chip.value)}
+                                    className={`shrink-0 inline-flex items-center gap-1 min-h-8 px-3 text-m3-label-m whitespace-nowrap transition-all duration-m3-short ease-m3-spatial active:scale-95 ${
+                                        isSelected
+                                            ? 'rounded-full bg-m3-secondary-container text-m3-on-secondary-container'
+                                            : 'rounded-m3-sm border border-m3-outline text-m3-on-surface-variant hover:bg-m3-on-surface/[0.08]'
+                                    }`}
+                                >
+                                    {isSelected && <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
+                                    <span>{chip.label}</span>
+                                </button>
+                            );
+                        })}
                     </div>
                 </div>
 
-                {/* LEAFLET MAP CONTAINER (20px rounded) */}
-                <div className="w-full h-56 bg-white rounded-[20px] shadow-sm border border-mwezi-primary/40 overflow-hidden relative">
+                {/* Compact M3 Map Container */}
+                <div className="w-full h-52 bg-m3-surface-container-low rounded-m3-xl border border-m3-outline-variant/70 overflow-hidden relative">
                     <div ref={mapContainerRef} className="w-full h-full" />
                 </div>
 
-                {/* ACTIVE SELECTED HUB CARD */}
+                {/* Active Selected Hub Card (M3 Expressive Tonal Container) */}
                 {activeHub && (
-                    <div className="bg-white rounded-[20px] p-4 shadow-sm border border-mwezi-accent/60 space-y-3">
-                        <div className="flex items-start justify-between">
-                            <div>
-                                <span className="text-[9px] font-bold uppercase tracking-wider text-mwezi-tertiary bg-mwezi-secondary/60 px-2 py-0.5 rounded-full capitalize">
-                                    {activeHub.hub_type?.replace('_', ' ')}
+                    <section className="rounded-m3-xl bg-m3-primary-container/60 border border-m3-primary/30 p-3.5 space-y-2.5">
+                        <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                                <span className="inline-block px-2 py-0.5 rounded-full bg-m3-surface-container-lowest text-m3-primary text-m3-label-s capitalize">
+                                    {activeHub.hub_type?.replace(/_/g, ' ')}
                                 </span>
-                                <h3 className="font-heading font-bold text-sm text-gray-900 mt-1 leading-tight">
+                                <h2 className="text-m3-title-m text-m3-on-surface mt-1 leading-snug break-words">
                                     {activeHub.organization_name}
-                                </h3>
-                                <p className="text-xs text-gray-600 mt-0.5">{activeHub.address}</p>
+                                </h2>
+                                <p className="text-m3-body-s text-m3-on-surface-variant mt-0.5">
+                                    {activeHub.address}
+                                </p>
                             </div>
 
-                            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${activeHub.free_pad_stock_level === 'in_stock'
-                                ? 'bg-emerald-100 text-emerald-800'
-                                : 'bg-amber-100 text-amber-800'
-                                }`}>
-                                {activeHub.free_pad_stock_level === 'in_stock' ? 'Pads In Stock' : 'Low Stock'}
+                            <span
+                                className={`shrink-0 px-2.5 py-0.5 rounded-full text-m3-label-s ${
+                                    activeHub.free_pad_stock_level === 'in_stock'
+                                        ? 'bg-m3-tertiary-container text-m3-on-tertiary-container'
+                                        : 'bg-m3-secondary-container text-m3-on-secondary-container'
+                                }`}
+                            >
+                                {activeHub.free_pad_stock_level === 'in_stock' ? 'Pads in stock' : 'Low stock'}
                             </span>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-2 text-[11px] text-gray-600 pt-1 border-t border-gray-100">
-                            <div className="flex items-center space-x-1.5">
-                                <Clock className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-m3-body-s text-m3-on-surface-variant pt-2 border-t border-m3-outline-variant/60">
+                            <div className="flex items-center gap-1.5">
+                                <Clock className="w-3.5 h-3.5 text-m3-primary shrink-0" />
                                 <span className="leading-snug">{activeHub.operating_hours}</span>
                             </div>
-                            <div className="flex items-center space-x-1.5">
-                                <Phone className="w-3.5 h-3.5 text-gray-400" />
+                            <div className="flex items-center gap-1.5">
+                                <Phone className="w-3.5 h-3.5 text-m3-primary shrink-0" />
                                 <span>{activeHub.contact_phone}</span>
                             </div>
                         </div>
 
-                        <div className="flex space-x-2 pt-1">
+                        <div className="flex items-center gap-2 pt-0.5">
                             <Link
                                 href="/support/request"
-                                className="flex-1 py-2.5 bg-mwezi-accent text-white font-bold rounded-[16px] text-xs text-center shadow-sm hover:bg-mwezi-accent/90 transition"
+                                className="flex-1 min-h-10 px-4 rounded-full bg-m3-primary text-m3-on-primary text-m3-label-l flex items-center justify-center hover:opacity-95 active:scale-[0.98] transition"
                             >
                                 Request Free Pack Here
                             </Link>
-
                             <a
                                 href={`tel:${activeHub.contact_phone}`}
-                                className="py-2.5 px-4 bg-gray-100 text-gray-700 font-bold rounded-[16px] text-xs flex items-center justify-center hover:bg-gray-200 transition"
+                                aria-label={`Call ${activeHub.organization_name}`}
+                                className="min-h-10 px-4 rounded-full bg-m3-surface-container-lowest text-m3-primary text-m3-label-l inline-flex items-center justify-center gap-1.5 hover:bg-m3-surface-container transition active:scale-95"
                             >
-                                <Phone className="w-3.5 h-3.5" />
+                                <Phone className="w-4 h-4" />
+                                <span>Call</span>
                             </a>
                         </div>
-                    </div>
+                    </section>
                 )}
 
-                {/* ALL HUBS LIST */}
-                <div className="space-y-2 pt-1">
-                    <h3 className="font-heading font-bold text-xs text-mwezi-tertiary uppercase tracking-wider px-1">
-                        Verified Hubs in this District ({hubs.length})
+                {/* All Hubs List */}
+                <section aria-labelledby="verified-hubs-list" className="space-y-2">
+                    <h3 id="verified-hubs-list" className="px-1 text-m3-title-s text-m3-on-surface-variant">
+                        Verified hubs ({hubs.length})
                     </h3>
 
-                    {hubs.map((hub) => (
-                        <div
-                            key={hub.id}
-                            onClick={() => {
-                                setActiveHub(hub);
-                                if (mapInstanceRef.current) {
-                                    mapInstanceRef.current.setView([hub.latitude, hub.longitude], 14);
-                                }
-                            }}
-                            className={`p-3 rounded-[16px] border transition cursor-pointer flex items-center justify-between ${activeHub?.id === hub.id
-                                ? 'bg-mwezi-primary/30 border-mwezi-tertiary'
-                                : 'bg-white border-gray-100 hover:bg-gray-50'
-                                }`}
-                        >
-                            <div>
-                                <h4 className="font-bold text-xs text-gray-800">{hub.organization_name}</h4>
-                                <p className="text-[10px] text-gray-500">{hub.district}, {hub.province}</p>
-                            </div>
+                    {hubs.length === 0 ? (
+                        <p className="p-4 rounded-m3-lg-inc bg-m3-surface-container-low text-center text-m3-body-s text-m3-on-surface-variant">
+                            No hubs match the selected filter.
+                        </p>
+                    ) : (
+                        <ul className="space-y-1.5">
+                            {hubs.map((hub) => {
+                                const isSelected = activeHub?.id === hub.id;
+                                return (
+                                    <li key={hub.id}>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setActiveHub(hub);
+                                                if (mapInstanceRef.current) {
+                                                    mapInstanceRef.current.setView([hub.latitude, hub.longitude], 14);
+                                                }
+                                            }}
+                                            className={`w-full text-left p-3 rounded-m3-lg border transition-colors duration-m3-short flex items-center justify-between gap-2 ${
+                                                isSelected
+                                                    ? 'bg-m3-primary-container text-m3-on-primary-container border-m3-primary'
+                                                    : 'bg-m3-surface-container-low text-m3-on-surface border-m3-outline-variant/60 hover:bg-m3-surface-container'
+                                            }`}
+                                        >
+                                            <div className="min-w-0">
+                                                <h4 className="text-m3-title-s leading-snug break-words">
+                                                    {hub.organization_name}
+                                                </h4>
+                                                <p className="text-m3-body-s opacity-80">
+                                                    {hub.district}, {hub.province}
+                                                </p>
+                                            </div>
 
-                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${hub.free_pad_stock_level === 'in_stock' ? 'text-emerald-700 bg-emerald-50' : 'text-amber-700 bg-amber-50'
-                                }`}>
-                                {hub.free_pad_stock_level === 'in_stock' ? 'In Stock' : 'Low Stock'}
-                            </span>
-                        </div>
-                    ))}
-                </div>
+                                            <span
+                                                className={`shrink-0 px-2.5 py-0.5 rounded-full text-m3-label-s ${
+                                                    hub.free_pad_stock_level === 'in_stock'
+                                                        ? 'bg-m3-tertiary-container text-m3-on-tertiary-container'
+                                                        : 'bg-m3-secondary-container text-m3-on-secondary-container'
+                                                }`}
+                                            >
+                                                {hub.free_pad_stock_level === 'in_stock' ? 'In stock' : 'Low stock'}
+                                            </span>
+                                        </button>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    )}
+                </section>
             </div>
         </MobileAppLayout>
     );
 }
-

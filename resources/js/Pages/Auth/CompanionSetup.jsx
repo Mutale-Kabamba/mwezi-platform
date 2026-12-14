@@ -58,7 +58,7 @@ export default function CompanionSetup({ initialCode = '', connection = null }) 
     };
 
     return (
-        <div className="min-h-screen bg-gradient-to-tr from-[#FBECEF] via-[#F4F1F4] to-[#EBF3F5] flex items-center justify-center p-0 sm:py-6 sm:px-4 font-sans selection:bg-rose-100 selection:text-rose-900">
+        <div className="min-h-screen bg-m3-surface flex items-center justify-center p-0 sm:py-6 sm:px-4 font-sans selection:bg-m3-secondary-container selection:text-m3-on-secondary-container">
             <Head title="Companion Setup - Mwezi" />
 
             {/* NATIVE PHONE FRAME */}

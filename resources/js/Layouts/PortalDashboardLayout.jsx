@@ -93,7 +93,7 @@ export default function PortalDashboardLayout({
                 <div className="p-6">
                     {/* Brand Banner */}
                     <div className="flex items-center space-x-3 mb-8">
-                        <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-rose-300 via-pink-200 to-purple-300 border border-white flex items-center justify-center shadow-xs">
+                        <div className="w-10 h-10 rounded-m3-md bg-m3-primary-container text-m3-on-primary-container flex items-center justify-center">
                             <span className="font-heading font-extrabold text-xl text-[#2D2638]">M</span>
                         </div>
                         <div>
@@ -151,7 +151,7 @@ export default function PortalDashboardLayout({
                 <div className="p-4 border-t border-white/75 bg-white/35">
                     <div className="flex items-center justify-between mb-3">
                         <div className="flex items-center space-x-2">
-                            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-rose-200 to-purple-200 border border-white flex items-center justify-center font-bold text-xs text-[#2D2638]">
+                            <div className="w-8 h-8 rounded-full bg-m3-secondary-container text-m3-on-secondary-container flex items-center justify-center font-bold text-xs">
                                 {user?.name?.charAt(0) || 'U'}
                             </div>
                             <div className="min-w-0">

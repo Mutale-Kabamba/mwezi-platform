@@ -118,7 +118,7 @@ export default function TrustedCircleManage({
 
                 {/* 2. INCOMING REQUESTS TO THIS USER (IF ANY) */}
                 {incomingRequests.length > 0 && (
-                    <div className="p-4 bg-gradient-to-r from-amber-50 to-rose-50 rounded-2xl border border-amber-200 shadow-sm space-y-3">
+                    <div className="p-3.5 bg-m3-secondary-container text-m3-on-secondary-container rounded-m3-lg-inc space-y-2.5">
                         <div className="flex items-center space-x-2">
                             <Clock className="w-4 h-4 text-amber-600 animate-pulse" />
                             <h3 className="font-heading font-bold text-xs text-amber-900 uppercase tracking-wider">

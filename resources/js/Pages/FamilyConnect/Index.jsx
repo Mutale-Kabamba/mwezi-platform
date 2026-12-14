@@ -589,7 +589,7 @@ export default function FamilyConnectIndex({
                                         className="w-12 h-12 rounded-full object-cover shrink-0"
                                     />
                                 ) : (
-                                    <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#8B5CF6] to-[#EC4899] text-white font-bold text-base flex items-center justify-center shrink-0">
+                                    <div className="w-12 h-12 rounded-m3-lg-inc bg-m3-primary-container text-m3-on-primary-container font-bold text-base flex items-center justify-center shrink-0">
                                         {t.partner_name.charAt(0).toUpperCase()}
                                     </div>
                                 )}
@@ -692,7 +692,7 @@ export default function FamilyConnectIndex({
                                 className="w-9 h-9 rounded-full object-cover shrink-0 border border-purple-100"
                             />
                         ) : (
-                            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#8B5CF6] to-[#EC4899] text-white font-bold text-sm flex items-center justify-center shrink-0">
+                            <div className="w-9 h-9 rounded-m3-md bg-m3-primary-container text-m3-on-primary-container font-bold text-sm flex items-center justify-center shrink-0">
                                 {partnerInitial}
                             </div>
                         )}

@@ -288,7 +288,7 @@ export default function MotherDashboardView({
                 <>
                     {/* PILLAR 6 ALERT: ACTIVE SUPPORT REQUESTS FROM DAUGHTER (Inline Response) */}
                     {activeChild.pending_support_requests?.length > 0 && (
-                        <div className="bg-gradient-to-br from-rose-50 to-purple-50 rounded-[24px] p-4 border border-rose-200/80 shadow-xs space-y-2.5">
+                        <div className="bg-m3-secondary-container/70 rounded-m3-xl p-3.5 border border-m3-secondary/25 space-y-2">
                             <div className="flex items-center justify-between">
                                 <span className="text-[11px] font-extrabold uppercase tracking-wider text-rose-700">
                                     Support Request from {(activeChild.primary_name || '').split(' ')[0]}
@@ -376,7 +376,7 @@ export default function MotherDashboardView({
                                 <div className="space-y-1">
                                     <div className="w-full h-1.5 bg-purple-100 rounded-full overflow-hidden">
                                         <div
-                                            className="h-full bg-gradient-to-r from-[#7C3AED] to-rose-500 rounded-full transition-all"
+                                            className="h-full bg-m3-primary rounded-full transition-all"
                                             style={{ width: `${Math.max(5, activeChild.learning.overall_percent || 0)}%` }}
                                         />
                                     </div>

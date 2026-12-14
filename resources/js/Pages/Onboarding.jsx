@@ -310,7 +310,7 @@ export default function Onboarding() {
 
                         <div
                             key={currentSlide}
-                            className="mx-2 w-48 h-48 sm:w-52 sm:h-52 rounded-full bg-gradient-to-b from-white/95 via-white/75 to-white/40 border border-white shadow-[0_16px_42px_rgba(124,58,237,0.12)] flex items-center justify-center transition-all duration-500 animate-fadeIn"
+                            className="mx-2 w-48 h-48 sm:w-52 sm:h-52 rounded-full bg-m3-surface-container-lowest border border-m3-outline-variant/60 shadow-sm flex items-center justify-center transition-all duration-500 animate-fadeIn"
                         >
                             <SlideIllustration type={slide.type} />
                         </div>

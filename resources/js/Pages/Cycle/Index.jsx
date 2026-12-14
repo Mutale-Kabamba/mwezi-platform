@@ -679,7 +679,7 @@ export default function CycleIndex({
 
                                 {/* Center Purple Hub Information */}
                                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                                    <div className="w-32 h-32 rounded-full bg-gradient-to-br from-[#A855F7] to-[#7C3AED] shadow-lg shadow-purple-400/35 flex flex-col items-center justify-center text-center text-white px-3">
+                                    <div className="w-32 h-32 rounded-full bg-m3-primary text-m3-on-primary shadow-sm flex flex-col items-center justify-center text-center px-3">
                                         <span className="text-[11px] font-medium text-purple-100">Day</span>
                                         <span className="text-4xl font-black tracking-tight leading-none my-0.5">
                                             {currentCycleDay}

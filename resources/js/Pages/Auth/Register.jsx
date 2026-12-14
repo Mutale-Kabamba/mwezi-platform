@@ -528,7 +528,7 @@ export default function Register({ initialInviteCode = '' }) {
                                 <div className="space-y-3.5 pt-0.5">
                                     {/* COMPANION POPUP CARD SHOWING PRIMARY USER'S DETAILS */}
                                     {data.role === 'trusted_contact' && codeVerified && (
-                                        <div className="bg-gradient-to-r from-emerald-50 via-rose-50/50 to-emerald-50 p-3.5 rounded-2xl border border-emerald-200/90 shadow-2xs space-y-1.5 animate-fadeIn">
+                                        <div className="bg-m3-tertiary-container text-m3-on-tertiary-container p-3.5 rounded-m3-lg-inc space-y-1.5 animate-fadeIn">
                                             <div className="flex items-center justify-between">
                                                 <div className="flex items-center space-x-1.5 text-emerald-800 font-bold text-xs">
                                                     <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />

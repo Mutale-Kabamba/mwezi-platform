@@ -219,7 +219,7 @@ export default function MythsFacts({ myths = [], currentLocale = 'en' }) {
                     ) : isFinished ? (
                         /* COMPLETION & BADGE SCREEN */
                         <div className="space-y-3 animate-fadeIn">
-                            <div className="bg-gradient-to-br from-[#7C3AED] via-[#6D28D9] to-[#5B21B6] rounded-3xl p-5 text-white shadow-md shadow-purple-400/30 space-y-3 text-center">
+                            <div className="bg-m3-primary text-m3-on-primary rounded-m3-xl p-4 space-y-2.5 text-center">
                                 <div className="w-14 h-14 rounded-2xl bg-white/20 border border-white/25 flex items-center justify-center mx-auto">
                                     <Award className="w-8 h-8 text-white" />
                                 </div>

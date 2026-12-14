@@ -803,7 +803,7 @@ export default function MobileAppLayout({
                                 <Link
                                     href="/dashboard"
                                     aria-label="Mwezi home"
-                                    className="mt-1 mb-4 w-14 h-14 rounded-m3-lg bg-gradient-to-tr from-rose-400 via-pink-400 to-purple-500 flex items-center justify-center text-white shadow-sm transition-transform duration-m3-short ease-m3-spatial active:scale-95"
+                                    className="mt-1 mb-4 w-14 h-14 rounded-m3-lg-inc bg-m3-primary text-m3-on-primary flex items-center justify-center shadow-xs transition-transform duration-m3-short ease-m3-spatial active:scale-95"
                                 >
                                     <Moon className="w-6 h-6 fill-white/20" />
                                 </Link>
@@ -869,7 +869,7 @@ export default function MobileAppLayout({
                                     <Link
                                         href="/dashboard"
                                         aria-label="Mwezi home"
-                                        className="w-12 h-12 rounded-m3-lg bg-gradient-to-tr from-rose-400 via-pink-400 to-purple-500 flex items-center justify-center text-white shadow-sm shrink-0"
+                                        className="w-12 h-12 rounded-m3-lg-inc bg-m3-primary text-m3-on-primary flex items-center justify-center shadow-xs shrink-0"
                                     >
                                         <Moon className="w-6 h-6 fill-white/20" />
                                     </Link>
@@ -935,7 +935,7 @@ export default function MobileAppLayout({
                                     <Link
                                         href="/dashboard"
                                         aria-label="Mwezi home"
-                                        className={`w-10 h-10 rounded-full bg-gradient-to-tr from-rose-400 via-pink-400 to-purple-400 flex items-center justify-center text-white shrink-0 shadow-xs active:scale-95 transition ${
+                                        className={`w-10 h-10 rounded-m3-md bg-m3-primary text-m3-on-primary flex items-center justify-center shrink-0 shadow-xs active:scale-95 transition ${
                                             hasSideNavigation ? 'md:hidden' : ''
                                         }`}
                                     >
@@ -1061,7 +1061,7 @@ export default function MobileAppLayout({
                                 ? hideHeader
                                     ? `flex flex-col overflow-hidden safe-top-tight ${showNav ? 'pb-safe-nav' : 'safe-bottom'}`
                                     : `flex flex-col overflow-hidden safe-x pt-2 ${showNav ? 'pb-safe-nav' : 'safe-bottom'}`
-                                : `overflow-y-auto safe-x pt-4 md:pt-6 hide-scrollbar ${showNav ? 'pb-safe-nav' : 'safe-bottom'}`
+                                : `overflow-y-auto safe-x pt-3 md:pt-4 hide-scrollbar ${showNav ? 'pb-safe-nav' : 'safe-bottom'}`
                         }`}>
                             {/* Readable content column: phone-first pages stay comfortable instead of stretching */}
                             <div
@@ -1237,7 +1237,7 @@ export default function MobileAppLayout({
                         <div className="space-y-2.5">
                             <a
                                 href="tel:116"
-                                className="block p-3.5 rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200/70 shadow-xs"
+                                className="block p-3.5 rounded-m3-lg-inc bg-m3-tertiary-container text-m3-on-tertiary-container"
                             >
                                 <div className="flex items-center justify-between">
                                     <span className="text-xs font-bold text-slate-800">Childline / Lifeline Zambia</span>
@@ -1249,7 +1249,7 @@ export default function MobileAppLayout({
 
                             <a
                                 href="tel:992"
-                                className="block p-3.5 rounded-2xl bg-gradient-to-r from-rose-50 to-pink-50 border border-rose-200/70 shadow-xs"
+                                className="block p-3.5 rounded-m3-lg-inc bg-m3-secondary-container text-m3-on-secondary-container"
                             >
                                 <div className="flex items-center justify-between">
                                     <span className="text-xs font-bold text-slate-800">National GBV Hotline</span>

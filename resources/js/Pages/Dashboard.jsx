@@ -629,7 +629,7 @@ export default function Dashboard({
                         className="block p-4 bg-white/85 backdrop-blur-xl rounded-[24px] shadow-[0_8px_28px_-12px_rgba(45,38,56,0.10)] border border-white hover:bg-white transition group active:scale-[0.99]"
                     >
                         <div className="flex items-start space-x-3.5">
-                            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-purple-50 to-rose-50 border border-purple-100/80 text-[#7C3AED] flex items-center justify-center shrink-0 mt-0.5">
+                            <div className="w-11 h-11 rounded-m3-lg bg-m3-primary-container text-m3-on-primary-container flex items-center justify-center shrink-0 mt-0.5">
                                 <BookOpen className="w-5 h-5" />
                             </div>
                             <div className="flex-1 min-w-0 space-y-1">

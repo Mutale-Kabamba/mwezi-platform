@@ -612,7 +612,7 @@ export default function LunaChat({
 
             <div className="relative flex flex-col h-full w-full min-w-0 overflow-hidden bg-white/80 backdrop-blur-xl">
                 {/* Soft bottom pastel ambient wash */}
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#E6DAFF]/65 via-[#F8DCEF]/35 to-transparent" />
+                {/* M3 solid surface — no ambient gradient */}
                 <LunaFloralBackdrop />
 
                 {/* GEMINI MOBILE TOP BAR (Left Side-Nav Menu • Luna AI • New Chat) */}
@@ -768,7 +768,7 @@ export default function LunaChat({
 
                                                 {/* CRITICAL SAFETY ESCALATION CARD */}
                                                 {msg.escalation && (
-                                                    <div className="mt-3 p-3 bg-gradient-to-r from-rose-700 to-red-800 text-white rounded-2xl shadow-md space-y-2">
+                                                    <div className="mt-3 p-3 bg-m3-error text-m3-on-error rounded-m3-lg-inc space-y-2">
                                                         <div className="flex items-center space-x-2 font-bold text-xs text-white">
                                                             <ShieldAlert className="w-4 h-4 text-amber-300 shrink-0" />
                                                             <span className="leading-snug">{msg.escalation.title || 'Medical Escalation Advice'}</span>
@@ -972,7 +972,7 @@ export default function LunaChat({
 
                     {/* LIVE AUDIO RECORDING BAR (Active Mode) */}
                     {isRecording ? (
-                        <div className="flex items-center justify-between bg-gradient-to-r from-[#7C3AED] to-[#EC4899] text-white py-3 px-4 rounded-full shadow-md min-h-[58px]">
+                        <div className="flex items-center justify-between bg-m3-primary text-m3-on-primary py-3 px-4 rounded-full shadow-sm min-h-[56px]">
                             <div className="flex items-center space-x-2">
                                 <span className="w-2.5 h-2.5 rounded-full bg-white animate-ping" />
                                 <span className="font-bold text-sm">Recording</span>

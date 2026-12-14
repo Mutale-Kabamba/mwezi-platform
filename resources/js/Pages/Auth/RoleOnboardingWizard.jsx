@@ -145,7 +145,7 @@ export default function RoleOnboardingWizard({
 
             <div className="space-y-4 pb-8">
                 {/* Progress Header */}
-                <div className="bg-gradient-to-r from-rose-600 to-pink-600 rounded-3xl p-5 text-white shadow-md relative overflow-hidden">
+                <div className="bg-m3-primary text-m3-on-primary rounded-m3-xl p-4 relative overflow-hidden">
                     <div className="flex items-center justify-between text-xs font-bold text-rose-100 mb-2">
                         <span>STEP 2 OF 2</span>
                         <span className="bg-white/20 px-2.5 py-0.5 rounded-full text-[10px]">
@@ -382,7 +382,7 @@ export default function RoleOnboardingWizard({
                         <button
                             type="submit"
                             disabled={primaryForm.processing}
-                            className="w-full py-4 rounded-2xl bg-gradient-to-r from-rose-600 to-pink-600 text-white font-extrabold text-xs sm:text-sm shadow-md shadow-rose-500/25 transition active:scale-98 flex items-center justify-center space-x-2"
+                            className="w-full min-h-12 rounded-full bg-m3-primary text-m3-on-primary text-m3-label-l transition active:scale-[0.98] flex items-center justify-center gap-2"
                         >
                             <span>Complete Setup & Enter Dashboard</span>
                             <ArrowRight className="w-4 h-4" />

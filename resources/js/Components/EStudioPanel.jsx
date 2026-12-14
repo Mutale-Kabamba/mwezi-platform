@@ -172,8 +172,8 @@ export default function EStudioPanel({
 
     return (
         <div className="space-y-4">
-            {/* E-Studio Header Banner */}
-            <div className="bg-gradient-to-br from-[#5B21B6] via-[#7C3AED] to-[#9333EA] rounded-[26px] p-5 text-white shadow-md space-y-4">
+            {/* E-Studio Header Banner (M3 Expressive primary tonal surface) */}
+            <div className="bg-m3-primary text-m3-on-primary rounded-m3-xl p-4 space-y-3">
                 <div className="flex flex-wrap items-start justify-between gap-2.5">
                     <div className="flex items-center gap-3 min-w-0">
                         <div className="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">

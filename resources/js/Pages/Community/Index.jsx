@@ -470,7 +470,7 @@ export default function CommunityIndex({
                     />
                     <button
                         type="submit"
-                        className="w-10 h-9 rounded-full bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white flex items-center justify-center shadow-md shadow-purple-300/60 hover:opacity-95 active:scale-95 transition shrink-0"
+                        className="w-10 h-9 rounded-full bg-m3-primary text-m3-on-primary flex items-center justify-center hover:opacity-95 active:scale-95 transition shrink-0"
                         aria-label="Create anonymous community post"
                     >
                         <Send className="w-4 h-4 -ml-0.5" />
@@ -487,7 +487,7 @@ export default function CommunityIndex({
                         only={['posts', 'selectedTopicSlug']}
                         className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition ${
                             !selectedTopicSlug
-                                ? 'bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white shadow-sm shadow-purple-300/60'
+                                ? 'bg-m3-primary text-m3-on-primary'
                                 : 'bg-[#F3EEFC] text-[#4C1D95] hover:bg-[#E9DFFC]'
                         }`}
                     >
@@ -505,7 +505,7 @@ export default function CommunityIndex({
                                 only={['posts', 'selectedTopicSlug']}
                                 className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition ${
                                     isActive
-                                        ? 'bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white shadow-sm shadow-purple-300/60'
+                                        ? 'bg-m3-primary text-m3-on-primary'
                                         : 'bg-[#F3EEFC] text-[#4C1D95] hover:bg-[#E9DFFC]'
                                 }`}
                             >
@@ -549,7 +549,7 @@ export default function CommunityIndex({
                                     {/* Post Author Bar (Always Anonymous) */}
                                     <div className="flex items-start justify-between gap-2 min-w-0">
                                         <div className="flex items-center gap-2.5 min-w-0">
-                                            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#C084FC] to-[#9333EA] flex items-center justify-center text-white font-bold text-sm shrink-0 shadow-xs">
+                                            <div className="w-10 h-10 rounded-m3-md bg-m3-primary-container text-m3-on-primary-container flex items-center justify-center font-bold text-sm shrink-0">
                                                 ?
                                             </div>
                                             <div className="min-w-0">
@@ -954,7 +954,7 @@ export default function CommunityIndex({
                             <button
                                 type="submit"
                                 disabled={postProcessing}
-                                className="w-full py-2.5 bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white font-bold rounded-full text-xs shadow-md shadow-purple-300/60 hover:opacity-95 transition disabled:opacity-50"
+                                className="w-full py-2.5 bg-m3-primary text-m3-on-primary font-bold rounded-full text-xs hover:opacity-95 transition disabled:opacity-50"
                             >
                                 {postProcessing ? 'Publishing...' : 'Publish Anonymously'}
                             </button>

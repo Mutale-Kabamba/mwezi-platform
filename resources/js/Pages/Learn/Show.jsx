@@ -206,7 +206,7 @@ export default function LearnShow({
 
                 {/* 1. MEDIA / VOICE NARRATION STAGE (Only on readable/audio materials) */}
                 {['article', 'checklist', 'audio_guide'].includes(resource.format || 'article') && (
-                <div className="bg-gradient-to-br from-[#3B1764] via-[#4C1D95] to-[#6D28D9] rounded-3xl p-5 text-white shadow-md shadow-purple-400/25 relative overflow-hidden">
+                <div className="bg-m3-inverse-surface text-m3-inverse-on-surface rounded-m3-xl p-4 relative overflow-hidden">
                     <div className="absolute -top-10 -right-10 w-36 h-36 rounded-full bg-purple-400/20 blur-2xl pointer-events-none" />
 
                     {audioUrl && (

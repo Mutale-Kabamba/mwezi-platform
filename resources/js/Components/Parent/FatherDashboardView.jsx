@@ -146,7 +146,7 @@ export default function FatherDashboardView({
                 <>
                     {/* SECTION D (PRIORITY): DISCREET SUPPORT REQUESTS FROM DAUGHTER (Inline Response) */}
                     {activeChild.pending_support_requests?.length > 0 && (
-                        <div className="bg-gradient-to-br from-purple-50 to-indigo-50 rounded-[24px] p-4 border border-purple-200/80 shadow-xs space-y-2.5">
+                        <div className="bg-m3-primary-container/70 rounded-m3-xl p-3.5 border border-m3-primary/25 space-y-2">
                             <div className="flex items-center justify-between">
                                 <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#6D28D9]">
                                     Assistance Request · {(activeChild.primary_name || '').split(' ')[0]}
