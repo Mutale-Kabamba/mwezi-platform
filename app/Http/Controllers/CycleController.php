@@ -2,13 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CycleLog;
+use App\Models\CyclePrediction;
+use App\Models\CycleProfile;
+use App\Services\CycleTrackerService;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
-use App\Models\CycleProfile;
-use App\Models\CycleLog;
-use App\Models\CyclePrediction;
-use Carbon\Carbon;
 
 class CycleController extends Controller
 {
@@ -17,7 +18,7 @@ class CycleController extends Controller
         $user = $request->user();
         $policy = $user->tierPolicy();
 
-        if (!$policy['can_use_personal_tracker']) {
+        if (! $policy['can_use_personal_tracker']) {
             if ($policy['can_view_shared_tracker']) {
                 return redirect()->route('trusted-circle.companion')
                     ->with('info', "Showing {$policy['shared_tracker_label']}.");
@@ -35,7 +36,7 @@ class CycleController extends Controller
             [
                 'average_cycle_length' => 28,
                 'average_period_length' => 5,
-                'last_period_start' => Carbon::now()->subDays(14)->toDateString(),
+                'last_period_start' => Carbon::today()->subDays(14)->toDateString(),
             ]
         );
 
@@ -44,16 +45,16 @@ class CycleController extends Controller
             ->orderBy('logged_date', 'desc')
             ->get();
 
-        $prediction = CyclePrediction::where('user_id', $user->id)->latest()->first();
+        $prediction = app(CycleTrackerService::class)->syncPrediction($profile);
 
         // Symptoms and Moods catalog for quick-tap selection
         $availableSymptoms = [
             'Cramps', 'Headache', 'Backache', 'Tender Breasts', 'Acne / Breakouts',
-            'Bloating', 'Fatigue', 'High Energy', 'Food Cravings', 'Nausea'
+            'Bloating', 'Fatigue', 'High Energy', 'Food Cravings', 'Nausea',
         ];
 
         $availableMoods = [
-            'Happy', 'Calm', 'Sensitive', 'Irritable', 'Anxious', 'Confident', 'Tired', 'Energetic'
+            'Happy', 'Calm', 'Sensitive', 'Irritable', 'Anxious', 'Confident', 'Tired', 'Energetic',
         ];
 
         return Inertia::render('Cycle/Index', [
@@ -80,7 +81,7 @@ class CycleController extends Controller
         $existingLog = CycleLog::where('user_id', $user->id)
             ->where(function ($q) use ($normalizedDate) {
                 $q->whereDate('logged_date', $normalizedDate)
-                    ->orWhere('logged_date', 'like', $normalizedDate . '%');
+                    ->orWhere('logged_date', 'like', $normalizedDate.'%');
             })
             ->first();
 
@@ -112,7 +113,7 @@ class CycleController extends Controller
         $log = CycleLog::where('user_id', $user->id)
             ->where(function ($query) use ($normalizedDate) {
                 $query->whereDate('logged_date', $normalizedDate)
-                    ->orWhere('logged_date', 'like', $normalizedDate . '%');
+                    ->orWhere('logged_date', 'like', $normalizedDate.'%');
             })
             ->first();
 
@@ -132,40 +133,28 @@ class CycleController extends Controller
             $log = CycleLog::create($payload);
         }
 
-        // Update profile last_period_start if this is a heavy/medium flow entry
-        if (in_array($validated['flow_intensity'], ['heavy', 'medium'])) {
-            $profile = CycleProfile::where('user_id', $user->id)->first();
-            if ($profile) {
-                // If it's a new period start (more than 15 days from previous start)
-                $loggedDate = Carbon::parse($validated['logged_date']);
-                if (!$profile->last_period_start || Carbon::parse($profile->last_period_start)->diffInDays($loggedDate) > 15) {
-                    $profile->update(['last_period_start' => $loggedDate->toDateString()]);
+        // Update profile last_period_start & live prediction when a new bleeding episode is logged
+        $profile = CycleProfile::firstOrCreate(
+            ['user_id' => $user->id],
+            [
+                'average_cycle_length' => 28,
+                'average_period_length' => 5,
+                'last_period_start' => Carbon::today()->subDays(14)->toDateString(),
+            ]
+        );
 
-                    // Recalculate dynamic rolling cycle average from past 3 to 6 cycles
-                    $this->recalculateCycleRollingAverage($profile);
-                    $profile->refresh();
+        $cycleTracker = app(CycleTrackerService::class);
+        $loggedDate = Carbon::parse($normalizedDate)->startOfDay();
 
-                    // Recalculate prediction (with teen calibration window if menarche active)
-                    $cycleLen = $profile->average_cycle_length ?: ($profile->is_first_year_menarche ? 32 : 28);
-                    $nextStart = (clone $loggedDate)->addDays($cycleLen);
-                    $nextEnd = (clone $nextStart)->addDays($profile->average_period_length ?: 5);
+        if ($cycleTracker->shouldUpdateLastPeriodStart($profile, $loggedDate, $validated['flow_intensity'])) {
+            $profile->update(['last_period_start' => $loggedDate->toDateString()]);
 
-                    CyclePrediction::updateOrCreate(
-                        ['user_id' => $user->id],
-                        [
-                            'predicted_start_date' => $nextStart->toDateString(),
-                            'predicted_end_date' => $nextEnd->toDateString(),
-                            'ovulation_window' => [
-                                'start' => (clone $loggedDate)->addDays(max(10, $cycleLen - 16))->toDateString(),
-                                'peak' => (clone $loggedDate)->addDays(max(12, $cycleLen - 14))->toDateString(),
-                                'end' => (clone $loggedDate)->addDays(max(14, $cycleLen - 12))->toDateString(),
-                            ],
-                            'confidence_score' => $profile->is_first_year_menarche ? 0.85 : 0.92,
-                        ]
-                    );
-                }
-            }
+            // Recalculate dynamic rolling cycle average from past 3 to 6 cycles
+            $this->recalculateCycleRollingAverage($profile);
+            $profile->refresh();
         }
+
+        $cycleTracker->syncPrediction($profile);
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -195,7 +184,7 @@ class CycleController extends Controller
         $starts = [];
         $lastDate = null;
         foreach ($periodLogs as $date) {
-            if (!$lastDate || $lastDate->diffInDays($date) > 5) {
+            if (! $lastDate || $lastDate->diffInDays($date) > 5) {
                 $starts[] = $date;
             }
             $lastDate = $date;
@@ -215,7 +204,7 @@ class CycleController extends Controller
             }
         }
 
-        if (!empty($intervals)) {
+        if (! empty($intervals)) {
             $recentIntervals = array_slice($intervals, -6);
             $avg = (int) round(array_sum($recentIntervals) / count($recentIntervals));
             if ($avg >= 20 && $avg <= 45) {
@@ -241,26 +230,8 @@ class CycleController extends Controller
             $validated
         );
 
-        // Recalculate prediction
-        if ($profile->last_period_start) {
-            $lastStart = Carbon::parse($profile->last_period_start);
-            $nextStart = (clone $lastStart)->addDays($profile->average_cycle_length);
-            $nextEnd = (clone $nextStart)->addDays($profile->average_period_length);
-
-            CyclePrediction::updateOrCreate(
-                ['user_id' => $user->id],
-                [
-                    'predicted_start_date' => $nextStart->toDateString(),
-                    'predicted_end_date' => $nextEnd->toDateString(),
-                    'ovulation_window' => [
-                        'start' => (clone $lastStart)->addDays(12)->toDateString(),
-                        'peak' => (clone $lastStart)->addDays(14)->toDateString(),
-                        'end' => (clone $lastStart)->addDays(16)->toDateString(),
-                    ],
-                    'confidence_score' => 0.92,
-                ]
-            );
-        }
+        // Recalculate live prediction
+        app(CycleTrackerService::class)->syncPrediction($profile);
 
         return back()->with('success', 'Cycle profile updated.');
     }
@@ -303,4 +274,3 @@ class CycleController extends Controller
         return back()->with('success', 'Cycle baseline reset to defaults.');
     }
 }
-

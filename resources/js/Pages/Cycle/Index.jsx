@@ -82,7 +82,17 @@ export default function CycleIndex({
     };
 
     const today = new Date();
-    const todayYmd = extractYmd(today.toISOString());
+    const todayLocal = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const todayYmd = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+
+    const parseLocalYmd = (d) => {
+        const ymd = extractYmd(d);
+        const parts = ymd.split('-').map((n) => parseInt(n, 10));
+        if (parts.length === 3 && parts.every((n) => !Number.isNaN(n))) {
+            return new Date(parts[0], parts[1] - 1, parts[2]);
+        }
+        return null;
+    };
 
     // Current viewed month state for calendar view
     const [currentYear, setCurrentYear] = useState(today.getFullYear());
@@ -94,25 +104,24 @@ export default function CycleIndex({
     const [showExportModal, setShowExportModal] = useState(false);
     const [selectedPhaseTab, setSelectedPhaseTab] = useState(null);
 
-    // Dynamic Cycle Calculations
+    // Dynamic Cycle Calculations (local calendar dates, matching CycleTrackerService)
     const cycleLength = profile?.average_cycle_length || 28;
     const periodLength = profile?.average_period_length || 5;
 
-    // Calculate current cycle day from last_period_start
+    // Calculate current cycle day and countdown from last_period_start
     const { currentCycleDay, daysUntilNextPeriod } = useMemo(() => {
-        if (!profile?.last_period_start) {
-            return { currentCycleDay: 14, daysUntilNextPeriod: 14 };
+        const lastStart = parseLocalYmd(profile?.last_period_start);
+        if (!lastStart) {
+            return { currentCycleDay: 1, daysUntilNextPeriod: cycleLength };
         }
-        const lastStart = new Date(profile.last_period_start);
-        const diffMs = today.getTime() - lastStart.getTime();
-        const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+        const diffDays = Math.round((todayLocal.getTime() - lastStart.getTime()) / (1000 * 60 * 60 * 24));
         if (diffDays >= 0) {
             const day = (diffDays % cycleLength) + 1;
-            const remaining = Math.max(0, cycleLength - day);
+            const remaining = Math.max(1, cycleLength - (diffDays % cycleLength));
             return { currentCycleDay: day, daysUntilNextPeriod: remaining };
         }
-        return { currentCycleDay: 1, daysUntilNextPeriod: cycleLength - 1 };
-    }, [profile?.last_period_start, cycleLength]);
+        return { currentCycleDay: 1, daysUntilNextPeriod: Math.abs(diffDays) };
+    }, [profile?.last_period_start, cycleLength, todayYmd]);
 
     // Biological Phase Ranges based on WHO & ACOG standards
     const ovPeakDay = Math.max(periodLength + 2, cycleLength - 14);

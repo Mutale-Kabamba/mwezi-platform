@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Storage;
 class WebPushService
 {
     private const VAPID_STORAGE_PATH = 'vapid_keys.json';
+
     private const P256_SPKI_PREFIX_HEX = '3059301306072a8648ce3d020106082a8648ce3d030107034200';
 
     /**
@@ -35,7 +36,7 @@ class WebPushService
 
         if (Storage::disk('local')->exists(self::VAPID_STORAGE_PATH)) {
             $decoded = json_decode(Storage::disk('local')->get(self::VAPID_STORAGE_PATH), true);
-            if (is_array($decoded) && !empty($decoded['publicKey']) && !empty($decoded['privatePem'])) {
+            if (is_array($decoded) && ! empty($decoded['publicKey']) && ! empty($decoded['privatePem'])) {
                 return $decoded;
             }
         }
@@ -72,16 +73,22 @@ class WebPushService
             'check_in' => 'Support Check-In',
             'shared_guide' => 'Shared Guide',
             'community_alert' => 'Community Alert',
+            'cycle_reminder' => 'Daily Check-In',
+            'recommended_tip' => 'Recommended For You',
             'system' => 'Notification',
         ];
         $typeLabel = $typeLabels[$type] ?? 'Chat Message';
 
         $safeTitle = $discreet ? 'Mwezi' : $title;
         $safeBody = $discreet
-            ? (str_contains($url, 'family-connect')
-                ? "New {$typeLabel} waiting in Family Connect — tap to open."
-                : "New {$typeLabel} waiting in Mwezi.")
-            : $body;
+            ? match ($type) {
+                'cycle_reminder' => 'Your Mwezi daily check-in is ready — tap to open.',
+                'recommended_tip' => 'New personalized tip waiting in Mwezi — tap to view.',
+                default => str_contains($url, 'family-connect')
+                    ? "New {$typeLabel} waiting in Family Connect — tap to open."
+                    : "New {$typeLabel} waiting in Mwezi.",
+            }
+        : $body;
 
         $unreadCount = 0;
         if (Schema::hasTable('parent_child_messages')) {
@@ -111,7 +118,7 @@ class WebPushService
         // 1. Store latest notification in Cache for open-app toast + 0-byte SW fallback
         $cacheKey = "live_notifs:user:{$recipient->id}";
         $queue = Cache::get($cacheKey, []);
-        if (!is_array($queue)) {
+        if (! is_array($queue)) {
             $queue = [];
         }
         $queue[] = $payload;
@@ -153,9 +160,9 @@ class WebPushService
                 if (empty($parsed['scheme']) || empty($parsed['host'])) {
                     continue;
                 }
-                $audience = $parsed['scheme'] . '://' . $parsed['host'] . (!empty($parsed['port']) ? ':' . $parsed['port'] : '');
+                $audience = $parsed['scheme'].'://'.$parsed['host'].(! empty($parsed['port']) ? ':'.$parsed['port'] : '');
                 $jwt = self::createVapidJwt($audience, $keys['privatePem']);
-                if (!$jwt) {
+                if (! $jwt) {
                     continue;
                 }
 
@@ -164,11 +171,11 @@ class WebPushService
                 $headers = [
                     'TTL: 86400',
                     'Urgency: high',
-                    'Authorization: vapid t=' . $jwt . ', k=' . $keys['publicKey'],
+                    'Authorization: vapid t='.$jwt.', k='.$keys['publicKey'],
                 ];
 
                 $bodyBytes = '';
-                if (!empty($sub->public_key) && !empty($sub->auth_token) && $payloadJson !== false) {
+                if (! empty($sub->public_key) && ! empty($sub->auth_token) && $payloadJson !== false) {
                     $encrypted = self::encryptPayload($payloadJson, $sub->public_key, $sub->auth_token);
                     if ($encrypted !== null) {
                         $bodyBytes = $encrypted;
@@ -177,7 +184,7 @@ class WebPushService
                     }
                 }
 
-                $headers[] = 'Content-Length: ' . strlen($bodyBytes);
+                $headers[] = 'Content-Length: '.strlen($bodyBytes);
 
                 [$status, $responseBody] = self::sendCurlPush($sub->endpoint, $headers, $bodyBytes);
 
@@ -210,7 +217,7 @@ class WebPushService
         string $userPublicKeyBase64Url,
         string $userAuthBase64Url
     ): ?string {
-        if (!function_exists('openssl_pkey_derive') || !function_exists('hash_hkdf')) {
+        if (! function_exists('openssl_pkey_derive') || ! function_exists('hash_hkdf')) {
             return null;
         }
 
@@ -231,7 +238,7 @@ class WebPushService
         }
 
         $asPrivKey = @openssl_pkey_new($config);
-        if (!$asPrivKey) {
+        if (! $asPrivKey) {
             return null;
         }
 
@@ -242,15 +249,15 @@ class WebPushService
 
         $asX = str_pad($asDetails['ec']['x'], 32, "\x00", STR_PAD_LEFT);
         $asY = str_pad($asDetails['ec']['y'], 32, "\x00", STR_PAD_LEFT);
-        $asPublic = "\x04" . $asX . $asY;
+        $asPublic = "\x04".$asX.$asY;
 
-        $uaSpkiDer = hex2bin(self::P256_SPKI_PREFIX_HEX) . $uaPublic;
+        $uaSpkiDer = hex2bin(self::P256_SPKI_PREFIX_HEX).$uaPublic;
         $uaPem = "-----BEGIN PUBLIC KEY-----\n"
-            . chunk_split(base64_encode($uaSpkiDer), 64, "\n")
-            . "-----END PUBLIC KEY-----\n";
+            .chunk_split(base64_encode($uaSpkiDer), 64, "\n")
+            ."-----END PUBLIC KEY-----\n";
 
         $uaPubKey = @openssl_pkey_get_public($uaPem);
-        if (!$uaPubKey) {
+        if (! $uaPubKey) {
             return null;
         }
 
@@ -261,7 +268,7 @@ class WebPushService
         $sharedSecret = str_pad($sharedSecret, 32, "\x00", STR_PAD_LEFT);
 
         // RFC 8291 Section 3.3: Combine ECDH secret & client auth secret
-        $keyInfo = "WebPush: info\x00" . $uaPublic . $asPublic;
+        $keyInfo = "WebPush: info\x00".$uaPublic.$asPublic;
         $ikm = hash_hkdf('sha256', $sharedSecret, 32, $keyInfo, $authSecret);
 
         // RFC 8188 Section 2.2 & 2.3: Derive CEK (16 bytes) and Nonce (12 bytes)
@@ -270,7 +277,7 @@ class WebPushService
         $nonce = hash_hkdf('sha256', $ikm, 12, "Content-Encoding: nonce\x00", $salt);
 
         // RFC 8188 Section 2: Final record delimiter 0x02
-        $paddedPlaintext = $plaintext . "\x02";
+        $paddedPlaintext = $plaintext."\x02";
         $tag = '';
         $ciphertext = @openssl_encrypt(
             $paddedPlaintext,
@@ -288,9 +295,9 @@ class WebPushService
         }
 
         // 86-byte aes128gcm header: salt (16) || rs (4, uint32BE=4096) || idlen (1, 65) || keyid (65, asPublic)
-        $header = $salt . pack('N', 4096) . chr(65) . $asPublic;
+        $header = $salt.pack('N', 4096).chr(65).$asPublic;
 
-        return $header . $ciphertext . $tag;
+        return $header.$ciphertext.$tag;
     }
 
     /**
@@ -300,6 +307,7 @@ class WebPushService
     {
         $cacheKey = "live_notifs:user:{$userId}";
         $items = Cache::pull($cacheKey, []);
+
         return is_array($items) ? array_values($items) : [];
     }
 
@@ -309,12 +317,13 @@ class WebPushService
     public static function peekLatestNotification(int $userId): ?array
     {
         $latest = Cache::get("latest_push:user:{$userId}");
+
         return is_array($latest) ? $latest : null;
     }
 
     private static function sendCurlPush(string $endpoint, array $headers, string $body): array
     {
-        if (!function_exists('curl_init')) {
+        if (! function_exists('curl_init')) {
             return [0, ''];
         }
 
@@ -372,7 +381,7 @@ class WebPushService
         }
 
         $res = @openssl_pkey_new($config);
-        if (!$res) {
+        if (! $res) {
             return ['publicKey' => '', 'privateKey' => '', 'privatePem' => ''];
         }
 
@@ -384,7 +393,7 @@ class WebPushService
         $y = str_pad($details['ec']['y'] ?? '', 32, "\0", STR_PAD_LEFT);
         $d = str_pad($details['ec']['d'] ?? '', 32, "\0", STR_PAD_LEFT);
 
-        $uncompressedPublic = "\x04" . $x . $y;
+        $uncompressedPublic = "\x04".$x.$y;
 
         return [
             'publicKey' => self::base64UrlEncode($uncompressedPublic),
@@ -400,7 +409,7 @@ class WebPushService
             $rawSubject === '' ||
             str_contains($rawSubject, 'localhost') ||
             str_contains($rawSubject, '.local') ||
-            (!str_starts_with($rawSubject, 'mailto:') && !str_starts_with($rawSubject, 'https://'))
+            (! str_starts_with($rawSubject, 'mailto:') && ! str_starts_with($rawSubject, 'https://'))
         ) {
             $rawSubject = 'mailto:support@mwezi.org';
         }
@@ -412,19 +421,19 @@ class WebPushService
             'sub' => $rawSubject,
         ]));
 
-        $signingInput = $header . '.' . $claims;
+        $signingInput = $header.'.'.$claims;
         $derSignature = '';
         $ok = @openssl_sign($signingInput, $derSignature, $privatePem, OPENSSL_ALGO_SHA256);
-        if (!$ok || !$derSignature) {
+        if (! $ok || ! $derSignature) {
             return null;
         }
 
         $rawSignature = self::derToRawEcdsa($derSignature);
-        if (!$rawSignature) {
+        if (! $rawSignature) {
             return null;
         }
 
-        return $signingInput . '.' . self::base64UrlEncode($rawSignature);
+        return $signingInput.'.'.self::base64UrlEncode($rawSignature);
     }
 
     private static function derToRawEcdsa(string $der): ?string
@@ -443,7 +452,7 @@ class WebPushService
         $r = substr($der, $offset + 2, $rLen);
         $offset += 2 + $rLen;
 
-        if (!isset($der[$offset]) || ord($der[$offset]) !== 0x02) {
+        if (! isset($der[$offset]) || ord($der[$offset]) !== 0x02) {
             return null;
         }
         $sLen = ord($der[$offset + 1]);
@@ -452,7 +461,7 @@ class WebPushService
         $r = ltrim($r, "\x00");
         $s = ltrim($s, "\x00");
 
-        return str_pad($r, 32, "\x00", STR_PAD_LEFT) . str_pad($s, 32, "\x00", STR_PAD_LEFT);
+        return str_pad($r, 32, "\x00", STR_PAD_LEFT).str_pad($s, 32, "\x00", STR_PAD_LEFT);
     }
 
     private static function detectWindowsOpensslCnf(): ?string
@@ -466,7 +475,7 @@ class WebPushService
         }
         $phpDir = dirname(PHP_BINARY);
         $candidates = [
-            $phpDir . DIRECTORY_SEPARATOR . 'extras' . DIRECTORY_SEPARATOR . 'ssl' . DIRECTORY_SEPARATOR . 'openssl.cnf',
+            $phpDir.DIRECTORY_SEPARATOR.'extras'.DIRECTORY_SEPARATOR.'ssl'.DIRECTORY_SEPARATOR.'openssl.cnf',
             'C:\\php-8.4.25\\extras\\ssl\\openssl.cnf',
         ];
         foreach ($candidates as $path) {
@@ -474,6 +483,7 @@ class WebPushService
                 return $path;
             }
         }
+
         return null;
     }
 
@@ -489,7 +499,7 @@ class WebPushService
             $data .= str_repeat('=', 4 - $remainder);
         }
         $decoded = base64_decode(strtr($data, '-_', '+/'), true);
+
         return $decoded === false ? '' : $decoded;
     }
 }
-

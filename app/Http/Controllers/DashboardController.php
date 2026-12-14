@@ -16,7 +16,9 @@ use App\Models\ParentChildMessage;
 use App\Models\ProductAndEmergencyRequest;
 use App\Models\TrustedConnection;
 use App\Models\UserLearningProgress;
+use App\Services\CycleTrackerService;
 use App\Services\ParentEducationCatalog;
+use App\Services\SponsorEducationCatalog;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,49 +46,35 @@ class DashboardController extends Controller
             CommunityTopic::ensureDefaults();
         }
 
-        // 1. Fetch or initialize Cycle Profile & Prediction
+        // 1. Fetch or initialize Cycle Profile & Live Prediction
         $profile = CycleProfile::firstOrCreate(
             ['user_id' => $user->id],
             [
                 'average_cycle_length' => 28,
                 'average_period_length' => 5,
-                'last_period_start' => Carbon::now()->subDays(14)->toDateString(),
+                'last_period_start' => Carbon::today()->subDays(14)->toDateString(),
             ]
         );
-        $prediction = CyclePrediction::where('user_id', $user->id)->latest()->first();
+
+        $cycleTracker = app(CycleTrackerService::class);
+        $prediction = $cycleTracker->syncPrediction($profile);
+        $liveCycle = $cycleTracker->computeStatus($profile, $prediction);
 
         $cycleInfo = [
-            'phase' => 'Follicular Phase',
-            'days_until_next' => 14,
-            'phase_description' => 'Estrogen is steadily rising. Energy levels and mental focus are naturally high today.',
-            'next_period_date' => Carbon::now()->addDays(14)->format('M d, Y'),
-            'ovulation_status' => 'Ovulation in ~4 days',
+            'phase' => $liveCycle['phase'],
+            'current_cycle_day' => $liveCycle['current_cycle_day'],
+            'days_until_next' => $liveCycle['days_until_next'],
+            'phase_description' => $liveCycle['phase_description'],
+            'next_period_date' => $liveCycle['next_period_date'],
+            'ovulation_status' => $liveCycle['ovulation_status'],
             'has_logged_today' => false,
         ];
-
-        if ($prediction) {
-            $predictedStart = Carbon::parse($prediction->predicted_start_date);
-            $diff = (int) Carbon::now()->diffInDays($predictedStart, false);
-            $cycleInfo['days_until_next'] = max(0, $diff);
-            $cycleInfo['next_period_date'] = $predictedStart->format('M d, Y');
-
-            if ($diff < 0 && abs($diff) < ($profile?->average_period_length ?? 5)) {
-                $cycleInfo['phase'] = 'Menstrual Phase';
-                $cycleInfo['phase_description'] = 'Your cycle is active. Prioritize hydration, warm comfort, and restorative rest.';
-            } elseif ($diff > 10 && $diff <= 16) {
-                $cycleInfo['phase'] = 'Ovulation Window';
-                $cycleInfo['phase_description'] = 'Peak hormonal vitality and natural energy. Stay hydrated!';
-            } elseif ($diff <= 7 && $diff >= 0) {
-                $cycleInfo['phase'] = 'Luteal Phase';
-                $cycleInfo['phase_description'] = 'Progesterone is peaking. Be gentle with yourself and prepare your dignity kit.';
-            }
-        }
 
         $todayLog = CycleLog::where('user_id', $user->id)
             ->whereDate('logged_date', Carbon::today())
             ->first();
 
-        $cycleInfo['has_logged_today'] = !is_null($todayLog);
+        $cycleInfo['has_logged_today'] = ! is_null($todayLog);
         $cycleInfo['today_flow'] = $todayLog ? $todayLog->flow_intensity : null;
         $cycleInfo['today_symptoms'] = $todayLog ? ($todayLog->symptoms ?? []) : [];
         $cycleInfo['today_moods'] = $todayLog ? ($todayLog->moods ?? []) : [];
@@ -101,11 +89,11 @@ class DashboardController extends Controller
             ->all();
 
         $featuredQuery = EducationalResource::where('review_status', 'approved')
-            ->when(!empty($completedResourceIds), fn ($q) => $q->whereNotIn('id', $completedResourceIds))
+            ->when(! empty($completedResourceIds), fn ($q) => $q->whereNotIn('id', $completedResourceIds))
             ->when($user->role === 'primary_user', function ($q) {
                 $q->where(function ($sq) {
                     $sq->whereNull('audience_persona')
-                       ->orWhereNotIn('audience_persona', ['mother_guardian', 'father_guardian', 'donor_sponsor']);
+                        ->orWhereNotIn('audience_persona', ['mother_guardian', 'father_guardian', 'donor_sponsor']);
                 });
             })
             ->when($user->role === 'donor_sponsor', function ($q) {
@@ -118,12 +106,12 @@ class DashboardController extends Controller
             $featuredArticle = (clone $featuredQuery)
                 ->where(function ($q) {
                     $q->where('slug', 'like', '%reusable%')
-                      ->orWhere('title', 'like', '%reusable%')
-                      ->orWhere('title', 'like', '%washing%');
+                        ->orWhere('title', 'like', '%reusable%')
+                        ->orWhere('title', 'like', '%washing%');
                 })
                 ->first();
         }
-        if (!$featuredArticle) {
+        if (! $featuredArticle) {
             $featuredArticle = (clone $featuredQuery)->where('is_featured', true)->first()
                 ?: (clone $featuredQuery)->latest()->first();
         }
@@ -155,7 +143,7 @@ class DashboardController extends Controller
         $youthApprovedResources = EducationalResource::where('review_status', 'approved')
             ->where(function ($q) {
                 $q->whereNull('audience_persona')
-                  ->orWhereNotIn('audience_persona', ['mother_guardian', 'father_guardian']);
+                    ->orWhereNotIn('audience_persona', ['mother_guardian', 'father_guardian']);
             })
             ->with('category:id,name,slug')
             ->get(['id', 'category_id', 'title', 'slug', 'summary', 'format', 'audience_persona', 'read_time_minutes']);
@@ -175,7 +163,7 @@ class DashboardController extends Controller
                 $childAgeVal = isset($rawPerms['child_age']) ? (int) $rawPerms['child_age'] : null;
                 $isUnder15 = (bool) (($rawPerms['child_under_15'] ?? false)
                     || ($rawPerms['child_15_or_below'] ?? false)
-                    || (!is_null($childAgeVal) && $childAgeVal <= 15)
+                    || (! is_null($childAgeVal) && $childAgeVal <= 15)
                     || in_array($rawPerms['tier'] ?? '', ['tier_1_10_14', 'tier_1_10_13', 'tier_1_8_15'], true)
                     || ($childProfile?->age_band === '10_13_early_teen'));
                 $hasStarted = (bool) ($childProfile?->has_started_period ?? false);
@@ -251,7 +239,7 @@ class DashboardController extends Controller
 
                         if ($normPerms['share_calendar_dates']) {
                             $predictedDates = [];
-                            if (!empty($prediction) && $prediction->predicted_start_date) {
+                            if (! empty($prediction) && $prediction->predicted_start_date) {
                                 $pStart = Carbon::parse($prediction->predicted_start_date);
                                 $pEnd = $prediction->predicted_end_date
                                     ? Carbon::parse($prediction->predicted_end_date)
@@ -263,7 +251,7 @@ class DashboardController extends Controller
                                 }
                             }
 
-                            $latestEpisode = !empty($episodes) ? $episodes[count($episodes) - 1] : null;
+                            $latestEpisode = ! empty($episodes) ? $episodes[count($episodes) - 1] : null;
                             $now = Carbon::now();
                             $sharedCalendar = [
                                 'year' => $now->year,
@@ -276,7 +264,7 @@ class DashboardController extends Controller
                             ];
                         }
 
-                        if ($normPerms['share_cycle_history'] && !empty($episodes)) {
+                        if ($normPerms['share_cycle_history'] && ! empty($episodes)) {
                             $recentEpisodes = array_slice($episodes, -4);
                             $prevStart = null;
                             foreach ($recentEpisodes as $ep) {
@@ -317,20 +305,20 @@ class DashboardController extends Controller
                         ->latest('updated_at')
                         ->get();
 
-                    $completedRows = $progressRows->filter(fn ($p) => !is_null($p->completed_at) && $p->resource);
+                    $completedRows = $progressRows->filter(fn ($p) => ! is_null($p->completed_at) && $p->resource);
                     $inProgressRows = $progressRows->filter(fn ($p) => is_null($p->completed_at) && ($p->progress_percent ?? 0) > 0 && $p->resource);
-                    $lowScoreRows = $progressRows->filter(fn ($p) => !is_null($p->quiz_score) && $p->quiz_score < 70 && $p->resource);
+                    $lowScoreRows = $progressRows->filter(fn ($p) => ! is_null($p->quiz_score) && $p->quiz_score < 70 && $p->resource);
 
                     $completedIds = $completedRows->pluck('resource_id')->all();
 
                     // Group by topic/category for clean Father & Mother milestone views
                     $topicBuckets = [];
                     foreach ($progressRows as $row) {
-                        if (!$row->resource) {
+                        if (! $row->resource) {
                             continue;
                         }
                         $catName = $row->resource->category?->name ?? 'Menstrual Health';
-                        if (!isset($topicBuckets[$catName])) {
+                        if (! isset($topicBuckets[$catName])) {
                             $topicBuckets[$catName] = ['topic' => $catName, 'completed' => 0, 'in_progress' => 0];
                         }
                         if ($row->completed_at) {
@@ -466,7 +454,7 @@ class DashboardController extends Controller
             // Exclude guides already completed by this parent, and recommend just 1 uncompleted course per category
             $uncompletedParentGuides = EducationalResource::where('review_status', 'approved')
                 ->whereIn('audience_persona', ['mother_guardian', 'hygiene_guide', 'disposal_guide', 'father_guardian'])
-                ->when(!empty($completedResourceIds), fn ($q) => $q->whereNotIn('id', $completedResourceIds))
+                ->when(! empty($completedResourceIds), fn ($q) => $q->whereNotIn('id', $completedResourceIds))
                 ->orderBy('module_order')
                 ->get();
 
@@ -580,7 +568,7 @@ class DashboardController extends Controller
 
         $sponsorDashboard = null;
         if ($user->role === 'donor_sponsor') {
-            \App\Services\SponsorEducationCatalog::ensureSeeded();
+            SponsorEducationCatalog::ensureSeeded();
             $sponsorModules = EducationalResource::where('review_status', 'approved')
                 ->where('audience_persona', 'donor_sponsor')
                 ->orderBy('module_order')
