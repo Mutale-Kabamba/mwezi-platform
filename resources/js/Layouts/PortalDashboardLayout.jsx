@@ -154,8 +154,8 @@ export default function PortalDashboardLayout({
                             <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-rose-200 to-purple-200 border border-white flex items-center justify-center font-bold text-xs text-[#2D2638]">
                                 {user?.name?.charAt(0) || 'U'}
                             </div>
-                            <div className="overflow-hidden">
-                                <p className="text-xs font-bold text-[#2D2638] truncate">{user?.name || 'Partner Staff'}</p>
+                            <div className="min-w-0">
+                                <p className="text-xs font-bold text-[#2D2638] leading-tight break-words">{user?.name || 'Partner Staff'}</p>
                                 <p className="text-[10px] text-[#6E637C] capitalize">{user?.role?.replace('_', ' ')}</p>
                             </div>
                         </div>

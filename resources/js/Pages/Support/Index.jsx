@@ -184,7 +184,7 @@ export default function SupportIndex({ faqs = [], activeRequests = [], partners 
                                         <p className="text-m3-body-m font-medium text-m3-on-surface capitalize">
                                             {req.request_type.replace('_', ' ')}
                                         </p>
-                                        <p className="text-m3-body-s text-m3-on-surface-variant truncate">
+                                        <p className="text-m3-body-s text-m3-on-surface-variant leading-snug break-words">
                                             <span className="font-mono">{req.request_code}</span> · {req.hub?.organization_name || 'Community Hub'}
                                         </p>
                                     </div>

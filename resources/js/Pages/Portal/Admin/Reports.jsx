@@ -158,7 +158,7 @@ export default function AdminReports({
                                     }`}
                                 >
                                     <div className="min-w-0">
-                                        <p className="text-xs font-bold text-[#2D2638] truncate">{rep.title}</p>
+                                        <p className="text-xs font-bold text-[#2D2638] leading-snug">{rep.title}</p>
                                         <p className="text-[10.5px] text-[#7A6F8A] mt-0.5">{rep.desc}</p>
                                     </div>
 
@@ -300,7 +300,7 @@ export default function AdminReports({
                                     <div className="flex items-start justify-between gap-2">
                                         <div className="min-w-0">
                                             <span className="text-[10px] font-bold uppercase text-[#7C3AED]">{doc.category}</span>
-                                            <p className="text-xs font-bold text-[#2D2638] truncate">{doc.title}</p>
+                                            <p className="text-xs font-bold text-[#2D2638] leading-snug break-words">{doc.title}</p>
                                             {doc.description && <p className="text-[11px] text-[#6E637C] mt-0.5">{doc.description}</p>}
                                         </div>
                                         <button
@@ -421,7 +421,7 @@ export default function AdminReports({
                                 <div className="space-y-1.5 max-h-48 overflow-y-auto">
                                     {impactLogs.slice(0, 20).map((ev) => (
                                         <div key={ev.id} className="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 border border-slate-100 text-[11px]">
-                                            <span className="font-semibold text-slate-800 truncate">{ev.event_type}</span>
+                                            <span className="font-semibold text-slate-800 break-words">{ev.event_type}</span>
                                             <span className="text-[10px] text-slate-500 shrink-0">{ev.province || 'Zambia'}</span>
                                         </div>
                                     ))}
@@ -437,7 +437,7 @@ export default function AdminReports({
                                 <div className="space-y-1.5 max-h-48 overflow-y-auto">
                                     {smsLogs.slice(0, 20).map((s) => (
                                         <div key={s.id} className="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 border border-slate-100 text-[11px]">
-                                            <span className="font-semibold text-slate-800 truncate">{s.phone || s.recipient_phone || 'SMS'}</span>
+                                            <span className="font-semibold text-slate-800 break-all">{s.phone || s.recipient_phone || 'SMS'}</span>
                                             <span className="text-[10px] font-bold text-emerald-700 shrink-0">{s.status || 'sent'}</span>
                                         </div>
                                     ))}

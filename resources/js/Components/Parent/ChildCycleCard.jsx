@@ -48,7 +48,7 @@ export default function ChildCycleCard({ child, fatherMode = false }) {
             {/* 1. COMPACT TOP HEADER: Name + Age on left, Soft Phase Pill on right */}
             <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
-                    <h2 className="text-[15px] font-bold text-[#2D2638] truncate">
+                    <h2 className="text-[15px] font-bold text-[#2D2638] leading-snug break-words">
                         {child.primary_name}
                     </h2>
                     {child.child_age && (
@@ -146,7 +146,7 @@ export default function ChildCycleCard({ child, fatherMode = false }) {
                         </p>
                     )}
 
-                    <p className="text-xs text-[#4A4158] leading-snug line-clamp-2">
+                    <p className="text-xs text-[#4A4158] leading-snug">
                         {cycleShared
                             ? hasStarted
                                 ? child.support_reminder

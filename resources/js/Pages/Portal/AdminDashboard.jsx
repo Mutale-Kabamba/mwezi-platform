@@ -203,7 +203,7 @@ export default function AdminDashboard({
                                         className="p-3 rounded-2xl bg-white/85 border border-white space-y-2"
                                     >
                                         <div className="flex items-center justify-between gap-2">
-                                            <span className="font-bold text-xs text-[#2D2638] truncate">
+                                            <span className="font-bold text-xs text-[#2D2638] leading-snug break-words">
                                                 {rev.name}
                                             </span>
                                             <span className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold uppercase shrink-0 ${badgeClass}`}>
@@ -268,7 +268,7 @@ export default function AdminDashboard({
                                     className="p-3 rounded-2xl bg-white/85 border border-white space-y-2"
                                 >
                                     <div className="flex items-center justify-between gap-2">
-                                        <span className="font-bold text-xs text-[#2D2638] truncate">{app.name}</span>
+                                        <span className="font-bold text-xs text-[#2D2638] leading-snug break-words">{app.name}</span>
                                         <span
                                             className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold uppercase shrink-0 ${
                                                 app.educator_status === 'approved'
@@ -280,7 +280,7 @@ export default function AdminDashboard({
                                         </span>
                                     </div>
                                     {app.educator_bio && (
-                                        <p className="text-[10.5px] text-[#6E637C] line-clamp-2">{app.educator_bio}</p>
+                                        <p className="text-[10.5px] text-[#6E637C] leading-snug">{app.educator_bio}</p>
                                     )}
                                     <div className="flex items-center gap-2">
                                         {app.educator_status !== 'approved' && (
@@ -321,12 +321,12 @@ export default function AdminDashboard({
                             {pendingArticles.map((art) => (
                                 <div key={art.id} className="p-3 rounded-2xl bg-white/85 border border-white space-y-2">
                                     <div className="flex items-center justify-between gap-2">
-                                        <span className="font-bold text-xs text-[#2D2638] truncate">{art.title}</span>
+                                        <span className="font-bold text-xs text-[#2D2638] leading-snug">{art.title}</span>
                                         <span className="text-[9.5px] font-bold uppercase px-2 py-0.5 rounded-full bg-purple-100 text-[#7C3AED] shrink-0">
                                             {art.format?.replace('_', ' ')}
                                         </span>
                                     </div>
-                                    <p className="text-[10.5px] text-[#6E637C] line-clamp-2">{art.summary}</p>
+                                    <p className="text-[10.5px] text-[#6E637C] leading-snug">{art.summary}</p>
                                     {art.author?.name && (
                                         <p className="text-[10px] text-[#7C3AED] font-semibold">By {art.author.name}</p>
                                     )}
@@ -373,10 +373,10 @@ export default function AdminDashboard({
                                 <div className="flex items-center space-x-2.5 min-w-0">
                                     <div className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
                                     <div className="min-w-0">
-                                        <span className="font-bold text-[11px] text-[#2D2638] capitalize block truncate">
+                                        <span className="font-bold text-[11px] text-[#2D2638] capitalize block leading-snug break-words">
                                             {evt.event_type?.replace(/_/g, ' ')}
                                         </span>
-                                        <span className="text-[10px] text-[#6E637C] block truncate">
+                                        <span className="text-[10px] text-[#6E637C] block leading-snug">
                                             {evt.district || 'Lusaka Central'}, {evt.province || 'Lusaka'}
                                         </span>
                                     </div>

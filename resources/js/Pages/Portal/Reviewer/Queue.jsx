@@ -52,7 +52,7 @@ export default function ReviewerQueue({
                                 }`}
                             >
                                 <Icon className="w-3.5 h-3.5 shrink-0" />
-                                <span className="truncate">{tab.label}</span>
+                                <span className="leading-tight">{tab.label}</span>
                             </button>
                         );
                     })}
@@ -114,8 +114,8 @@ export default function ReviewerQueue({
                                 <div key={ed.id} className="bg-white/85 rounded-[22px] p-4 space-y-2">
                                     <div className="flex items-start justify-between gap-2">
                                         <div className="min-w-0">
-                                            <p className="text-xs font-bold text-[#2D2638] truncate">{ed.name}</p>
-                                            <p className="text-[11px] text-[#7A6F8A] truncate">{ed.email}</p>
+                                            <p className="text-xs font-bold text-[#2D2638] leading-snug break-words">{ed.name}</p>
+                                            <p className="text-[11px] text-[#7A6F8A] leading-snug break-all">{ed.email}</p>
                                         </div>
                                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
                                             ed.educator_status === 'approved' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
@@ -165,7 +165,7 @@ export default function ReviewerQueue({
                                     className="block bg-white/85 rounded-[22px] p-4 space-y-1"
                                 >
                                     <div className="flex items-center justify-between gap-2">
-                                        <p className="text-xs font-bold text-[#2D2638] truncate">{art.title}</p>
+                                        <p className="text-xs font-bold text-[#2D2638] leading-snug">{art.title}</p>
                                         <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold shrink-0">
                                             Live
                                         </span>

@@ -631,8 +631,8 @@ export default function LunaChat({
                         )}
                     </button>
 
-                    <div className="px-4 py-1.5 rounded-full bg-white/85 border border-white text-sm font-semibold text-[#2D2638] flex items-center shadow-2xs max-w-[210px]">
-                        <span className="truncate">Luna AI</span>
+                    <div className="px-4 py-1.5 rounded-full bg-white/85 border border-white text-sm font-semibold text-[#2D2638] flex items-center shadow-2xs">
+                        <span>Luna AI</span>
                     </div>
 
                     <button
@@ -726,10 +726,10 @@ export default function LunaChat({
                                                                         target="_blank"
                                                                         rel="noopener noreferrer"
                                                                         download
-                                                                        className="flex items-center space-x-1.5 p-2 rounded-xl text-[10px] font-medium border truncate transition bg-white/80 border-purple-100 text-[#2D2638] hover:bg-white"
+                                                                        className="flex items-center space-x-1.5 p-2 rounded-xl text-[10px] font-medium border transition bg-white/80 border-purple-100 text-[#2D2638] hover:bg-white"
                                                                     >
                                                                         <FileText className="w-3.5 h-3.5 text-[#7C3AED] shrink-0" />
-                                                                        <span className="truncate">{att.name}</span>
+                                                                        <span className="break-all leading-snug">{att.name}</span>
                                                                     </a>
                                                                 )
                                                             ))}
@@ -771,7 +771,7 @@ export default function LunaChat({
                                                     <div className="mt-3 p-3 bg-gradient-to-r from-rose-700 to-red-800 text-white rounded-2xl shadow-md space-y-2">
                                                         <div className="flex items-center space-x-2 font-bold text-xs text-white">
                                                             <ShieldAlert className="w-4 h-4 text-amber-300 shrink-0" />
-                                                            <span className="truncate">{msg.escalation.title || 'Medical Escalation Advice'}</span>
+                                                            <span className="leading-snug">{msg.escalation.title || 'Medical Escalation Advice'}</span>
                                                         </div>
 
                                                         <p className="text-xs text-white/95 leading-relaxed">
@@ -812,7 +812,7 @@ export default function LunaChat({
                                                                     className="inline-flex items-center space-x-1 text-xs font-semibold text-[#2D2638] bg-purple-50 hover:bg-purple-100 border border-purple-100 px-2.5 py-0.5 rounded-full transition"
                                                                 >
                                                                     <BookOpen className="w-3 h-3 text-[#7C3AED] shrink-0" />
-                                                                    <span className="truncate max-w-[170px]">{ref.title}</span>
+                                                                    <span className="leading-snug">{ref.title}</span>
                                                                     <ChevronRight className="w-3 h-3 text-[#7A6F8A] shrink-0" />
                                                                 </Link>
                                                             ))}
@@ -921,7 +921,7 @@ export default function LunaChat({
                                         ) : (
                                             <FileText className="w-3.5 h-3.5 text-[#7C3AED] shrink-0" />
                                         )}
-                                        <span className="truncate max-w-[110px] text-[11px] font-medium">{file.name}</span>
+                                        <span className="text-[11px] font-medium break-all leading-snug">{file.name}</span>
                                         <span className="text-[9.5px] text-[#8A7F99]">({formatFileSize(file.size)})</span>
                                         <button
                                             type="button"

@@ -339,7 +339,7 @@ export default function ProfileIndex({
                                 <ChevronLeft className="w-4 h-4" />
                             </button>
                         )}
-                        <h1 className="text-[22px] font-bold tracking-tight text-[#2D2638] truncate">
+                        <h1 className="text-[22px] font-bold tracking-tight text-[#2D2638] leading-tight">
                             {viewTitles[activeView]}
                         </h1>
                     </div>
@@ -397,13 +397,13 @@ export default function ProfileIndex({
                             {/* Name, Edit Bio (Flow 2), Edit Profile (Flow 3) */}
                             <div className="flex-1 min-w-0 space-y-1.5">
                                 <div>
-                                    <h2 className="text-lg font-bold text-[#2D2638] leading-tight truncate">
+                                    <h2 className="text-lg font-bold text-[#2D2638] leading-tight break-words">
                                         {user?.name || 'Member'}
                                     </h2>
                                     <button
                                         type="button"
                                         onClick={() => setActiveView('bio')}
-                                        className="text-xs text-[#7A6F8A] hover:text-[#7C3AED] font-medium truncate max-w-full block text-left transition"
+                                        className="text-xs text-[#7A6F8A] hover:text-[#7C3AED] font-medium leading-snug max-w-full block text-left break-words transition"
                                     >
                                         {user?.bio ? user.bio : 'Edit Bio'}
                                     </button>
@@ -810,7 +810,7 @@ export default function ProfileIndex({
                                                 <FileText className="w-4 h-4" />
                                             </div>
                                             <div className="min-w-0">
-                                                <p className="text-xs font-bold text-[#2D2638] truncate">{doc.file_name}</p>
+                                                <p className="text-xs font-bold text-[#2D2638] leading-snug break-all">{doc.file_name}</p>
                                                 <p className="text-[10px] text-[#8A7F99]">{formatBytes(doc.file_size)}</p>
                                             </div>
                                         </div>

@@ -399,7 +399,7 @@ export default function Register({ initialInviteCode = '' }) {
                                                     <p className="text-xs font-bold leading-tight text-[#2D2638]">
                                                         {r.label}
                                                     </p>
-                                                    <p className="text-[10.5px] text-[#6E637C] mt-0.5 line-clamp-1">
+                                                    <p className="text-[10.5px] text-[#6E637C] mt-0.5 leading-snug">
                                                         {r.desc}
                                                     </p>
                                                 </div>

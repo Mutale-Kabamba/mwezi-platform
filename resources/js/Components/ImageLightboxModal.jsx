@@ -31,7 +31,7 @@ export default function ImageLightboxModal({ src, alt = 'Full size preview', cap
             <div
                 className="absolute top-[max(0.75rem,env(safe-area-inset-top))] right-4 left-4 flex items-center justify-between z-10 pointer-events-none"
             >
-                <span className="text-xs font-medium text-white/85 truncate max-w-[70%] drop-shadow-sm">
+                <span className="text-xs font-medium text-white/85 max-w-[70%] leading-snug drop-shadow-sm">
                     {caption}
                 </span>
                 <div className="flex items-center gap-2 pointer-events-auto">

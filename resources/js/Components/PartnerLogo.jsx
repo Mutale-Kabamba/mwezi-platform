@@ -35,9 +35,9 @@ export default function PartnerLogo({ partner, onSelect, showLocation = false, c
                     </span>
                 )}
             </span>
-            <span className="text-m3-label-m text-m3-on-surface line-clamp-2 w-full leading-tight">{partner.name}</span>
+            <span className="text-m3-label-m text-m3-on-surface w-full leading-tight break-words">{partner.name}</span>
             {showLocation && partner.location && (
-                <span className="text-m3-label-s text-m3-on-surface-variant line-clamp-1 w-full">{partner.location}</span>
+                <span className="text-m3-label-s text-m3-on-surface-variant w-full leading-tight break-words">{partner.location}</span>
             )}
         </button>
     );

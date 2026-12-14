@@ -271,7 +271,7 @@ export default function LunaIndex({
                                 key={idx}
                                 className="flex items-center space-x-1.5 pl-2.5 pr-1.5 py-1 rounded-full bg-purple-50 border border-purple-100 text-xs text-[#2D2638]"
                             >
-                                <span className="truncate max-w-[130px] font-medium">{file.name}</span>
+                                <span className="font-medium break-all leading-snug">{file.name}</span>
                                 <button
                                     type="button"
                                     onClick={() => removeFile(idx)}

@@ -572,7 +572,7 @@ export default function EStudioPanel({
                                                     <span className="text-[11px] font-bold text-emerald-700 block">
                                                         YouTube Video Detected
                                                     </span>
-                                                    <span className="text-[10px] text-[#7A6F8A] truncate block">
+                                                    <span className="text-[10px] text-[#7A6F8A] block">
                                                         Ready to embed in Learn Hub
                                                     </span>
                                                 </div>

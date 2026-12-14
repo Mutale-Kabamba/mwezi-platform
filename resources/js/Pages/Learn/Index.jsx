@@ -379,18 +379,18 @@ export default function LearnIndex({
                                         {/* Bottom: Topic + Headline + Brief */}
                                         <div className="p-3.5 space-y-1">
                                             <div className="flex items-center justify-between gap-2 text-[10.5px]">
-                                                <span className="font-bold uppercase tracking-wider text-[#7C3AED] truncate">
+                                                <span className="font-bold uppercase tracking-wider text-[#7C3AED]">
                                                     {res.category?.name || 'Video Course'}
                                                 </span>
                                                 <span className="text-[#8A7F99] font-medium shrink-0">Video</span>
                                             </div>
 
-                                            <h3 className="font-bold text-[14.5px] text-[#1E1433] group-hover:text-[#7C3AED] transition leading-snug line-clamp-2">
+                                            <h3 className="font-bold text-[14.5px] text-[#1E1433] group-hover:text-[#7C3AED] transition leading-snug">
                                                 {title}
                                             </h3>
 
                                             {summary && (
-                                                <p className="text-[12px] text-[#6E637C] line-clamp-2 leading-relaxed">
+                                                <p className="text-[12px] text-[#6E637C] leading-relaxed">
                                                     {summary}
                                                 </p>
                                             )}
@@ -448,7 +448,7 @@ export default function LearnIndex({
                                     {/* Right Content: Topic, Headline & Brief */}
                                     <div className="flex-1 min-w-0 flex flex-col justify-center space-y-1">
                                         <div className="flex items-center justify-between gap-2 text-[10.5px]">
-                                            <span className="font-bold uppercase tracking-wider text-[#7C3AED] truncate">
+                                            <span className="font-bold uppercase tracking-wider text-[#7C3AED]">
                                                 {res.category?.name || 'Guide'}
                                             </span>
                                             <div className="flex items-center gap-1.5 shrink-0 text-[#8A7F99] font-medium">
@@ -459,12 +459,12 @@ export default function LearnIndex({
                                             </div>
                                         </div>
 
-                                        <h3 className="font-bold text-[14px] text-[#1E1433] group-hover:text-[#7C3AED] transition leading-snug line-clamp-2">
+                                        <h3 className="font-bold text-[14px] text-[#1E1433] group-hover:text-[#7C3AED] transition leading-snug">
                                             {title}
                                         </h3>
 
                                         {summary && (
-                                            <p className="text-[11.5px] text-[#6E637C] line-clamp-2 leading-relaxed">
+                                            <p className="text-[11.5px] text-[#6E637C] leading-relaxed">
                                                 {summary}
                                             </p>
                                         )}

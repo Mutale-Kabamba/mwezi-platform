@@ -155,7 +155,7 @@ export default function AdminOverview({
                                 <div>
                                     <p className="text-lg font-extrabold text-[#2D2638] leading-tight">{card.value}</p>
                                     <p className="text-[11px] font-semibold text-[#5E546B]">{card.title}</p>
-                                    <p className="text-[10px] text-[#8A7F99] mt-0.5 truncate">{card.sub}</p>
+                                    <p className="text-[10px] text-[#8A7F99] mt-0.5 leading-snug">{card.sub}</p>
                                 </div>
                             </div>
                         );
@@ -184,7 +184,7 @@ export default function AdminOverview({
                                 <div className={`w-11 h-11 rounded-full ${act.tint} border border-white shadow-2xs flex items-center justify-center`}>
                                     <Icon className="w-5 h-5" />
                                 </div>
-                                <span className="text-[10.5px] font-semibold text-[#5E546B] truncate max-w-full">{act.label}</span>
+                                <span className="text-[10.5px] font-semibold text-[#5E546B] text-center leading-tight max-w-full">{act.label}</span>
                             </>
                         );
                         return act.href ? (
@@ -228,8 +228,8 @@ export default function AdminOverview({
                                     <div key={camp.id} className="p-3.5 rounded-2xl bg-slate-50/90 border border-slate-100 space-y-2">
                                         <div className="flex items-start justify-between gap-2">
                                             <div className="min-w-0">
-                                                <p className="text-xs font-bold text-[#2D2638] truncate">{camp.title}</p>
-                                                <p className="text-[10.5px] text-[#7A6F8A] line-clamp-1">{camp.description}</p>
+                                                <p className="text-xs font-bold text-[#2D2638] leading-snug">{camp.title}</p>
+                                                <p className="text-[10.5px] text-[#7A6F8A] leading-snug">{camp.description}</p>
                                             </div>
                                             <button
                                                 type="button"
@@ -309,8 +309,8 @@ export default function AdminOverview({
                             {filteredDonations.slice(0, 12).map((d) => (
                                 <div key={d.id} className="p-3 rounded-2xl bg-slate-50/90 border border-slate-100 flex items-center justify-between gap-2">
                                     <div className="min-w-0">
-                                        <p className="text-xs font-bold text-[#2D2638] truncate">{d.donor_name}</p>
-                                        <p className="text-[10.5px] text-[#7A6F8A] truncate">
+                                        <p className="text-xs font-bold text-[#2D2638] leading-snug break-words">{d.donor_name}</p>
+                                        <p className="text-[10.5px] text-[#7A6F8A] leading-snug break-words">
                                             {d.item_description || d.campaign?.title || d.target_hub?.organization_name || d.payment_reference}
                                         </p>
                                     </div>

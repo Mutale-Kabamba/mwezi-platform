@@ -552,10 +552,10 @@ export default function CommunityIndex({
                                                 ?
                                             </div>
                                             <div className="min-w-0">
-                                                <p className="text-[13px] font-bold text-[#1E1433] leading-tight truncate">
+                                                <p className="text-[13px] font-bold text-[#1E1433] leading-tight">
                                                     Anonymous Sister
                                                 </p>
-                                                <p className="text-[11px] text-[#8A7F99] mt-0.5 truncate">
+                                                <p className="text-[11px] text-[#8A7F99] mt-0.5 leading-snug">
                                                     {formatRelativeTime(post.created_at)}
                                                     {post.topic?.name ? ` • ${post.topic.name}` : ''}
                                                 </p>
@@ -728,7 +728,7 @@ export default function CommunityIndex({
                                                             <div key={comment.id} className="p-2.5 rounded-2xl bg-[#F8F5FD] text-xs space-y-1 min-w-0">
                                                                 <div className="flex items-center justify-between gap-2">
                                                                     <div className="flex items-center gap-1.5 min-w-0">
-                                                                        <span className="font-bold text-[#1E1433] text-[11px] truncate">
+                                                                        <span className="font-bold text-[#1E1433] text-[11px]">
                                                                             Anonymous Friend
                                                                         </span>
                                                                         <span className="text-[10px] text-[#8A7F99] shrink-0">

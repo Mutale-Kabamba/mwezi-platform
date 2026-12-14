@@ -61,10 +61,10 @@ export default function PartnerOverview({
                                 <Building2 className="w-5 h-5" />
                             </div>
                             <div className="min-w-0">
-                                <p className="text-sm font-extrabold text-[#2D2638] truncate">
+                                <p className="text-sm font-extrabold text-[#2D2638] leading-snug break-words">
                                     {hub?.organization_name || 'Register Your Support Organization'}
                                 </p>
-                                <p className="text-[11px] text-[#7A6F8A] truncate">
+                                <p className="text-[11px] text-[#7A6F8A] leading-snug break-words">
                                     {hub ? `${hub.district || ''}${hub.district && hub.province ? ', ' : ''}${hub.province || ''}` : 'Add your hub details to appear on the Locator Map'}
                                 </p>
                             </div>

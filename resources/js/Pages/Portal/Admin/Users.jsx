@@ -276,7 +276,7 @@ export default function AdminUsers({ users = [], counts = {}, adminRoleOptions =
                                             className="min-w-0 text-left"
                                         >
                                             <div className="flex items-center gap-1.5 min-w-0">
-                                                <p className="text-xs font-bold text-[#2D2638] truncate">
+                                                <p className="text-xs font-bold text-[#2D2638] leading-snug break-words">
                                                     {u.name}
                                                 </p>
                                                 {isSelf && (
@@ -285,7 +285,7 @@ export default function AdminUsers({ users = [], counts = {}, adminRoleOptions =
                                                     </span>
                                                 )}
                                             </div>
-                                            <p className="text-[10.5px] text-[#7A6F8A] truncate">
+                                            <p className="text-[10.5px] text-[#7A6F8A] leading-snug break-all">
                                                 {u.email || u.phone || u.username || 'No contact'}
                                                 {permCount > 0 ? ` · ${permCount} tools` : ''}
                                             </p>

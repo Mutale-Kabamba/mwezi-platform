@@ -309,7 +309,7 @@ export default function Dashboard({
                                 <span className="text-[10.5px] font-medium text-[#8A7F99] block">
                                     {partnerManagement.location}
                                 </span>
-                                <h2 className="font-semibold text-[15px] text-[#2D2638] truncate">
+                                <h2 className="font-semibold text-[15px] text-[#2D2638] leading-snug break-words">
                                     {partnerManagement.hub_name}
                                 </h2>
                             </div>
@@ -351,7 +351,7 @@ export default function Dashboard({
                                 <span className="text-[10.5px] font-medium text-[#8A7F99] block">
                                     Clinical Governance
                                 </span>
-                                <h2 className="font-semibold text-[15px] text-[#2D2638] truncate">
+                                <h2 className="font-semibold text-[15px] text-[#2D2638] leading-snug">
                                     Medical Clearance Desk
                                 </h2>
                             </div>
@@ -464,7 +464,7 @@ export default function Dashboard({
                                                     <p className="text-[11px] font-medium text-[#8A7F99]">
                                                         Next period · {cycleInfo.next_period_date || 'Upcoming'}
                                                     </p>
-                                                    <p className="text-xs text-[#3C334B] leading-snug line-clamp-2">
+                                                    <p className="text-xs text-[#3C334B] leading-snug">
                                                         {cycleInfo.phase_description}
                                                     </p>
                                                     <div className="pt-0.5">
@@ -614,7 +614,7 @@ export default function Dashboard({
                                 >
                                     <Icon className="w-5 h-5" />
                                 </div>
-                                <span className="text-[10.5px] font-medium text-[#5E546B] truncate max-w-full">
+                                <span className="text-[10.5px] font-medium text-[#5E546B] text-center leading-tight max-w-full">
                                     {act.label}
                                 </span>
                             </Link>
@@ -644,11 +644,11 @@ export default function Dashboard({
                                         </span>
                                     )}
                                 </div>
-                                <h3 className="font-semibold text-[13.5px] text-[#2D2638] group-hover:text-[#7C3AED] transition line-clamp-1">
+                                <h3 className="font-semibold text-[13.5px] text-[#2D2638] group-hover:text-[#7C3AED] transition leading-snug">
                                     {featuredArticle.title}
                                 </h3>
                                 {featuredArticle.summary && (
-                                    <p className="text-[11px] text-[#7A6F8A] line-clamp-2 leading-relaxed">
+                                    <p className="text-[11px] text-[#7A6F8A] leading-relaxed">
                                         {featuredArticle.summary}
                                     </p>
                                 )}
@@ -703,7 +703,7 @@ export default function Dashboard({
                             </div>
                             <div className="min-w-0">
                                 <h2 className="text-xs font-semibold text-[#2D2638]">Family Connect &amp; Support</h2>
-                                <p className="text-[11px] text-[#7A6F8A] truncate">
+                                <p className="text-[11px] text-[#7A6F8A] leading-snug">
                                     {familyConnectSummary.unread_count > 0
                                         ? `${familyConnectSummary.unread_count} new message(s) or shared guides`
                                         : '1-tap pad requests & private family messages'}
@@ -780,10 +780,10 @@ export default function Dashboard({
                                             <span className="text-[9.5px] font-bold uppercase tracking-wide text-[#6D28D9]">
                                                 Recommended Next
                                             </span>
-                                            <p className="text-xs font-bold text-slate-900 truncate">
+                                            <p className="text-xs font-bold text-slate-900 leading-snug">
                                                 {sponsorDashboard.learning.recommended.title}
                                             </p>
-                                            <p className="text-[10.5px] text-slate-500 line-clamp-1">
+                                            <p className="text-[10.5px] text-slate-500 leading-snug">
                                                 {sponsorDashboard.learning.recommended.summary}
                                             </p>
                                         </div>
@@ -826,10 +826,10 @@ export default function Dashboard({
                                             className="p-3 rounded-2xl bg-slate-50/90 flex items-center justify-between gap-2"
                                         >
                                             <div className="min-w-0">
-                                                <p className="text-xs font-semibold text-[#2D2638] capitalize truncate">
+                                                <p className="text-xs font-semibold text-[#2D2638] capitalize leading-snug">
                                                     {req.request_type?.replace(/_/g, ' ')}
                                                 </p>
-                                                <p className="text-[10.5px] text-[#8A7F99] truncate">
+                                                <p className="text-[10.5px] text-[#8A7F99] leading-snug break-words">
                                                     {req.request_code} · {req.user?.name || 'Recipient'}
                                                 </p>
                                             </div>
@@ -861,10 +861,10 @@ export default function Dashboard({
                             <span className="text-[10.5px] font-medium text-[#8A7F99] block">
                                 Active Supply Request · {recentRequests[0].request_code}
                             </span>
-                            <p className="text-[13px] font-semibold text-[#2D2638] capitalize truncate mt-0.5">
+                            <p className="text-[13px] font-semibold text-[#2D2638] capitalize leading-snug mt-0.5">
                                 {recentRequests[0].request_type?.replace('_', ' ')}
                             </p>
-                            <p className="text-[11px] text-[#7A6F8A] truncate">
+                            <p className="text-[11px] text-[#7A6F8A] leading-snug break-words">
                                 {recentRequests[0].hub?.organization_name || 'Community Hub'}
                             </p>
                         </div>
@@ -889,7 +889,7 @@ export default function Dashboard({
                         >
                             <div className="flex items-center space-x-2.5 min-w-0">
                                 <Heart className="w-4 h-4 text-rose-500 shrink-0" />
-                                <span className="text-xs font-medium text-[#2D2638] truncate">
+                                <span className="text-xs font-medium text-[#2D2638] leading-snug">
                                     Sponsor a girl&apos;s dignity pack
                                 </span>
                             </div>

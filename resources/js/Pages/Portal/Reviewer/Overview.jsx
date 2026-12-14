@@ -142,8 +142,8 @@ export default function ReviewerOverview({
                                 <Stethoscope className="w-5 h-5" />
                             </div>
                             <div className="min-w-0">
-                                <p className="text-sm font-extrabold text-[#2D2638] truncate">{user?.name}</p>
-                                <p className="text-[11px] text-[#7A6F8A] truncate">
+                                <p className="text-sm font-extrabold text-[#2D2638] leading-snug break-words">{user?.name}</p>
+                                <p className="text-[11px] text-[#7A6F8A] leading-snug break-words">
                                     {getTrackLabel(user?.primary_track || 'clinician_midwife')}
                                     {user?.clinical_specialty ? ` · ${user.clinical_specialty}` : ''}
                                 </p>
@@ -272,11 +272,11 @@ export default function ReviewerOverview({
                                         className="flex items-center justify-between gap-2 p-3 rounded-2xl bg-white border border-slate-100"
                                     >
                                         <div className="min-w-0 flex-1">
-                                            <span className="text-[10px] font-bold uppercase text-[#7C3AED] block truncate">
+                                            <span className="text-[10px] font-bold uppercase text-[#7C3AED] block">
                                                 {getDocTypeLabel(doc.document_type)}
                                             </span>
-                                            <p className="text-xs font-bold text-[#2D2638] truncate">{doc.title}</p>
-                                            <p className="text-[10.5px] text-[#8A7F99] truncate">{doc.file_name}</p>
+                                            <p className="text-xs font-bold text-[#2D2638] leading-snug break-words">{doc.title}</p>
+                                            <p className="text-[10.5px] text-[#8A7F99] leading-snug break-all">{doc.file_name}</p>
                                         </div>
                                         <div className="flex items-center gap-1 shrink-0">
                                             <a
@@ -534,8 +534,8 @@ export default function ReviewerOverview({
                                             <span className="text-[10px] font-bold uppercase text-[#7C3AED]">
                                                 {art.category?.name} · {art.format}
                                             </span>
-                                            <p className="text-xs font-bold text-[#2D2638] truncate">{art.title}</p>
-                                            <p className="text-[11px] text-[#7A6F8A] truncate">By {art.author?.name || 'Educator'}</p>
+                                            <p className="text-xs font-bold text-[#2D2638] leading-snug">{art.title}</p>
+                                            <p className="text-[11px] text-[#7A6F8A] leading-snug">By {art.author?.name || 'Educator'}</p>
                                         </Link>
                                     ))
                                 )}

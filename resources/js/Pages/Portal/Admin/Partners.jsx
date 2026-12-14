@@ -121,7 +121,7 @@ export default function AdminPartners({ hubs = [], mous = [], communications = [
                                 <div key={hub.id} className="bg-white/85 backdrop-blur-xl rounded-[22px] p-4 border border-white shadow-2xs space-y-2.5">
                                     <div className="flex items-start justify-between gap-2">
                                         <div className="min-w-0">
-                                            <p className="text-sm font-bold text-[#2D2638] truncate">{hub.organization_name}</p>
+                                            <p className="text-sm font-bold text-[#2D2638] leading-snug break-words">{hub.organization_name}</p>
                                             <p className="text-[11px] text-[#7A6F8A] capitalize">
                                                 {hub.hub_type?.replace('_', ' ')} · {hub.district}, {hub.province}
                                             </p>
@@ -214,7 +214,7 @@ export default function AdminPartners({ hubs = [], mous = [], communications = [
                                 return (
                                     <div key={sponsor.id} className="bg-white/85 backdrop-blur-xl rounded-[22px] p-4 border border-white shadow-2xs flex items-center justify-between gap-3">
                                         <div className="min-w-0">
-                                            <p className="text-sm font-bold text-[#2D2638] truncate">{sponsor.donor_name}</p>
+                                            <p className="text-sm font-bold text-[#2D2638] leading-snug break-words">{sponsor.donor_name}</p>
                                             <p className="text-[11px] text-[#7A6F8A]">
                                                 {Number(sponsor.amount_zmw) > 0 ? `Latest gift ZMW ${Number(sponsor.amount_zmw).toLocaleString()} · ` : ''}
                                                 {sponsor.girls_supported_count || 0} girl(s) supported

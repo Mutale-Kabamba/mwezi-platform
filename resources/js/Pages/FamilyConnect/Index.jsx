@@ -557,7 +557,7 @@ export default function FamilyConnectIndex({
                         <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-[#F5EEFF] border border-purple-200/70">
                             <div className="flex items-center gap-2 min-w-0">
                                 <BellRing className="w-4 h-4 text-[#7C3AED] shrink-0" />
-                                <span className="text-[11px] font-medium text-[#2D2638] truncate">
+                                <span className="text-[11px] font-medium text-[#2D2638] leading-snug">
                                     {pushStatus === 'needs_gesture'
                                         ? 'Tap once to activate closed-app alerts on this phone'
                                         : 'Turn on notifications for closed-app alerts'}
@@ -597,7 +597,7 @@ export default function FamilyConnectIndex({
                                 <div className="flex-1 min-w-0">
                                     <div className="flex items-center justify-between gap-2">
                                         <div className="flex items-center gap-1.5 min-w-0">
-                                            <span className="font-bold text-[14px] text-[#111B21] truncate">
+                                            <span className="font-bold text-[14px] text-[#111B21] leading-snug break-words">
                                                 {t.partner_name}
                                             </span>
                                             <span className="px-1.5 py-0.5 rounded-md bg-purple-50 text-[#6D28D9] text-[9.5px] font-semibold capitalize shrink-0">
@@ -699,7 +699,7 @@ export default function FamilyConnectIndex({
 
                         <div className="min-w-0 flex-1 pl-0.5">
                             <div className="flex items-center gap-1.5">
-                                <h1 className="font-bold text-[14.5px] text-[#111B21] leading-tight truncate">
+                                <h1 className="font-bold text-[14.5px] text-[#111B21] leading-tight break-words">
                                     {activeThread.partner_name}
                                 </h1>
                                 {threads.length > 1 && (
@@ -709,7 +709,7 @@ export default function FamilyConnectIndex({
                                 )}
                             </div>
                             <p
-                                className={`text-[11px] leading-tight truncate ${
+                                className={`text-[11px] leading-tight ${
                                     partnerTyping
                                         ? 'text-[#16A34A] font-semibold'
                                         : 'text-[#667781]'
@@ -764,7 +764,7 @@ export default function FamilyConnectIndex({
                     <div className="bg-[#ECFDF5] border-b border-emerald-200/80 px-3 py-1.5 flex items-center justify-between gap-2 text-[11px] text-emerald-900 font-medium z-20 shrink-0">
                         <div className="flex items-center gap-1.5 min-w-0">
                             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                            <span className="truncate">{pushBannerFeedback || flash?.success}</span>
+                            <span className="leading-snug">{pushBannerFeedback || flash?.success}</span>
                         </div>
                         {pushBannerFeedback && (
                             <button
@@ -780,7 +780,7 @@ export default function FamilyConnectIndex({
 
                 {isPushSupported() && (pushStatus === 'default' || pushStatus === 'needs_gesture') && (
                     <div className="bg-[#F5EEFF] border-b border-purple-200/70 px-3 py-1.5 flex items-center justify-between gap-2 z-20 shrink-0">
-                        <span className="text-[11px] text-[#2D2638] font-medium truncate">
+                        <span className="text-[11px] text-[#2D2638] font-medium leading-snug">
                             {pushStatus === 'needs_gesture'
                                 ? '🔔 Tap once to finish activating closed-app alerts'
                                 : '🔔 Get alerts even when Mwezi is closed'}
@@ -944,11 +944,11 @@ export default function FamilyConnectIndex({
                                                         </span>
                                                         <ChevronRight className="w-3.5 h-3.5" />
                                                     </div>
-                                                    <p className="font-bold text-xs text-[#111B21] mt-0.5 line-clamp-1">
+                                                    <p className="font-bold text-xs text-[#111B21] mt-0.5 leading-snug">
                                                         {msg.shared_resource.title}
                                                     </p>
                                                     {msg.shared_resource.summary && (
-                                                        <p className="text-[10.5px] text-[#54656F] line-clamp-1 mt-0.5">
+                                                        <p className="text-[10.5px] text-[#54656F] leading-snug mt-0.5">
                                                             {msg.shared_resource.summary}
                                                         </p>
                                                     )}
@@ -1195,7 +1195,7 @@ export default function FamilyConnectIndex({
                                 />
                             )}
                             <div className="min-w-0">
-                                <p className="text-xs font-bold text-[#111B21] truncate">{mediaPreview.name}</p>
+                                <p className="text-xs font-bold text-[#111B21] leading-snug break-all">{mediaPreview.name}</p>
                                 <p className="text-[10.5px] text-[#7C3AED] font-medium">
                                     Add a caption or tap send
                                 </p>
@@ -1301,8 +1301,8 @@ export default function FamilyConnectIndex({
                                     className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-2.5"
                                 >
                                     <div className="min-w-0">
-                                        <p className="text-xs font-bold text-[#111B21] truncate">{res.title}</p>
-                                        <p className="text-[10.5px] text-[#667781] line-clamp-1">{res.summary}</p>
+                                        <p className="text-xs font-bold text-[#111B21] leading-snug">{res.title}</p>
+                                        <p className="text-[10.5px] text-[#667781] leading-snug">{res.summary}</p>
                                     </div>
                                     <button
                                         type="button"

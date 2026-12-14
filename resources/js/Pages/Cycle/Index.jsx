@@ -517,7 +517,7 @@ export default function CycleIndex({
                         <span className="font-extrabold text-base text-[#2D2638] my-1 tracking-tight">
                             {cycleLength} days
                         </span>
-                        <span className={`inline-block text-[9.5px] font-semibold px-2 py-0.5 rounded-full truncate max-w-full ${
+                        <span className={`inline-block text-[9.5px] font-semibold px-2 py-0.5 rounded-full max-w-full leading-tight ${
                             profile?.is_first_year_menarche
                                 ? 'bg-amber-50 text-amber-700'
                                 : 'bg-emerald-50 text-emerald-700'
@@ -533,7 +533,7 @@ export default function CycleIndex({
                         <span className="font-extrabold text-base text-rose-500 my-1 tracking-tight">
                             {periodLength} days
                         </span>
-                        <span className="inline-block text-[9.5px] font-semibold px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 truncate max-w-full">
+                        <span className="inline-block text-[9.5px] font-semibold px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 max-w-full leading-tight">
                             Expected
                         </span>
                     </div>
@@ -548,7 +548,7 @@ export default function CycleIndex({
                             </span>
                             <span className="text-[10px] text-[#8A7F99] font-medium ml-0.5">/{cycleLength}</span>
                         </div>
-                        <span className="inline-block text-[9.5px] font-semibold px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 truncate max-w-full capitalize">
+                        <span className="inline-block text-[9.5px] font-semibold px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 max-w-full capitalize leading-tight">
                             {currentPhase.shortName}
                         </span>
                     </div>
@@ -709,7 +709,7 @@ export default function CycleIndex({
                                                 className="w-3 h-3 rounded-sm shrink-0"
                                                 style={{ backgroundColor: p.color }}
                                             />
-                                            <span className="truncate">{p.shortName}</span>
+                                            <span className="leading-tight">{p.shortName}</span>
                                         </button>
                                     );
                                 })}
@@ -864,9 +864,9 @@ export default function CycleIndex({
                                                     </span>
                                                 </div>
 
-                                                <div className="py-2 flex items-center justify-between">
-                                                    <span className="text-[#6E637C] font-medium">Mood</span>
-                                                    <span className="text-right font-semibold text-[#2D2638] truncate max-w-[160px]">
+                                                <div className="py-2 flex items-start justify-between gap-2">
+                                                    <span className="text-[#6E637C] font-medium shrink-0">Mood</span>
+                                                    <span className="text-right font-semibold text-[#2D2638] leading-snug">
                                                         {moodsList.length > 0 ? moodsList.join(', ') : '—'}
                                                     </span>
                                                 </div>
@@ -878,9 +878,9 @@ export default function CycleIndex({
                                                     </span>
                                                 </div>
 
-                                                <div className="pt-2 flex items-center justify-between gap-2">
+                                                <div className="pt-2 flex items-start justify-between gap-2">
                                                     <span className="text-[#6E637C] font-medium shrink-0">Symptoms</span>
-                                                    <span className="text-right font-medium text-[#5E546B] truncate">
+                                                    <span className="text-right font-medium text-[#5E546B] leading-snug">
                                                         {symptomsList.length > 0 ? symptomsList.join(', ') : 'None logged'}
                                                     </span>
                                                 </div>

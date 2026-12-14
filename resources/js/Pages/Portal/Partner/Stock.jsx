@@ -128,7 +128,7 @@ export default function PartnerStock({ hub = null, catalogProducts = [] }) {
                             {STOCK_ROWS.map((row) => (
                                 <div key={row.field} className="py-3 first:pt-0 last:pb-0 space-y-2">
                                     <div className="flex items-center justify-between gap-2">
-                                        <label className="text-xs font-bold text-[#3C334B] truncate">
+                                        <label className="text-xs font-bold text-[#3C334B] leading-snug">
                                             {row.label}
                                         </label>
                                         <span className="text-[10.5px] font-semibold text-[#8A7F99] shrink-0">
@@ -165,7 +165,7 @@ export default function PartnerStock({ hub = null, catalogProducts = [] }) {
 
                         <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-100">
                             <div className="min-w-0">
-                                <label className="block text-[11px] font-bold text-[#4A4158] mb-1 truncate">
+                                <label className="block text-[11px] font-bold text-[#4A4158] mb-1 leading-snug">
                                     Pads Status
                                 </label>
                                 <select
@@ -179,7 +179,7 @@ export default function PartnerStock({ hub = null, catalogProducts = [] }) {
                                 </select>
                             </div>
                             <div className="min-w-0">
-                                <label className="block text-[11px] font-bold text-[#4A4158] mb-1 truncate">
+                                <label className="block text-[11px] font-bold text-[#4A4158] mb-1 leading-snug">
                                     Kits Status
                                 </label>
                                 <select
@@ -228,11 +228,11 @@ export default function PartnerStock({ hub = null, catalogProducts = [] }) {
                                     className="bg-white/85 rounded-[22px] p-4 flex items-center justify-between gap-3"
                                 >
                                     <div className="min-w-0 flex-1">
-                                        <span className="text-[10px] font-bold uppercase text-[#7C3AED] block truncate">
+                                        <span className="text-[10px] font-bold uppercase text-[#7C3AED] block">
                                             {prod.product_type?.replace(/_/g, ' ')}
                                         </span>
-                                        <p className="text-xs font-bold text-[#2D2638] truncate">{prod.name}</p>
-                                        <p className="text-[11px] text-[#7A6F8A] mt-0.5 truncate">
+                                        <p className="text-xs font-bold text-[#2D2638] leading-snug break-words">{prod.name}</p>
+                                        <p className="text-[11px] text-[#7A6F8A] mt-0.5 leading-snug">
                                             {Number(prod.price_zmw || 0) === 0
                                                 ? 'Free at Hub'
                                                 : `ZMW ${Number(prod.price_zmw || 0).toLocaleString()}`}{' '}

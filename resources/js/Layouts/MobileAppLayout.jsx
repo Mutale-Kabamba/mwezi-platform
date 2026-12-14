@@ -588,7 +588,7 @@ export default function MobileAppLayout({
                                     }`}
                                 >
                                     <Icon className="w-5 h-5 shrink-0" strokeWidth={isActive ? 2.2 : 1.8} />
-                                    <span className="truncate flex-1">{item.name}</span>
+                                    <span className="flex-1 leading-snug">{item.name}</span>
                                     {badgeCount > 0 && (
                                         <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-m3-error text-m3-on-error text-m3-label-s flex items-center justify-center shrink-0">
                                             {badgeCount > 9 ? '9+' : badgeCount}
@@ -623,8 +623,8 @@ export default function MobileAppLayout({
                 {crisisLines.map((line) => (
                     <li key={line.title} className="py-2.5 first:pt-1 last:pb-0 flex items-center justify-between gap-3">
                         <div className="min-w-0">
-                            <p className="text-m3-label-l leading-snug truncate">{line.title}</p>
-                            <p className="text-m3-body-s opacity-80 truncate">{line.org}</p>
+                            <p className="text-m3-label-l leading-snug">{line.title}</p>
+                            <p className="text-m3-body-s opacity-80 leading-snug">{line.org}</p>
                         </div>
                         <a
                             href={`tel:${line.tel}`}
@@ -880,7 +880,7 @@ export default function MobileAppLayout({
                                 <div className="mt-3 pt-3 pr-2 border-t border-m3-outline-variant flex items-center gap-3 px-3">
                                     <Link href="/profile" className="flex items-center gap-3 min-w-0 flex-1 rounded-full">
                                         {renderAvatar('w-10 h-10 text-base')}
-                                        <span className="text-m3-label-l text-m3-on-surface truncate">
+                                        <span className="text-m3-label-l text-m3-on-surface leading-tight break-words">
                                             {user?.name || t('drawer_title', 'Mwezi Member')}
                                         </span>
                                     </Link>
@@ -942,11 +942,11 @@ export default function MobileAppLayout({
                                 )}
                                 <div className="min-w-0 flex-1">
                                     {/* Not an <h1>: pages own their primary heading */}
-                                    <span className="text-m3-title-m md:text-m3-title-l text-m3-on-surface tracking-tight block truncate">
+                                    <span className="text-m3-title-m md:text-m3-title-l text-m3-on-surface tracking-tight leading-tight block break-words">
                                         {title}
                                     </span>
                                     {subtitle ? (
-                                        <p className="text-m3-body-s text-m3-on-surface-variant block truncate">
+                                        <p className="text-m3-body-s text-m3-on-surface-variant leading-snug block break-words">
                                             {subtitle}
                                         </p>
                                     ) : null}
@@ -1004,7 +1004,7 @@ export default function MobileAppLayout({
                         {user && devicePushState === 'needs_gesture' && !currentUrl.startsWith('/family-connect') && (
                             <div className="px-4 md:px-6 pt-2 z-40 shrink-0">
                                 <div className="w-full max-w-3xl mx-auto bg-m3-primary-container text-m3-on-primary-container rounded-m3-lg pl-4 pr-1.5 py-1.5 flex items-center justify-between gap-2">
-                                    <span className="text-m3-body-s font-medium truncate">
+                                    <span className="text-m3-body-s font-medium leading-snug">
                                         <Bell className="inline w-3.5 h-3.5 mr-1.5 -mt-0.5" aria-hidden="true" />
                                         Tap once to activate closed-app alerts on this device
                                     </span>
@@ -1031,14 +1031,14 @@ export default function MobileAppLayout({
                                         <Bell className="w-4 h-4 text-m3-inverse-primary shrink-0" />
                                         <div className="min-w-0">
                                             <div className="flex items-center gap-1.5">
-                                                <p className="text-m3-label-m leading-tight truncate">{liveToast.title}</p>
+                                                <p className="text-m3-label-m leading-tight break-words">{liveToast.title}</p>
                                                 {liveToast.type_label && (
                                                     <span className="px-1.5 py-0.5 rounded-m3-xs bg-m3-inverse-on-surface/15 text-m3-label-s uppercase text-m3-inverse-primary shrink-0">
                                                         {liveToast.type_label}
                                                     </span>
                                                 )}
                                             </div>
-                                            <p className="text-m3-body-s opacity-90 truncate">{liveToast.body}</p>
+                                            <p className="text-m3-body-s opacity-90 leading-snug break-words">{liveToast.body}</p>
                                         </div>
                                     </Link>
                                     <button
@@ -1145,7 +1145,7 @@ export default function MobileAppLayout({
                                 className="flex items-center gap-3 min-w-0 rounded-full"
                             >
                                 {renderAvatar()}
-                                <span className="text-m3-title-m text-m3-on-surface truncate">
+                                <span className="text-m3-title-m text-m3-on-surface leading-tight break-words">
                                     {user?.name || t('drawer_title', 'Mwezi Member')}
                                 </span>
                             </Link>

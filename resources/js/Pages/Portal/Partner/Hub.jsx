@@ -230,10 +230,10 @@ export default function PartnerHub({ hub = null, mous = [], communications = [] 
                                                     : 'bg-white border-slate-200 text-[#4A4158]'
                                             }`}
                                         >
-                                            <p className={`text-xs font-bold truncate ${selected ? 'text-[#7C3AED]' : 'text-[#2D2638]'}`}>
+                                            <p className={`text-xs font-bold leading-snug ${selected ? 'text-[#7C3AED]' : 'text-[#2D2638]'}`}>
                                                 {role.label}
                                             </p>
-                                            <p className="text-[10px] text-[#7A6F8A] mt-0.5 leading-snug line-clamp-2">
+                                            <p className="text-[10px] text-[#7A6F8A] mt-0.5 leading-snug">
                                                 {role.shortDesc}
                                             </p>
                                         </button>
@@ -416,7 +416,7 @@ export default function PartnerHub({ hub = null, mous = [], communications = [] 
                                 mous.map((mou) => (
                                     <div key={mou.id} className="bg-white/85 rounded-[22px] p-4 space-y-1.5">
                                         <div className="flex items-center justify-between gap-2">
-                                            <p className="text-xs font-bold text-[#2D2638] truncate">{mou.title}</p>
+                                            <p className="text-xs font-bold text-[#2D2638] leading-snug break-words">{mou.title}</p>
                                             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-emerald-50 text-emerald-700 shrink-0">
                                                 {mou.status}
                                             </span>
@@ -472,7 +472,7 @@ export default function PartnerHub({ hub = null, mous = [], communications = [] 
                                     className={`bg-white/85 rounded-[22px] p-4 flex items-center justify-between gap-3 relative ${isOpen ? 'z-30' : 'z-10'}`}
                                 >
                                     <div className="min-w-0">
-                                        <p className="text-xs font-bold text-[#2D2638] truncate">{rep.title}</p>
+                                        <p className="text-xs font-bold text-[#2D2638] leading-snug">{rep.title}</p>
                                         <p className="text-[10.5px] text-[#7A6F8A] mt-0.5">{rep.desc}</p>
                                     </div>
                                     <div className="relative shrink-0">

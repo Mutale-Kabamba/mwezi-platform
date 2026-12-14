@@ -483,7 +483,7 @@ export default function MedicalReview({
                                     </div>
                                     <div>
                                         <h4 className="font-bold text-xs text-[#2D2638]">{art.title}</h4>
-                                        <p className="text-[11px] text-[#6E637C] mt-0.5 line-clamp-2">{art.summary}</p>
+                                        <p className="text-[11px] text-[#6E637C] mt-0.5 leading-snug">{art.summary}</p>
                                         {art.author?.name && (
                                             <p className="text-[10px] text-[#7C3AED] font-semibold mt-1">
                                                 By {art.author.name}
@@ -542,8 +542,8 @@ export default function MedicalReview({
                                 >
                                     <div className="flex items-center justify-between gap-2">
                                         <div className="min-w-0">
-                                            <h4 className="font-bold text-xs text-[#2D2638] truncate">{app.name}</h4>
-                                            <p className="text-[10px] text-[#6E637C] truncate">{app.email}</p>
+                                            <h4 className="font-bold text-xs text-[#2D2638] leading-snug break-words">{app.name}</h4>
+                                            <p className="text-[10px] text-[#6E637C] leading-snug break-all">{app.email}</p>
                                         </div>
                                         <span
                                             className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold uppercase shrink-0 ${
@@ -649,7 +649,7 @@ export default function MedicalReview({
                                                     <span className="px-1.5 py-0.5 rounded-lg bg-purple-100 text-[#7C3AED] font-mono text-[9px] font-extrabold uppercase shrink-0">
                                                         {att.file_extension || 'FILE'}
                                                     </span>
-                                                    <span className="text-[11px] font-semibold text-[#2D2638] truncate">
+                                                    <span className="text-[11px] font-semibold text-[#2D2638] leading-snug break-words">
                                                         {att.title || att.original_name}
                                                     </span>
                                                 </div>

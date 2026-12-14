@@ -77,9 +77,9 @@ export default function PartnerDashboard({ hub, requests = [], incomingDonations
                             </h2>
                             <div className="mt-1 space-y-0.5 text-[11px] text-[#6E637C]">
                                 {hub?.address && (
-                                    <p className="flex items-center space-x-1 truncate">
-                                        <MapPin className="w-3 h-3 shrink-0 text-[#8A7F99]" />
-                                        <span className="truncate">{hub.address}</span>
+                                    <p className="flex items-start space-x-1">
+                                        <MapPin className="w-3 h-3 shrink-0 text-[#8A7F99] mt-0.5" />
+                                        <span className="leading-snug break-words">{hub.address}</span>
                                     </p>
                                 )}
                                 {hub?.contact_phone && (

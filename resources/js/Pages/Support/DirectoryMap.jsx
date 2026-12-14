@@ -159,8 +159,8 @@ export default function DirectoryMap({
 
                         <div className="grid grid-cols-2 gap-2 text-[11px] text-gray-600 pt-1 border-t border-gray-100">
                             <div className="flex items-center space-x-1.5">
-                                <Clock className="w-3.5 h-3.5 text-gray-400" />
-                                <span className="truncate">{activeHub.operating_hours}</span>
+                                <Clock className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                                <span className="leading-snug">{activeHub.operating_hours}</span>
                             </div>
                             <div className="flex items-center space-x-1.5">
                                 <Phone className="w-3.5 h-3.5 text-gray-400" />

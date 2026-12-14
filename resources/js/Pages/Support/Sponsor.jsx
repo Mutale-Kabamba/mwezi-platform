@@ -563,7 +563,7 @@ export default function SponsorPortal({
                                                 </h1>
 
                                                 {camp.description && (
-                                                    <p className={`text-xs ${theme.sub} leading-relaxed font-medium line-clamp-3`}>
+                                                    <p className={`text-xs ${theme.sub} leading-relaxed font-medium`}>
                                                         {camp.description}
                                                     </p>
                                                 )}
@@ -1301,8 +1301,8 @@ export default function SponsorPortal({
                                         className="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-slate-50 text-xs border border-slate-100"
                                     >
                                         <div className="min-w-0">
-                                            <span className="font-bold text-slate-800 block truncate">{d.donor_name}</span>
-                                            <p className="text-[10px] text-slate-500 truncate">
+                                            <span className="font-bold text-slate-800 block leading-snug break-words">{d.donor_name}</span>
+                                            <p className="text-[10px] text-slate-500 leading-snug break-words">
                                                 {isMoney
                                                     ? (d.campaign?.title || (d.donation_type ? d.donation_type.replace(/_/g, ' ') : 'Sponsorship'))
                                                     : `${d.item_description || 'Material Donation'}${d.target_hub?.organization_name ? ` • Verified by ${d.target_hub.organization_name}` : ''}`}

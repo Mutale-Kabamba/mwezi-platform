@@ -157,7 +157,7 @@ export default function CompanionDashboard({
                                 <div key={child.connection_id} className="bg-white/85 rounded-[22px] p-4 space-y-2.5">
                                     <div className="flex items-start justify-between gap-2">
                                         <div className="min-w-0">
-                                            <p className="text-sm font-bold text-[#2D2638] truncate">
+                                            <p className="text-sm font-bold text-[#2D2638] leading-snug break-words">
                                                 {child.name}
                                                 {child.child_age ? ` · Age ${child.child_age}` : ''}
                                             </p>
@@ -183,7 +183,7 @@ export default function CompanionDashboard({
                                     {canManageChild && parentLoginIdentifier && (
                                         <div className="flex items-center gap-1.5 text-[10.5px] text-[#5E546B] bg-slate-50/90 rounded-xl px-3 py-2">
                                             <KeyRound className="w-3.5 h-3.5 text-[#7C3AED] shrink-0" />
-                                            <span className="truncate">
+                                            <span className="leading-snug break-words">
                                                 Signs in with <strong>{parentLoginIdentifier}</strong> + personal code
                                             </span>
                                         </div>
@@ -392,8 +392,8 @@ export default function CompanionDashboard({
                                 href={`/learn/article/${art.slug}`}
                                 className="block bg-white/85 rounded-[20px] p-3.5"
                             >
-                                <p className="text-xs font-bold text-[#2D2638] truncate">{art.title}</p>
-                                <p className="text-[11px] text-[#7A6F8A] line-clamp-1 mt-0.5">{art.summary}</p>
+                                <p className="text-xs font-bold text-[#2D2638] leading-snug">{art.title}</p>
+                                <p className="text-[11px] text-[#7A6F8A] leading-snug mt-0.5">{art.summary}</p>
                             </Link>
                         ))}
                     </div>

@@ -433,10 +433,10 @@ export default function LearnShow({
                                             {att.file_extension || 'FILE'}
                                         </span>
                                         <div className="min-w-0">
-                                            <p className="text-xs font-bold text-[#2D2638] truncate">
+                                            <p className="text-xs font-bold text-[#2D2638] leading-snug break-words">
                                                 {att.title || att.original_name}
                                             </p>
-                                            <p className="text-[10px] text-[#6E637C] truncate">
+                                            <p className="text-[10px] text-[#6E637C] leading-snug break-all">
                                                 {att.original_name}
                                                 {att.file_size ? ` • ${formatFileSize(att.file_size)}` : ''}
                                             </p>
@@ -591,7 +591,7 @@ export default function LearnShow({
                                                 : 'bg-purple-50/60 hover:bg-purple-50 text-[#2D2638] font-semibold'
                                         }`}
                                     >
-                                        <span className="truncate pr-2">
+                                        <span className="pr-2 leading-snug">
                                             {idx + 1}. {mod.title}
                                         </span>
                                         <span className={`text-[10px] shrink-0 uppercase ${isCurrent ? 'text-purple-100' : 'text-[#8A7F99]'}`}>
@@ -621,7 +621,7 @@ export default function LearnShow({
                                         <div className="w-8 h-8 rounded-xl bg-purple-100/80 text-[#7C3AED] flex items-center justify-center shrink-0">
                                             <Play className="w-3.5 h-3.5" />
                                         </div>
-                                        <span className="text-xs font-bold text-[#2D2638] group-hover:text-[#7C3AED] truncate">
+                                        <span className="text-xs font-bold text-[#2D2638] group-hover:text-[#7C3AED] leading-snug">
                                             {rel.title}
                                         </span>
                                     </div>

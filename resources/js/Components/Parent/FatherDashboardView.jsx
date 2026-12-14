@@ -212,7 +212,7 @@ export default function FatherDashboardView({
                                     <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#7C3AED] block">
                                         Daughter&apos;s Learning
                                     </span>
-                                    <h2 className="text-sm font-bold text-[#2D2638] truncate">
+                                    <h2 className="text-sm font-bold text-[#2D2638] leading-snug">
                                         {(activeChild.primary_name || 'Daughter').split(' ')[0]}&apos;s Milestones
                                     </h2>
                                 </div>
@@ -262,7 +262,7 @@ export default function FatherDashboardView({
                                                         key={idx}
                                                         className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50/90 border border-slate-100 text-xs"
                                                     >
-                                                        <span className="font-semibold text-[#2D2638] truncate pr-2">{t.topic}</span>
+                                                        <span className="font-semibold text-[#2D2638] pr-2 break-words">{t.topic}</span>
                                                         <span className="text-[10.5px] font-bold text-[#7C3AED] shrink-0">
                                                             {t.completed > 0 ? `${t.completed} done` : 'Exploring'}
                                                         </span>
@@ -303,10 +303,10 @@ export default function FatherDashboardView({
                                     <MessageCircle className="w-4 h-4" />
                                 </div>
                                 <div className="min-w-0">
-                                    <h3 className="text-xs font-bold text-[#2D2638] truncate">
+                                    <h3 className="text-xs font-bold text-[#2D2638] leading-snug">
                                         Check In With {(activeChild.primary_name || '').split(' ')[0]}
                                     </h3>
-                                    <p className="text-[10px] text-[#8A7F99] truncate">Easy, comfortable support messages</p>
+                                    <p className="text-[10px] text-[#8A7F99] leading-snug">Easy, comfortable support messages</p>
                                 </div>
                             </div>
                             <Link
@@ -331,7 +331,7 @@ export default function FatherDashboardView({
                                     onClick={() => sendSupportCheckIn(msg)}
                                     className="w-full text-left px-3 py-2 rounded-2xl bg-slate-50 hover:bg-purple-50/70 border border-slate-100 text-[11px] font-medium text-[#3C334B] flex items-center justify-between gap-2 transition"
                                 >
-                                    <span className="line-clamp-1">{msg}</span>
+                                    <span className="leading-snug">{msg}</span>
                                     <Send className="w-3.5 h-3.5 text-[#7C3AED] shrink-0" />
                                 </button>
                             ))}
@@ -347,7 +347,7 @@ export default function FatherDashboardView({
                         <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#7C3AED] block">
                             Parent Learning Centre
                         </span>
-                        <h2 className="text-[15px] font-bold text-[#2D2638] truncate">
+                        <h2 className="text-[15px] font-bold text-[#2D2638] leading-snug">
                             Recommended Dad&apos;s Guide
                         </h2>
                     </div>
@@ -375,7 +375,7 @@ export default function FatherDashboardView({
                                 )}
                             </div>
                             <h3 className="text-xs font-bold text-[#2D2638] leading-snug">{recommendedFatherGuide.title}</h3>
-                            <p className="text-[11px] text-[#6E637C] line-clamp-2 leading-relaxed">{recommendedFatherGuide.summary}</p>
+                            <p className="text-[11px] text-[#6E637C] leading-relaxed">{recommendedFatherGuide.summary}</p>
                         </Link>
                         <div className="flex items-center justify-between pt-1.5 border-t border-slate-200/60">
                             <Link

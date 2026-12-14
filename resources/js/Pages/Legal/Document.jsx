@@ -126,7 +126,7 @@ export default function LegalDocument({ type = 'terms' }) {
                             <Link
                                 key={tab.key}
                                 href={tab.href}
-                                className={`py-1.5 px-2 rounded-full text-center text-[10.5px] font-semibold transition truncate ${
+                                className={`py-1.5 px-2 rounded-full text-center text-[10.5px] font-semibold leading-tight flex items-center justify-center transition ${
                                     type === tab.key
                                         ? 'bg-[#7C3AED] text-white shadow-2xs'
                                         : 'text-[#6E637C] hover:text-[#2D2638]'

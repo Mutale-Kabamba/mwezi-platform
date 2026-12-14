@@ -262,7 +262,7 @@ export default function LunaSideDrawer({
                                     }`}
                                 >
                                     <div className="min-w-0 pr-2">
-                                        <p className={`text-xs truncate ${isActive ? 'font-bold' : 'font-medium'}`}>
+                                        <p className={`text-xs leading-snug break-words ${isActive ? 'font-bold' : 'font-medium'}`}>
                                             {conv.title || 'Health Consultation'}
                                         </p>
                                         <p className="text-[10px] text-[#8A7F99] flex items-center space-x-1 mt-0.5">

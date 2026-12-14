@@ -211,7 +211,7 @@ export default function MotherDashboardView({
                             <p className="text-[11px] font-medium text-[#8A7F99]">
                                 My Next Period · {cycleInfo.next_period_date || 'Upcoming'}
                             </p>
-                            <p className="text-xs text-[#3C334B] leading-snug line-clamp-2">
+                            <p className="text-xs text-[#3C334B] leading-snug">
                                 {cycleInfo.phase_description}
                             </p>
                             <button
@@ -354,7 +354,7 @@ export default function MotherDashboardView({
                                     <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#7C3AED] block">
                                         Daughter&apos;s Learning
                                     </span>
-                                    <h2 className="text-sm font-bold text-[#2D2638] truncate">
+                                    <h2 className="text-sm font-bold text-[#2D2638] leading-snug">
                                         What {(activeChild.primary_name || '').split(' ')[0]} Is Learning
                                     </h2>
                                 </div>
@@ -408,7 +408,7 @@ export default function MotherDashboardView({
                                                         className="flex items-center justify-between px-3 py-2 rounded-xl bg-emerald-50/70 border border-emerald-100 text-xs"
                                                     >
                                                         <div className="min-w-0 pr-2">
-                                                            <p className="font-semibold text-[#2D2638] truncate">{mod.title}</p>
+                                                            <p className="font-semibold text-[#2D2638] leading-snug break-words">{mod.title}</p>
                                                             <p className="text-[10px] text-emerald-700">{mod.category_name}</p>
                                                         </div>
                                                         <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
@@ -449,7 +449,7 @@ export default function MotherDashboardView({
                                                     >
                                                         <Link href={`/learn/article/${rec.slug}`} className="min-w-0 flex-1">
                                                             <span className="text-[10px] font-bold text-[#7C3AED]">{rec.category_name}</span>
-                                                            <p className="text-xs font-bold text-[#2D2638] leading-snug truncate">{rec.title}</p>
+                                                            <p className="text-xs font-bold text-[#2D2638] leading-snug break-words">{rec.title}</p>
                                                         </Link>
                                                         <button
                                                             type="button"
@@ -482,10 +482,10 @@ export default function MotherDashboardView({
                                     <MessageCircle className="w-4 h-4" />
                                 </div>
                                 <div className="min-w-0">
-                                    <h3 className="text-xs font-bold text-[#2D2638] truncate">
+                                    <h3 className="text-xs font-bold text-[#2D2638] leading-snug">
                                         Check In With {(activeChild.primary_name || '').split(' ')[0]}
                                     </h3>
-                                    <p className="text-[10px] text-[#8A7F99] truncate">1-tap warm check-in message</p>
+                                    <p className="text-[10px] text-[#8A7F99] leading-snug">1-tap warm check-in message</p>
                                 </div>
                             </div>
                             <Link
@@ -510,7 +510,7 @@ export default function MotherDashboardView({
                                     onClick={() => sendQuickCheckIn(prompt)}
                                     className="text-left px-3 py-2 rounded-2xl bg-purple-50/70 hover:bg-purple-100/80 border border-purple-100 text-[11px] font-medium text-[#3C334B] transition active:scale-[0.99] flex items-center justify-between gap-2 w-full"
                                 >
-                                    <span className="line-clamp-1">{prompt}</span>
+                                    <span className="leading-snug">{prompt}</span>
                                     <Send className="w-3.5 h-3.5 text-[#7C3AED] shrink-0" />
                                 </button>
                             ))}
@@ -526,7 +526,7 @@ export default function MotherDashboardView({
                         <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#7C3AED] block">
                             Mother&apos;s Education
                         </span>
-                        <h2 className="text-[15px] font-bold text-[#2D2638] truncate">
+                        <h2 className="text-[15px] font-bold text-[#2D2638] leading-snug">
                             Recommended For You
                         </h2>
                     </div>
@@ -548,7 +548,7 @@ export default function MotherDashboardView({
                                 key={tab.id}
                                 type="button"
                                 onClick={() => setActiveEducationHub(tab.id)}
-                                className={`py-2 px-1.5 rounded-xl text-[10.5px] font-bold transition text-center truncate ${
+                                className={`py-2 px-1.5 rounded-xl text-[10.5px] font-bold transition text-center leading-tight ${
                                     isAct ? 'bg-[#2D2638] text-white shadow-2xs' : 'text-[#5E546B] hover:text-[#2D2638]'
                                 }`}
                             >
@@ -577,7 +577,7 @@ export default function MotherDashboardView({
                             <h3 className="text-xs font-bold text-[#2D2638] leading-snug">
                                 {recommendedHubCourse.title}
                             </h3>
-                            <p className="text-[11px] text-[#6E637C] line-clamp-2 leading-relaxed">
+                            <p className="text-[11px] text-[#6E637C] leading-relaxed">
                                 {recommendedHubCourse.summary}
                             </p>
                         </Link>

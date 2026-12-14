@@ -154,8 +154,8 @@ export default function PwaManager() {
                                 <Smartphone className="w-4 h-4" />
                             </div>
                             <div className="min-w-0">
-                                <p className="text-xs font-bold text-[#2D2638] truncate">Install Mwezi App</p>
-                                <p className="text-[10.5px] text-[#6E637C] truncate">
+                                <p className="text-xs font-bold text-[#2D2638] leading-tight">Install Mwezi App</p>
+                                <p className="text-[10.5px] text-[#6E637C] leading-snug">
                                     Full-screen, faster &amp; works offline
                                 </p>
                             </div>

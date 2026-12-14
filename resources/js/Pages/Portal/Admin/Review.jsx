@@ -166,12 +166,12 @@ export default function AdminReview({
                                     <div key={rev.id} className="bg-white/85 backdrop-blur-xl rounded-[22px] p-4 border border-white shadow-2xs space-y-3">
                                         <div className="flex items-start justify-between gap-2">
                                             <div className="min-w-0">
-                                                <p className="text-sm font-bold text-[#2D2638] truncate">{rev.name}</p>
-                                                <p className="text-[11px] text-[#7A6F8A] truncate">
+                                                <p className="text-sm font-bold text-[#2D2638] leading-snug break-words">{rev.name}</p>
+                                                <p className="text-[11px] text-[#7A6F8A] leading-snug break-words">
                                                     {rev.clinical_specialty || getTrackLabel(rev.primary_track || 'clinician_midwife')}
                                                     {rev.hpcz_registration_number ? ` · HPCZ: ${rev.hpcz_registration_number}` : ''}
                                                 </p>
-                                                <p className="text-[10.5px] text-[#8A7F99] truncate">{rev.email || rev.phone}</p>
+                                                <p className="text-[10.5px] text-[#8A7F99] leading-snug break-all">{rev.email || rev.phone}</p>
                                             </div>
                                             <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase shrink-0 ${
                                                 credStatus === 'approved'
@@ -218,7 +218,7 @@ export default function AdminReview({
                                                             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-purple-50 text-[#7C3AED] text-[11px] font-bold hover:bg-purple-100 transition"
                                                         >
                                                             <Download className="w-3 h-3 shrink-0" />
-                                                            <span className="truncate max-w-[180px]">
+                                                            <span className="leading-snug break-words">
                                                                 {getDocTypeLabel(doc.document_type).split(' (')[0]}: {doc.title}
                                                             </span>
                                                         </a>
@@ -367,11 +367,11 @@ export default function AdminReview({
                                 <div key={hub.id} className="bg-white/85 backdrop-blur-xl rounded-[22px] p-4 border border-white shadow-2xs space-y-2.5">
                                     <div className="flex items-start justify-between gap-2">
                                         <div className="min-w-0">
-                                            <p className="text-sm font-bold text-[#2D2638] truncate">{hub.organization_name}</p>
+                                            <p className="text-sm font-bold text-[#2D2638] leading-snug break-words">{hub.organization_name}</p>
                                             <p className="text-[11px] text-[#7A6F8A] capitalize">
                                                 {hub.hub_type?.replace('_', ' ')} · {hub.district}, {hub.province}
                                             </p>
-                                            <p className="text-[10.5px] text-[#8A7F99] truncate">
+                                            <p className="text-[10.5px] text-[#8A7F99] leading-snug break-all">
                                                 {hub.contact_phone} {hub.coordinator_email ? `· ${hub.coordinator_email}` : ''}
                                             </p>
                                         </div>
@@ -516,7 +516,7 @@ export default function AdminReview({
                                         <div>
                                             <span className="text-[10px] font-bold uppercase text-[#7C3AED]">{art.category?.name} · {art.format}</span>
                                             <p className="text-sm font-bold text-[#2D2638]">{art.title}</p>
-                                            <p className="text-[11px] text-[#6E637C] line-clamp-2 mt-0.5">{art.summary}</p>
+                                            <p className="text-[11px] text-[#6E637C] leading-snug mt-0.5">{art.summary}</p>
                                             <p className="text-[10px] text-[#8A7F99] mt-1">By {art.author?.name || 'Educator'}</p>
                                         </div>
                                         <div className="flex space-x-2 pt-1">
@@ -552,7 +552,7 @@ export default function AdminReview({
                                         className="block bg-white/80 rounded-2xl p-3 border border-white hover:bg-white transition"
                                     >
                                         <div className="flex items-center justify-between gap-2">
-                                            <p className="text-xs font-bold text-[#2D2638] truncate">{art.title}</p>
+                                            <p className="text-xs font-bold text-[#2D2638] leading-snug">{art.title}</p>
                                             {art.course_title && (
                                                 <span className="shrink-0 text-[9.5px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-[#7C3AED]">
                                                     Mod {art.module_order || 1}

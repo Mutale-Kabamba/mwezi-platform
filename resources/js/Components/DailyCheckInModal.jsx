@@ -174,7 +174,7 @@ export function DailyCheckInForm({
                                 key={sym}
                                 type="button"
                                 onClick={() => toggleItem(symptoms, setSymptoms, sym)}
-                                className={`py-2 px-2.5 rounded-full text-xs font-semibold border transition active:scale-95 truncate ${
+                                className={`py-2 px-2.5 rounded-full text-xs font-semibold border transition active:scale-95 text-center leading-tight ${
                                     active
                                         ? 'bg-[#7C3AED] text-white border-[#7C3AED]'
                                         : 'bg-[#F7F4FC] text-[#241C33] border-[#EAE3F5]'
@@ -227,7 +227,7 @@ export function DailyCheckInForm({
                                 key={mood}
                                 type="button"
                                 onClick={() => toggleItem(moods, setMoods, mood)}
-                                className={`py-2 px-2 rounded-full text-xs font-semibold border transition active:scale-95 truncate ${
+                                className={`py-2 px-2 rounded-full text-xs font-semibold border transition active:scale-95 text-center leading-tight ${
                                     active
                                         ? 'bg-[#7C3AED] text-white border-[#7C3AED]'
                                         : 'bg-[#F7F4FC] text-[#241C33] border-[#EAE3F5]'
