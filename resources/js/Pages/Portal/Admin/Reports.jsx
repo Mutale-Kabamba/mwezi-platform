@@ -166,19 +166,19 @@ export default function AdminReports({
                                         <button
                                             type="button"
                                             onClick={() => setOpenExportMenu(isOpen ? null : rep.type)}
-                                            className={`inline-flex items-center gap-1 px-3 py-2 rounded-full text-[11px] font-bold transition ${
+                                            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold transition shadow-xs active:scale-95 ${
                                                 isOpen
-                                                    ? 'bg-[#7C3AED] text-white shadow-xs'
-                                                    : 'bg-purple-50 hover:bg-[#7C3AED] text-[#7C3AED] hover:text-white'
+                                                    ? 'bg-[#5B21B6] text-white ring-2 ring-purple-300'
+                                                    : 'bg-[#7C3AED] hover:bg-[#6D28D9] text-white'
                                             }`}
                                         >
-                                            <Download className="w-3.5 h-3.5" />
+                                            <Download className="w-3.5 h-3.5" strokeWidth={2.3} />
                                             <span>Export</span>
-                                            <ChevronDown className={`w-3 h-3 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                                            <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
                                         </button>
 
                                         {isOpen && (
-                                            <div className="absolute right-0 mt-1.5 w-28 rounded-2xl bg-white border border-purple-100 shadow-xl py-1.5 z-40">
+                                            <div className="absolute right-0 mt-1.5 w-32 rounded-2xl bg-white border border-purple-200 shadow-xl py-1.5 z-40">
                                                 {[
                                                     { id: 'pdf', label: 'PDF' },
                                                     { id: 'csv', label: 'CSV' },
@@ -191,7 +191,7 @@ export default function AdminReports({
                                                         className="flex items-center justify-between px-3.5 py-2 text-xs font-bold text-[#2D2638] hover:bg-purple-50 hover:text-[#7C3AED] transition"
                                                     >
                                                         <span>{opt.label}</span>
-                                                        <Download className="w-3 h-3 opacity-60" />
+                                                        <Download className="w-3.5 h-3.5 text-[#7C3AED]" />
                                                     </a>
                                                 ))}
                                             </div>

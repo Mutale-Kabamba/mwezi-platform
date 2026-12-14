@@ -985,7 +985,7 @@ export default function LunaChat({
                                 <button
                                     type="button"
                                     onClick={cancelRecording}
-                                    className="px-3 py-1.5 bg-white/20 hover:bg-white/30 rounded-full text-xs font-semibold transition"
+                                    className="px-3.5 py-1.5 bg-slate-950/45 hover:bg-slate-950/60 text-white border border-white/75 rounded-full text-xs font-bold transition active:scale-95"
                                 >
                                     Cancel
                                 </button>
@@ -1046,10 +1046,11 @@ export default function LunaChat({
                                 type="button"
                                 onClick={() => handleSendMessage()}
                                 disabled={(!inputText.trim() && attachedFiles.length === 0) || isSending}
-                                className="w-10 h-10 rounded-full bg-purple-100/90 hover:bg-[#7C3AED] text-[#7C3AED] hover:text-white active:scale-95 disabled:opacity-40 flex items-center justify-center transition shrink-0"
+                                className="w-10 h-10 rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white shadow-sm active:scale-95 disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none flex items-center justify-center transition shrink-0"
                                 title="Send message"
+                                aria-label="Send message"
                             >
-                                {isSending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-4 h-4" />}
+                                {isSending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-[18px] h-[18px]" strokeWidth={2.2} />}
                             </button>
                         </div>
                     )}

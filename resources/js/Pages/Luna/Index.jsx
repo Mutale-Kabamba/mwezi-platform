@@ -326,10 +326,11 @@ export default function LunaIndex({
                         <button
                             type="submit"
                             disabled={isStarting}
-                            className="w-10 h-10 rounded-full bg-purple-100/90 hover:bg-[#7C3AED] text-[#7C3AED] hover:text-white flex items-center justify-center transition shrink-0 active:scale-95 disabled:opacity-50"
+                            className="w-10 h-10 rounded-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white shadow-sm flex items-center justify-center transition shrink-0 active:scale-95 disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none"
                             title="Send"
+                            aria-label="Send"
                         >
-                            {isStarting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-4 h-4" />}
+                            {isStarting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-[18px] h-[18px]" strokeWidth={2.2} />}
                         </button>
                     </form>
                 </div>
