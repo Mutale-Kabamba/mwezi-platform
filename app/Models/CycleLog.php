@@ -14,6 +14,7 @@ class CycleLog extends Model
         'user_id',
         'logged_date',
         'flow_intensity',
+        'flow_color',
         'symptoms',
         'moods',
         'pad_changes_count',
@@ -36,4 +37,3 @@ class CycleLog extends Model
         return $this->belongsTo(User::class);
     }
 }
-

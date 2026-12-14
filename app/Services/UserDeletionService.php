@@ -49,6 +49,9 @@ class UserDeletionService
             CycleLog::where('user_id', $userId)->delete();
             CyclePrediction::where('user_id', $userId)->delete();
             CycleProfile::where('user_id', $userId)->delete();
+            if (Schema::hasTable('missed_cycle_logs')) {
+                DB::table('missed_cycle_logs')->where('user_id', $userId)->delete();
+            }
             UserPrivacySetting::where('user_id', $userId)->delete();
             UserLearningProgress::where('user_id', $userId)->delete();
             UserDocument::where('user_id', $userId)->delete();

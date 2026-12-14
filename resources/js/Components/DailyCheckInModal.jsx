@@ -48,6 +48,7 @@ export function DailyCheckInForm({
     redirectTo = null,
 }) {
     const [flow, setFlow] = useState(initialFlow || 'none');
+    const [flowColor, setFlowColor] = useState('');
     const [symptoms, setSymptoms] = useState(Array.isArray(initialSymptoms) ? initialSymptoms : []);
     const [moods, setMoods] = useState(Array.isArray(initialMoods) ? initialMoods : []);
     const [notes, setNotes] = useState(initialNotes || '');
@@ -77,6 +78,7 @@ export function DailyCheckInForm({
         const payload = {
             logged_date: loggedDate || new Date().toISOString().split('T')[0],
             flow_intensity: flow,
+            flow_color: flowColor || null,
             symptoms,
             moods,
             pad_changes_count: 0,
@@ -155,6 +157,45 @@ export function DailyCheckInForm({
                             );
                         })}
                     </div>
+                </div>
+            </div>
+
+            {/* 1.5 Flow / Cervical Fluid Color */}
+            <div className="space-y-2">
+                <div>
+                    <p className="text-sm font-bold text-[#1F182B]">Flow or fluid color</p>
+                    <p className="text-[11px] text-[#7A6F8A] mt-0.5">Optional — helps match your biological cycle phase.</p>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                    {[
+                        { id: 'bright_red', label: 'Bright Red', hex: '#DC2626' },
+                        { id: 'pink', label: 'Pink', hex: '#F472B6' },
+                        { id: 'brown_dark', label: 'Brown / Dark', hex: '#5C2C29' },
+                        { id: 'clear_stretchy', label: 'Clear Stretchy', hex: '#E0F2FE' },
+                        { id: 'creamy_white', label: 'Creamy White', hex: '#F3EFE6' },
+                        { id: 'thick_yellowish', label: 'Thick Yellowish', hex: '#FDE68A' },
+                        { id: 'dry_sticky', label: 'Dry / Sticky', hex: '#E5D5C5' },
+                    ].map((opt) => {
+                        const active = flowColor === opt.id;
+                        return (
+                            <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() => setFlowColor(active ? '' : opt.id)}
+                                className={`inline-flex items-center gap-1.5 py-1.5 px-2.5 rounded-full text-[11px] font-semibold border transition active:scale-95 ${
+                                    active
+                                        ? 'bg-m3-primary text-m3-on-primary border-m3-primary'
+                                        : 'bg-m3-surface-container-low text-m3-on-surface border-m3-outline-variant/70'
+                                }`}
+                            >
+                                <span
+                                    className="w-2.5 h-2.5 rounded-full border border-black/15 shrink-0"
+                                    style={{ backgroundColor: opt.hex }}
+                                />
+                                <span>{opt.label}</span>
+                            </button>
+                        );
+                    })}
                 </div>
             </div>
 

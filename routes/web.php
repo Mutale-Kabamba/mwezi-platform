@@ -68,6 +68,8 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('/log/{cycleLog}', [CycleController::class, 'destroyLog'])->name('log.destroy');
         Route::post('/profile', [CycleController::class, 'updateProfile'])->name('profile.update');
         Route::delete('/profile', [CycleController::class, 'destroyProfile'])->name('profile.destroy');
+        Route::post('/missed', [CycleController::class, 'storeMissedCycle'])->name('missed.store');
+        Route::delete('/missed/{missedCycleLog}', [CycleController::class, 'destroyMissedCycle'])->name('missed.destroy');
     });
 
     // 3. Learn & Engage Hub

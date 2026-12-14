@@ -190,4 +190,45 @@ class CycleTrackerAndPushRemindersTest extends TestCase
         $this->assertCount(1, $queued);
         $this->assertSame('recommended_tip', $queued[0]['type']);
     }
+
+    public function test_user_can_log_missed_cycle_with_smart_triage_and_save_flow_color(): void
+    {
+        $user = User::factory()->create(['role' => 'primary_user', 'has_personal_cycle' => true]);
+
+        // Save flow color with daily log
+        $this->actingAs($user)->postJson(route('cycle.log.store'), [
+            'logged_date' => Carbon::today()->toDateString(),
+            'flow_intensity' => 'heavy',
+            'flow_color' => 'bright_red',
+        ])->assertOk();
+
+        $this->assertDatabaseHas('cycle_logs', [
+            'user_id' => $user->id,
+            'flow_intensity' => 'heavy',
+            'flow_color' => 'bright_red',
+        ]);
+
+        // Log a 7-day late cycle with causes
+        $this->actingAs($user)->post(route('cycle.missed.store'), [
+            'expected_date' => Carbon::today()->subDays(7)->toDateString(),
+            'days_late' => 7,
+            'possible_causes' => ['stress', 'sleep_travel'],
+            'notes' => 'Busy exam week',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('missed_cycle_logs', [
+            'user_id' => $user->id,
+            'days_late' => 7,
+            'delay_band' => '5_10',
+            'recommended_action' => 'test_or_luna',
+        ]);
+
+        // Verify delay band triage thresholds
+        $tracker = app(CycleTrackerService::class);
+        $this->assertSame('1_3', $tracker->assessMissedCycle(2)['delay_band']);
+        $this->assertSame('3_5', $tracker->assessMissedCycle(4)['delay_band']);
+        $this->assertSame('5_10', $tracker->assessMissedCycle(8)['delay_band']);
+        $this->assertSame('10_30', $tracker->assessMissedCycle(15)['delay_band']);
+        $this->assertSame('30_plus', $tracker->assessMissedCycle(35)['delay_band']);
+    }
 }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\CycleLog;
 use App\Models\CyclePrediction;
 use App\Models\CycleProfile;
+use App\Models\MissedCycleLog;
 use App\Services\CycleTrackerService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -45,7 +46,13 @@ class CycleController extends Controller
             ->orderBy('logged_date', 'desc')
             ->get();
 
-        $prediction = app(CycleTrackerService::class)->syncPrediction($profile);
+        $cycleTracker = app(CycleTrackerService::class);
+        $prediction = $cycleTracker->syncPrediction($profile);
+        $cycleStatus = $cycleTracker->computeStatus($profile, $prediction);
+        $missedCycles = MissedCycleLog::where('user_id', $user->id)
+            ->latest('expected_date')
+            ->limit(10)
+            ->get();
 
         // Symptoms and Moods catalog for quick-tap selection
         $availableSymptoms = [
@@ -61,6 +68,8 @@ class CycleController extends Controller
             'profile' => $profile,
             'logs' => $logs,
             'prediction' => $prediction,
+            'cycleStatus' => $cycleStatus,
+            'missedCycles' => $missedCycles,
             'availableSymptoms' => $availableSymptoms,
             'availableMoods' => $availableMoods,
         ]);
@@ -101,6 +110,7 @@ class CycleController extends Controller
         $validated = $request->validate([
             'logged_date' => 'required|date',
             'flow_intensity' => 'required|in:none,spotting,light,medium,heavy',
+            'flow_color' => 'nullable|in:bright_red,pink,brown_dark,clear_stretchy,creamy_white,thick_yellowish,dry_sticky',
             'symptoms' => 'nullable|array',
             'moods' => 'nullable|array',
             'pad_changes_count' => 'nullable|integer|min:0|max:20',
@@ -119,6 +129,7 @@ class CycleController extends Controller
 
         $payload = [
             'flow_intensity' => $validated['flow_intensity'],
+            'flow_color' => $validated['flow_color'] ?? null,
             'symptoms' => $validated['symptoms'] ?? [],
             'moods' => $validated['moods'] ?? [],
             'pad_changes_count' => $validated['pad_changes_count'] ?? 0,
@@ -253,6 +264,57 @@ class CycleController extends Controller
         }
 
         return back()->with('success', 'Daily log entry removed.');
+    }
+
+    /**
+     * Log a late or missed cycle with smart cause triage and actionable next steps.
+     */
+    public function storeMissedCycle(Request $request, CycleTrackerService $cycleTracker)
+    {
+        $validated = $request->validate([
+            'expected_date' => 'required|date',
+            'days_late' => 'required|integer|min:1|max:180',
+            'possible_causes' => 'nullable|array|max:10',
+            'possible_causes.*' => 'string|in:stress,sleep_travel,illness_medication,weight_exercise,teen_calibration,possible_pregnancy,hormonal_pcos',
+            'notes' => 'nullable|string|max:1000',
+        ]);
+
+        $user = $request->user();
+        $profile = CycleProfile::where('user_id', $user->id)->first();
+        $causes = $validated['possible_causes'] ?? [];
+
+        $assessment = $cycleTracker->assessMissedCycle(
+            (int) $validated['days_late'],
+            $causes,
+            (bool) ($profile?->is_first_year_menarche ?? false)
+        );
+
+        MissedCycleLog::create([
+            'user_id' => $user->id,
+            'expected_date' => Carbon::parse($validated['expected_date'])->toDateString(),
+            'days_late' => (int) $validated['days_late'],
+            'delay_band' => $assessment['delay_band'],
+            'possible_causes' => $causes,
+            'notes' => $validated['notes'] ?? null,
+            'guidance_summary' => $assessment['headline'].' — '.$assessment['summary'],
+            'recommended_action' => $assessment['recommended_action'],
+        ]);
+
+        return back()->with('success', 'Missed cycle logged with personalized guidance.');
+    }
+
+    /**
+     * Delete a missed cycle log entry.
+     */
+    public function destroyMissedCycle(Request $request, MissedCycleLog $missedCycleLog)
+    {
+        if ($missedCycleLog->user_id !== $request->user()->id) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $missedCycleLog->delete();
+
+        return back()->with('success', 'Missed cycle entry removed.');
     }
 
     /**

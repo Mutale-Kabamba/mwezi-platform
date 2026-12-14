@@ -163,6 +163,106 @@ class CycleTrackerService
         return ! $hasOtherBleedingLogs;
     }
 
+    /**
+     * Smart clinical & self-care assessment for a late or missed cycle based on days late and possible causes.
+     *
+     * @param  array<int, string>  $causes
+     * @return array{
+     *     delay_band: string,
+     *     headline: string,
+     *     summary: string,
+     *     recommended_action: string,
+     *     next_steps: array<int, string>,
+     *     cause_notes: array<int, string>
+     * }
+     */
+    public function assessMissedCycle(int $daysLate, array $causes = [], bool $isFirstYearMenarche = false): array
+    {
+        $daysLate = max(1, $daysLate);
+
+        if ($daysLate <= 3) {
+            $band = '1_3';
+            $headline = '1–3 Days Late · Normal Natural Variation';
+            $summary = 'A 1 to 3 day shift is very common and usually part of a healthy cycle rhythm.';
+            $action = 'monitor';
+            $nextSteps = [
+                'Keep logging daily symptoms and fluid color so Mwezi refines your average.',
+                'Prioritize hydration, warm rest, and balanced meals over the next 48 hours.',
+                'If your period starts, tap "Manage Cycle" or log today\'s flow to reset Day 1.',
+            ];
+        } elseif ($daysLate <= 5) {
+            $band = '3_5';
+            $headline = '3–5 Days Late · Mild Delay';
+            $summary = 'Mild delays of 3–5 days often happen after exams, emotional stress, travel, poor sleep, or a recent cold.';
+            $action = 'self_care';
+            $nextSteps = [
+                'Check if you noticed clear stretchy fluid later than usual — late ovulation shifts your period by the same number of days.',
+                'Reduce stress where possible, rest well, and keep a pad handy just in case.',
+                'Chat with Luna AI if you also have strong cramps, dizziness, or unusual discharge.',
+            ];
+        } elseif ($daysLate <= 10) {
+            $band = '5_10';
+            $headline = '5–10 Days Late · Moderate Delay';
+            $summary = 'A 5–10 day delay deserves a closer look at recent stress, routine/weight shifts, medication, or possible pregnancy.';
+            $action = 'test_or_luna';
+            $nextSteps = [
+                'If there is any chance of pregnancy, take a urine pregnancy test (most accurate 7+ days after a missed period).',
+                'Review recent changes in diet, intense sports, illness, or new medications.',
+                'Ask Luna AI for personalized guidance, or speak with a youth-friendly nurse if you have pelvic pain or fever.',
+            ];
+        } elseif ($daysLate <= 30) {
+            $band = '10_30';
+            $headline = '10–30 Days Late · Extended Delay';
+            $summary = 'Being more than 10 days late can be caused by prolonged stress, hormonal shifts (such as PCOS or thyroid changes), low iron/weight loss, or pregnancy.';
+            $action = 'clinic_visit';
+            $nextSteps = [
+                'Take a pregnancy test if applicable to get clear answers early.',
+                'Visit a nearby youth-friendly clinic or health hub for a simple check-up (hemoglobin, thyroid, or hormone check).',
+                'Use the Hub Locator in Mwezi to find a confidential, supportive clinic near you.',
+            ];
+        } else {
+            $band = '30_plus';
+            $headline = '30+ Days · Missed Full Cycle';
+            $summary = 'Missing a full cycle (or multiple cycles in a row) should be evaluated by a healthcare provider to rule out pregnancy, anemia, thyroid issues, or hormonal imbalance.';
+            $action = 'clinic_visit';
+            $nextSteps = [
+                'Book or walk into a youth-friendly health clinic for a confidential check-up.',
+                'Bring your Mwezi Cycle Timeline/PDF summary so the clinician can see your recent pattern.',
+                'If you experience severe abdominal pain, heavy sudden bleeding, or fainting, seek urgent care right away.',
+            ];
+        }
+
+        $causeMap = [
+            'stress' => 'High stress raises cortisol, which can temporarily pause the brain signals that trigger ovulation.',
+            'sleep_travel' => 'Disrupted sleep schedules or travel can shift your body clock and delay ovulation by several days.',
+            'illness_medication' => 'Recent fever, infection, malaria, or certain medications (including emergency contraception) commonly shift a cycle.',
+            'weight_exercise' => 'Sudden weight loss, under-eating, or intense sports training can lower estrogen and pause bleeding.',
+            'teen_calibration' => 'In the first 1–2 years after your first period, cycles naturally vary between 21 and 45 days as hormones mature.',
+            'possible_pregnancy' => 'If pregnancy is possible, taking a simple urine test at home or a confidential clinic gives clarity right away.',
+            'hormonal_pcos' => 'Conditions like PCOS or thyroid imbalance often cause irregular or skipped cycles and respond well to medical support.',
+        ];
+
+        $causeNotes = [];
+        foreach ($causes as $cause) {
+            if (isset($causeMap[$cause])) {
+                $causeNotes[] = $causeMap[$cause];
+            }
+        }
+
+        if ($isFirstYearMenarche && ! in_array('teen_calibration', $causes, true)) {
+            $causeNotes[] = $causeMap['teen_calibration'];
+        }
+
+        return [
+            'delay_band' => $band,
+            'headline' => $headline,
+            'summary' => $summary,
+            'recommended_action' => $action,
+            'next_steps' => $nextSteps,
+            'cause_notes' => $causeNotes,
+        ];
+    }
+
     private function resolveAnchorStart(
         CycleProfile $profile,
         ?CyclePrediction $prediction,
