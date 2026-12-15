@@ -83,7 +83,7 @@ class LunaAiResponsesTest extends TestCase
 
         Http::fake([
             'https://generativelanguage.googleapis.com/v1beta/models/gemini-invalid-model:generateContent*' => Http::response(['error' => ['message' => 'Not found']], 404),
-            'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent*' => Http::response([
+            'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent*' => Http::response([
                 'candidates' => [
                     [
                         'content' => [
