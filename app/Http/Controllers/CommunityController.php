@@ -2,21 +2,25 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CommunityComment;
+use App\Models\CommunityPost;
+use App\Models\CommunityReaction;
+use App\Models\CommunityTopic;
+use App\Models\PushSubscription;
+use App\Models\User;
+use App\Services\PlatformGuardrailService;
+use App\Services\WebPushService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
-use Inertia\Response;
-use App\Models\CommunityTopic;
-use App\Models\CommunityPost;
-use App\Models\CommunityComment;
-use App\Models\CommunityReaction;
 
 class CommunityController extends Controller
 {
     public function index(Request $request)
     {
         $user = $request->user();
-        if ($user && !$user->tierPolicy()['can_access_community']) {
+        if ($user && ! $user->tierPolicy()['can_access_community']) {
             return redirect()->route('dashboard')
                 ->with('info', 'Community forums are disabled for Early Adolescent (10–13) accounts for child safeguarding.');
         }
@@ -29,8 +33,8 @@ class CommunityController extends Controller
         $query = CommunityPost::where('moderation_status', 'approved')
             ->with(['topic', 'user:id,name,role', 'comments' => function ($q) {
                 $q->where('moderation_status', 'approved')
-                  ->with('user:id,name,role')
-                  ->latest();
+                    ->with('user:id,name,role')
+                    ->latest();
             }, 'reactions']);
 
         if ($selectedTopicSlug) {
@@ -40,7 +44,7 @@ class CommunityController extends Controller
         }
 
         $posts = $query->latest()->get();
-        $houseRules = app(\App\Services\PlatformGuardrailService::class)
+        $houseRules = app(PlatformGuardrailService::class)
             ->getActiveRules(['community', 'app']);
 
         return Inertia::render('Community/Index', [
@@ -63,18 +67,19 @@ class CommunityController extends Controller
         ]);
 
         $user = $request->user();
-        if ($user && !$user->tierPolicy()['can_post_community']) {
+        if ($user && ! $user->tierPolicy()['can_post_community']) {
             abort(403, 'Community forum posting is restricted for this account tier.');
         }
 
-        CommunityTopic::findOrFail($validated['topic_id']);
+        $topic = CommunityTopic::findOrFail($validated['topic_id']);
 
-        $guardrail = app(\App\Services\PlatformGuardrailService::class)
-            ->evaluateContent($validated['title'] . "\n" . $validated['body'], 'community');
+        $guardrail = app(PlatformGuardrailService::class)
+            ->evaluateContent($validated['title']."\n".$validated['body'], 'community');
         if ($guardrail['status'] === 'blocked') {
-            if ($request->expectsJson() && !$request->header('X-Inertia')) {
+            if ($request->expectsJson() && ! $request->header('X-Inertia')) {
                 return response()->json(['message' => $guardrail['reason']], 422);
             }
+
             return back()->withErrors(['body' => $guardrail['reason']]);
         }
 
@@ -86,7 +91,7 @@ class CommunityController extends Controller
             $mediaPath = $file->store('community-media', 'local');
             $ext = strtolower($file->getClientOriginalExtension());
             $mediaType = in_array($ext, ['mp4', 'webm', 'mov'], true) ? 'video' : 'image';
-            $mediaUrl = '/community/media/' . basename($mediaPath);
+            $mediaUrl = '/community/media/'.basename($mediaPath);
         }
 
         $post = CommunityPost::create([
@@ -102,8 +107,13 @@ class CommunityController extends Controller
             'moderation_status' => $guardrail['status'] === 'flagged' ? 'flagged' : 'approved',
         ]);
 
-        if ($request->expectsJson() && !$request->header('X-Inertia')) {
+        if ($post->moderation_status === 'approved') {
+            $this->notifyCommunityNewPost($post, $topic, $user);
+        }
+
+        if ($request->expectsJson() && ! $request->header('X-Inertia')) {
             $post->load(['topic', 'user:id,name,role', 'comments.user:id,name,role', 'reactions']);
+
             return response()->json(['success' => true, 'post' => $post]);
         }
 
@@ -118,16 +128,17 @@ class CommunityController extends Controller
         ]);
 
         $user = $request->user();
-        if ($user && !$user->tierPolicy()['can_post_community']) {
+        if ($user && ! $user->tierPolicy()['can_post_community']) {
             abort(403, 'Community forum commenting is restricted for this account tier.');
         }
 
-        $guardrail = app(\App\Services\PlatformGuardrailService::class)
+        $guardrail = app(PlatformGuardrailService::class)
             ->evaluateContent($validated['body'], 'community');
         if ($guardrail['status'] === 'blocked') {
-            if ($request->expectsJson() && !$request->header('X-Inertia')) {
+            if ($request->expectsJson() && ! $request->header('X-Inertia')) {
                 return response()->json(['message' => $guardrail['reason']], 422);
             }
+
             return back()->withErrors(['body' => $guardrail['reason']]);
         }
 
@@ -141,8 +152,13 @@ class CommunityController extends Controller
 
         $post->increment('comments_count');
 
-        if ($request->expectsJson() && !$request->header('X-Inertia')) {
+        if ($comment->moderation_status === 'approved') {
+            $this->notifyCommunityComment($post, $comment, $user);
+        }
+
+        if ($request->expectsJson() && ! $request->header('X-Inertia')) {
             $comment->load('user:id,name,role');
+
             return response()->json([
                 'success' => true,
                 'comment' => $comment,
@@ -155,12 +171,12 @@ class CommunityController extends Controller
 
     public function streamMedia(string $filename)
     {
-        if (!preg_match('/^[A-Za-z0-9._-]+$/', $filename)) {
+        if (! preg_match('/^[A-Za-z0-9._-]+$/', $filename)) {
             abort(404);
         }
 
-        $relativePath = 'community-media/' . $filename;
-        if (!Storage::disk('local')->exists($relativePath)) {
+        $relativePath = 'community-media/'.$filename;
+        if (! Storage::disk('local')->exists($relativePath)) {
             abort(404, 'Media file not found.');
         }
 
@@ -170,7 +186,7 @@ class CommunityController extends Controller
     public function react(Request $request, CommunityPost $post)
     {
         $user = $request->user();
-        if ($user && !$user->tierPolicy()['can_access_community']) {
+        if ($user && ! $user->tierPolicy()['can_access_community']) {
             abort(403, 'Community reactions are restricted for this account tier.');
         }
         $reactionType = $request->input('reaction_type', 'heart');
@@ -189,10 +205,13 @@ class CommunityController extends Controller
                 'reaction_type' => $reactionType,
             ]);
             $post->increment('likes_count');
+
+            $this->notifyCommunityReaction($post, $reactionType, $user);
         }
 
-        if ($request->expectsJson() && !$request->header('X-Inertia')) {
+        if ($request->expectsJson() && ! $request->header('X-Inertia')) {
             $freshPost = $post->fresh()->load('reactions');
+
             return response()->json([
                 'success' => true,
                 'likes_count' => $freshPost->likes_count,
@@ -289,7 +308,7 @@ class CommunityController extends Controller
     public function sync(Request $request)
     {
         $user = $request->user();
-        if ($user && !$user->tierPolicy()['can_access_community']) {
+        if ($user && ! $user->tierPolicy()['can_access_community']) {
             return response()->json(['posts' => []]);
         }
 
@@ -300,8 +319,8 @@ class CommunityController extends Controller
                 'user:id,name,role',
                 'comments' => function ($q) {
                     $q->where('moderation_status', 'approved')
-                      ->with('user:id,name,role')
-                      ->latest();
+                        ->with('user:id,name,role')
+                        ->latest();
                 },
                 'reactions',
             ]);
@@ -319,5 +338,138 @@ class CommunityController extends Controller
             'server_time' => now()->toIso8601String(),
         ]);
     }
-}
 
+    /**
+     * Send Web Push notifications to subscribed community-eligible users when a new post is published.
+     */
+    protected function notifyCommunityNewPost(CommunityPost $post, CommunityTopic $topic, User $author): void
+    {
+        $subscribedUserIds = PushSubscription::query()
+            ->where('user_id', '!=', $author->id)
+            ->distinct()
+            ->pluck('user_id');
+
+        if ($subscribedUserIds->isEmpty()) {
+            return;
+        }
+
+        $recipients = User::with(['privacySettings', 'cycleProfile'])
+            ->whereIn('id', $subscribedUserIds)
+            ->get();
+
+        $shortTitle = Str::limit(trim($post->title), 90);
+        $url = '/community?topic='.$topic->slug.'#post-'.$post->id;
+
+        foreach ($recipients as $recipient) {
+            if (! $this->canReceiveCommunityPush($recipient)) {
+                continue;
+            }
+
+            WebPushService::notifyUser(
+                $recipient,
+                "New in {$topic->name}",
+                "Someone shared a post: \"{$shortTitle}\"",
+                $url,
+                "mwezi-community-post-{$post->id}",
+                'community_post'
+            );
+        }
+    }
+
+    /**
+     * Send Web Push notifications to the post author and prior thread commenters when a reply is added.
+     */
+    protected function notifyCommunityComment(CommunityPost $post, CommunityComment $comment, User $commenter): void
+    {
+        $shortTitle = Str::limit(trim($post->title), 70);
+        $shortReply = Str::limit(trim($comment->body), 90);
+        $url = "/community#post-{$post->id}";
+
+        $recipientIds = collect([$post->user_id])
+            ->merge(
+                CommunityComment::where('post_id', $post->id)
+                    ->where('moderation_status', 'approved')
+                    ->distinct()
+                    ->pluck('user_id')
+            )
+            ->filter(fn ($id) => $id && (int) $id !== (int) $commenter->id)
+            ->unique()
+            ->values();
+
+        if ($recipientIds->isEmpty()) {
+            return;
+        }
+
+        $recipients = User::with(['privacySettings', 'cycleProfile'])
+            ->whereIn('id', $recipientIds)
+            ->get();
+
+        foreach ($recipients as $recipient) {
+            if (! $this->canReceiveCommunityPush($recipient)) {
+                continue;
+            }
+
+            $isPostAuthor = (int) $recipient->id === (int) $post->user_id;
+            $body = $isPostAuthor
+                ? "Someone replied to your post \"{$shortTitle}\": \"{$shortReply}\""
+                : "New reply on \"{$shortTitle}\": \"{$shortReply}\"";
+
+            WebPushService::notifyUser(
+                $recipient,
+                'New Community Reply',
+                $body,
+                $url,
+                "mwezi-community-comment-{$post->id}-{$comment->id}",
+                'community_comment'
+            );
+        }
+    }
+
+    /**
+     * Send a Web Push notification to the post author when someone likes or reacts to their post.
+     */
+    protected function notifyCommunityReaction(CommunityPost $post, string $reactionType, User $reactor): void
+    {
+        if ((int) $post->user_id === (int) $reactor->id) {
+            return;
+        }
+
+        $author = User::with(['privacySettings', 'cycleProfile'])->find($post->user_id);
+        if (! $author || ! $this->canReceiveCommunityPush($author)) {
+            return;
+        }
+
+        $shortTitle = Str::limit(trim($post->title), 80);
+        $verb = match ($reactionType) {
+            'hug' => 'sent a hug to',
+            'support' => 'supported',
+            default => 'liked',
+        };
+
+        WebPushService::notifyUser(
+            $author,
+            'New Community Reaction',
+            "Someone {$verb} your post \"{$shortTitle}\".",
+            "/community#post-{$post->id}",
+            "mwezi-community-like-{$post->id}",
+            'community_like'
+        );
+    }
+
+    /**
+     * Ensure community push notifications respect age-tier safeguarding and user notification preferences.
+     */
+    protected function canReceiveCommunityPush(User $recipient): bool
+    {
+        if (! ($recipient->tierPolicy()['can_access_community'] ?? false)) {
+            return false;
+        }
+
+        $prefs = $recipient->privacySettings?->notification_preferences;
+        if (is_array($prefs) && array_key_exists('community', $prefs) && ! $prefs['community']) {
+            return false;
+        }
+
+        return true;
+    }
+}

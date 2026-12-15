@@ -73,6 +73,9 @@ class WebPushService
             'check_in' => 'Support Check-In',
             'shared_guide' => 'Shared Guide',
             'community_alert' => 'Community Alert',
+            'community_post' => 'Community Post',
+            'community_comment' => 'Community Reply',
+            'community_like' => 'Community Reaction',
             'cycle_reminder' => 'Daily Check-In',
             'recommended_tip' => 'Recommended For You',
             'system' => 'Notification',
@@ -84,6 +87,9 @@ class WebPushService
             ? match ($type) {
                 'cycle_reminder' => 'Your Mwezi daily check-in is ready — tap to open.',
                 'recommended_tip' => 'New personalized tip waiting in Mwezi — tap to view.',
+                'community_post' => 'New post in Mwezi Community — tap to read.',
+                'community_comment' => 'New reply on a Mwezi Community post — tap to view.',
+                'community_like' => 'Someone reacted to your Mwezi Community post — tap to view.',
                 default => str_contains($url, 'family-connect')
                     ? "New {$typeLabel} waiting in Family Connect — tap to open."
                     : "New {$typeLabel} waiting in Mwezi.",
