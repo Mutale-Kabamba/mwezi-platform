@@ -120,6 +120,7 @@ export default function SponsorPortal({
     sponsorStats = null,
     paymentResult: initialPaymentResult,
     dropoffPledge: initialDropoffPledge,
+    lencoPublicKey = '',
 }) {
     const { auth } = usePage().props;
     const user = auth?.user;
