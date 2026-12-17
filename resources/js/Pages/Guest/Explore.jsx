@@ -200,21 +200,9 @@ export default function Explore() {
                         </span>
                     </div>
 
-                    {/* Full-bleed Cycle Wheel */}
-                    <div className="w-full">
-                        <DetailedCycleWheel
-                            cycleLength={cycleLength}
-                            periodLength={periodLength}
-                            currentCycleDay={cycleStats.currentCycleDay}
-                            daysUntilNextPeriod={cycleStats.daysUntilNextPeriod}
-                            selectedPhaseId={selectedPhaseId}
-                            onSelectPhase={setSelectedPhaseId}
-                        />
-                    </div>
-
-                    {/* Compact Calculator Controls */}
-                    <div className="grid grid-cols-3 gap-2 bg-m3-surface-container-low rounded-m3-lg p-2.5">
-                        <label className="block col-span-3 sm:col-span-1">
+                    {/* Quick-Access Calculator Controls (Directly above the wheel) */}
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 bg-m3-surface-container-low rounded-m3-lg p-2.5">
+                        <label className="block col-span-2 sm:col-span-1">
                             <span className="block text-[10.5px] font-bold text-m3-on-surface-variant mb-1">
                                 Last Period Start
                             </span>
@@ -226,7 +214,7 @@ export default function Explore() {
                                 className="w-full rounded-m3-md border border-m3-outline-variant bg-m3-surface text-m3-on-surface text-xs font-semibold px-2 py-1.5 focus:border-m3-primary focus:ring-m3-primary"
                             />
                         </label>
-                        <label className="block col-span-3 sm:col-span-1">
+                        <label className="block">
                             <span className="block text-[10.5px] font-bold text-m3-on-surface-variant mb-1">
                                 Cycle ({cycleLength}d)
                             </span>
@@ -239,7 +227,7 @@ export default function Explore() {
                                 className="w-full accent-m3-primary mt-1.5"
                             />
                         </label>
-                        <label className="block col-span-3 sm:col-span-1">
+                        <label className="block">
                             <span className="block text-[10.5px] font-bold text-m3-on-surface-variant mb-1">
                                 Period ({periodLength}d)
                             </span>
@@ -252,6 +240,18 @@ export default function Explore() {
                                 className="w-full accent-m3-primary mt-1.5"
                             />
                         </label>
+                    </div>
+
+                    {/* Full-bleed Cycle Wheel */}
+                    <div className="w-full">
+                        <DetailedCycleWheel
+                            cycleLength={cycleLength}
+                            periodLength={periodLength}
+                            currentCycleDay={cycleStats.currentCycleDay}
+                            daysUntilNextPeriod={cycleStats.daysUntilNextPeriod}
+                            selectedPhaseId={selectedPhaseId}
+                            onSelectPhase={setSelectedPhaseId}
+                        />
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 px-1 pt-0.5">
