@@ -40,9 +40,10 @@ class BroadPayLencoService
         $formattedPhone = $this->formatZambianPhone($rawPhone);
         $operator = $this->detectZambianOperator($formattedPhone);
 
-        // Prefer Lenco Browser Checkout Widget whenever LENCO_PUBLIC_KEY is configured
-        // (works directly in the donor's browser with Mobile Money & Card — zero server IP whitelisting required)
-        if ($this->publicKey && empty($options['force_server_api'])) {
+        // For Card payments when LENCO_PUBLIC_KEY is configured, use Lenco's Browser Checkout Widget.
+        // For Mobile Money (Airtel/MTN/Zamtel), call Lenco's direct /collections/mobile-money API so
+        // the native USSD PIN prompt appears straight on the donor's phone (no iOS iframe blocking).
+        if (! $isMobileMoney && $this->publicKey && empty($options['force_server_api'])) {
             $nameParts = preg_split('/\s+/', trim((string) ($donation->donor_name ?: 'Kind Supporter')), 2);
             $firstName = $nameParts[0] ?: 'Kind';
             $lastName = $nameParts[1] ?? 'Supporter';
@@ -65,14 +66,14 @@ class BroadPayLencoService
                 'last_name' => $lastName,
                 'amount' => (float) $donation->amount_zmw,
                 'currency' => $this->currency,
-                'channels' => $isMobileMoney ? ['mobile-money', 'card'] : ['card', 'mobile-money'],
+                'channels' => ['card', 'mobile-money'],
                 'label' => 'Mwezi — Sponsor a Girl',
                 'girls_supported' => $donation->girls_supported_count,
-                'instruction' => 'Complete your Mobile Money or Card payment securely in the Lenco Checkout popup.',
+                'instruction' => 'Complete your Card payment securely in the Lenco Checkout popup.',
             ];
         }
 
-        // Fallback: If only secret key is present, execute server-to-server collection request to Lenco API v2
+        // Execute live server-to-server Mobile Money collection request to Lenco API v2 (instant phone PIN prompt)
         if ($this->secretKey) {
             try {
                 if ($isMobileMoney) {
