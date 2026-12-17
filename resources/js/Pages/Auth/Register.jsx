@@ -325,11 +325,11 @@ export default function Register({ initialInviteCode = '' }) {
     };
 
     return (
-        <div className="relative min-h-app-screen w-full overflow-hidden bg-[#F8FAFC] flex items-center justify-center p-0 md:p-6 font-sans selection:bg-purple-200/60 selection:text-[#0F172A]">
+        <div className="relative min-h-app-screen w-full overflow-hidden bg-m3-surface flex items-center justify-center p-0 md:p-6 font-sans selection:bg-purple-200/60 selection:text-m3-on-surface">
             <Head title="Sign Up - Mwezi" />
 
             {/* Clean Centered Shell */}
-            <div className="relative z-10 w-full md:max-w-[460px] h-app-screen md:h-auto md:max-h-[92dvh] rounded-none md:rounded-[28px] bg-white border-0 md:border md:border-slate-200 shadow-none md:shadow-xl px-6 sm:px-8 safe-top safe-bottom md:py-6 flex flex-col justify-between overflow-hidden">
+            <div className="relative z-10 w-full md:max-w-[460px] h-app-screen md:h-auto md:max-h-[92dvh] rounded-none md:rounded-[28px] bg-m3-surface md:bg-m3-surface-container-lowest border-0 md:border md:border-m3-outline-variant/70 shadow-none md:shadow-xl px-6 sm:px-8 safe-top safe-bottom md:py-6 flex flex-col justify-between overflow-hidden">
 
                 {/* 1. TOP MINIMAL UTILITY BAR (No language selector, no logo) */}
                 <div className="relative z-10 shrink-0 select-none pb-2">
@@ -355,7 +355,7 @@ export default function Register({ initialInviteCode = '' }) {
 
                         <Link
                             href="/login"
-                            className="rounded-full bg-white/65 hover:bg-white/90 border border-white px-3.5 py-1.5 text-[11px] font-semibold text-[#2D2638] transition active:scale-95"
+                            className="rounded-full bg-m3-surface-container-high hover:bg-m3-surface-container-highest border border-m3-outline-variant/70 px-3.5 py-1.5 text-[11px] font-semibold text-m3-on-surface transition active:scale-95"
                         >
                             {t('auth_log_in', 'Log in')}
                         </Link>
@@ -389,23 +389,23 @@ export default function Register({ initialInviteCode = '' }) {
                                                 setData('role', r.id);
                                                 setStep(2);
                                             }}
-                                            className="w-full p-3.5 rounded-2xl text-left transition border bg-white/65 border-white/90 hover:bg-white hover:border-purple-200 hover:shadow-xs flex items-center justify-between group active:scale-[0.99]"
+                                            className="w-full p-3.5 rounded-2xl text-left transition border bg-m3-surface-container-low border-m3-outline-variant/70 hover:bg-m3-surface-container hover:border-m3-primary/50 flex items-center justify-between group active:scale-[0.99]"
                                         >
                                             <div className="flex items-center space-x-3 min-w-0 pr-2">
-                                                <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-purple-50/90 text-[#7C3AED] group-hover:bg-[#7C3AED] group-hover:text-white transition">
+                                                <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-m3-primary-container text-m3-on-primary-container group-hover:bg-m3-primary group-hover:text-m3-on-primary transition">
                                                     <IconComponent className="w-4 h-4" />
                                                 </div>
                                                 <div className="min-w-0">
-                                                    <p className="text-xs font-bold leading-tight text-[#2D2638]">
+                                                    <p className="text-xs font-bold leading-tight text-m3-on-surface">
                                                         {r.label}
                                                     </p>
-                                                    <p className="text-[10.5px] text-[#6E637C] mt-0.5 leading-snug">
+                                                    <p className="text-[11px] text-m3-on-surface-variant mt-0.5 leading-snug">
                                                         {r.desc}
                                                     </p>
                                                 </div>
                                             </div>
 
-                                            <ChevronRight className="w-4 h-4 text-[#A99EB8] group-hover:text-[#7C3AED] group-hover:translate-x-0.5 shrink-0 transition" />
+                                            <ChevronRight className="w-4 h-4 text-m3-on-surface-variant group-hover:text-m3-primary group-hover:translate-x-0.5 shrink-0 transition" />
                                         </button>
                                     );
                                 })}
@@ -417,7 +417,7 @@ export default function Register({ initialInviteCode = '' }) {
                                     <button
                                         type="button"
                                         onClick={() => setShowAllRoles((prev) => !prev)}
-                                        className="inline-flex items-center space-x-1 px-4 py-1.5 rounded-full bg-white/60 hover:bg-white/90 border border-white text-[11px] font-semibold text-[#5E546B] hover:text-[#2D2638] transition active:scale-95"
+                                        className="inline-flex items-center space-x-1 px-4 py-1.5 rounded-full bg-m3-surface-container-high hover:bg-m3-surface-container-highest border border-m3-outline-variant/70 text-[11px] font-semibold text-m3-on-surface transition active:scale-95"
                                     >
                                         <span>{showAllRoles ? 'Show less' : `View more (${roles.length - 4})`}</span>
                                         <ChevronDown

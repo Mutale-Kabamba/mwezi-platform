@@ -397,6 +397,7 @@ html.dark body {
 
 /* Main blush app canvas & pastel backgrounds -> deep midnight plum */
 html.dark [class*="bg-[#F8EAE6]"],
+html.dark [class*="bg-[#F8FAFC]"],
 html.dark [class*="bg-[#FDF7F5]"],
 html.dark [class*="from-[#FDF6F4]"],
 html.dark [class*="from-[#F8EAE6]"],
@@ -437,8 +438,13 @@ html.dark .mwezi-chat-wallpaper {
 }
 
 /* Rounded cards, modals & floating nav -> Material 3 tonal surface container (Dark Mode)
- * Only targets opaque/high-opacity white cards — preserves translucent bg-white/15 badges on colored banners */
+ * Targets opaque & medium-high opacity white cards (50%–100%) — preserves translucent bg-white/15 badges on colored banners */
 html.dark .bg-white[class*="rounded-"]:not(.rounded-none):not(.mwezi-app-shell),
+html.dark .bg-white\/50[class*="rounded-"]:not(.rounded-none):not(.mwezi-app-shell),
+html.dark .bg-white\/55[class*="rounded-"]:not(.rounded-none):not(.mwezi-app-shell),
+html.dark .bg-white\/60[class*="rounded-"]:not(.rounded-none):not(.mwezi-app-shell),
+html.dark .bg-white\/65[class*="rounded-"]:not(.rounded-none):not(.mwezi-app-shell),
+html.dark .bg-white\/70[class*="rounded-"]:not(.rounded-none):not(.mwezi-app-shell),
 html.dark .bg-white\/75[class*="rounded-"]:not(.rounded-none):not(.mwezi-app-shell),
 html.dark .bg-white\/80[class*="rounded-"]:not(.rounded-none):not(.mwezi-app-shell),
 html.dark .bg-white\/85[class*="rounded-"]:not(.rounded-none):not(.mwezi-app-shell),
@@ -448,6 +454,11 @@ html.dark .mwezi-glass {
     background: rgb(var(--m3-surface-container-low)) !important;
     border: 1px solid rgb(var(--m3-outline-variant) / 0.7) !important;
     box-shadow: none;
+}
+
+html.dark .hover\:bg-white:hover:not(.mwezi-app-shell),
+html.dark .hover\:bg-white\/90:hover:not(.mwezi-app-shell) {
+    background-color: rgb(var(--m3-surface-container)) !important;
 }
 
 /* Full-bleed non-rounded white wrappers in Dark Mode -> seamless dark surface, zero bright white flash */

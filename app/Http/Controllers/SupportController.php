@@ -478,9 +478,13 @@ class SupportController extends Controller
     /**
      * Real-time Payment Status Checker (Polling for mobile USSD approval)
      */
-    public function verifyDonationStatus(string $reference, BroadPayLencoService $broadPayService)
+    public function verifyDonationStatus(Request $request, string $reference, BroadPayLencoService $broadPayService)
     {
-        $status = $broadPayService->verifyPaymentStatus($reference);
+        $widgetRef = $request->query('lenco_reference');
+        $status = $broadPayService->verifyPaymentStatus(
+            $reference,
+            is_string($widgetRef) && trim($widgetRef) !== '' ? trim($widgetRef) : null
+        );
 
         return response()->json($status);
     }

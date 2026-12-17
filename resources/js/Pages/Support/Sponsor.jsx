@@ -226,12 +226,101 @@ export default function SponsorPortal({
         }
     }, [nearestHub?.id, userCoords, provinceFilter, data.resource_category]);
 
+    const loadLencoScript = (scriptUrl) => {
+        return new Promise((resolve, reject) => {
+            if (typeof window !== 'undefined' && window.LencoPay && typeof window.LencoPay.getPaid === 'function') {
+                resolve(window.LencoPay);
+                return;
+            }
+            const url = scriptUrl || 'https://pay.lenco.co/js/v1/inline.js';
+            const existing = document.querySelector(`script[src="${url}"]`);
+            if (existing) {
+                existing.addEventListener('load', () => resolve(window.LencoPay));
+                existing.addEventListener('error', () => reject(new Error('Could not load Lenco Checkout script.')));
+                return;
+            }
+            const script = document.createElement('script');
+            script.src = url;
+            script.async = true;
+            script.onload = () => resolve(window.LencoPay);
+            script.onerror = () => reject(new Error('Could not load Lenco Checkout script.'));
+            document.head.appendChild(script);
+        });
+    };
+
+    const launchLencoWidget = async (payment) => {
+        if (!payment || payment.mode !== 'widget' || !payment.public_key) return;
+        setVerificationStatus('widget_ready');
+        setVerificationMessage('Opening secure Lenco Checkout popup...');
+
+        try {
+            const lenco = await loadLencoScript(payment.script_url);
+            if (!lenco || typeof lenco.getPaid !== 'function') {
+                setVerificationStatus('failed');
+                setVerificationMessage('Lenco Checkout script could not initialize. Please refresh and try again.');
+                return;
+            }
+
+            lenco.getPaid({
+                key: payment.public_key,
+                reference: payment.reference,
+                email: payment.email || 'supporter@mwezi.org',
+                amount: Number(payment.amount),
+                currency: payment.currency || 'ZMW',
+                label: payment.label || 'Mwezi — Sponsor a Girl',
+                channels: Array.isArray(payment.channels) ? payment.channels : ['mobile-money', 'card'],
+                customer: {
+                    firstName: payment.first_name || 'Kind',
+                    lastName: payment.last_name || 'Supporter',
+                    phone: payment.phone || '',
+                },
+                onSuccess: async (response) => {
+                    const lencoRef = response?.lencoReference || response?.reference || payment.reference;
+                    setVerificationStatus('pending');
+                    setVerificationMessage('Confirming your payment with Mwezi...');
+                    try {
+                        const verifyRes = await fetch(
+                            `/sponsor/verify/${encodeURIComponent(payment.reference)}?lenco_reference=${encodeURIComponent(lencoRef)}`,
+                            { headers: { Accept: 'application/json' } }
+                        );
+                        const data = await verifyRes.json();
+                        setVerificationStatus('completed');
+                        setVerificationDetails(data);
+                        setActivePayment((prev) => (prev ? { ...prev, gateway_transaction_id: lencoRef } : prev));
+                        setVerificationMessage(data?.message || 'Payment approved and confirmed via Lenco Checkout! Thank you.');
+                    } catch {
+                        setVerificationStatus('completed');
+                        setActivePayment((prev) => (prev ? { ...prev, gateway_transaction_id: lencoRef } : prev));
+                        setVerificationMessage('Payment approved by Lenco Checkout! Thank you for sponsoring a girl.');
+                    }
+                },
+                onConfirmationPending: () => {
+                    setVerificationStatus('pending');
+                    setVerificationMessage('Your Mobile Money payment is pending PIN confirmation. We will confirm it automatically.');
+                },
+                onClose: () => {
+                    setVerificationStatus((curr) => {
+                        if (curr === 'completed' || curr === 'pending') return curr;
+                        setVerificationMessage('Checkout window closed before completion. Tap below to reopen Lenco Checkout.');
+                        return 'widget_ready';
+                    });
+                },
+            });
+        } catch (err) {
+            setVerificationStatus('failed');
+            setVerificationMessage(err?.message || 'Unable to open Lenco Checkout right now. Please check your connection.');
+        }
+    };
+
     // Sync flash props
     useEffect(() => {
         if (initialPaymentResult) {
             setActivePayment(initialPaymentResult);
             setVerificationStatus(initialPaymentResult.status);
             setVerificationMessage(initialPaymentResult.instruction);
+            if (initialPaymentResult.mode === 'widget') {
+                launchLencoWidget(initialPaymentResult);
+            }
         }
     }, [initialPaymentResult]);
 
@@ -430,6 +519,9 @@ export default function SponsorPortal({
                     setActivePayment(page.props.paymentResult);
                     setVerificationStatus(page.props.paymentResult.status);
                     setVerificationMessage(page.props.paymentResult.instruction);
+                    if (page.props.paymentResult.mode === 'widget') {
+                        launchLencoWidget(page.props.paymentResult);
+                    }
                 }
                 if (page.props.dropoffPledge) {
                     setActiveDropoffPledge(page.props.dropoffPledge);
@@ -1454,6 +1546,28 @@ export default function SponsorPortal({
                                     <h3 className="font-bold text-sm text-red-600">Payment Incomplete</h3>
                                     <p className="text-xs text-slate-600">{verificationMessage}</p>
                                 </div>
+                            ) : verificationStatus === 'widget_ready' ? (
+                                <div className="space-y-3">
+                                    <div className="w-14 h-14 bg-purple-100 text-[#7C3AED] rounded-full flex items-center justify-center mx-auto">
+                                        <Smartphone className="w-7 h-7" />
+                                    </div>
+                                    <div>
+                                        <h3 className="font-bold text-sm text-slate-900">Lenco Secure Checkout</h3>
+                                        <p className="text-xs text-slate-600 mt-1 max-w-xs mx-auto leading-relaxed">
+                                            {verificationMessage || 'Complete your Mobile Money or Card payment securely in the Lenco Checkout popup.'}
+                                        </p>
+                                    </div>
+                                    <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-3 text-left space-y-1.5 text-xs">
+                                        <div className="flex justify-between">
+                                            <span className="text-slate-500">Amount:</span>
+                                            <span className="font-bold text-slate-900">ZMW {Number(activePayment.amount).toLocaleString()}</span>
+                                        </div>
+                                        <div className="flex justify-between text-[10px] text-slate-400">
+                                            <span>Reference:</span>
+                                            <span className="font-mono">{activePayment.reference}</span>
+                                        </div>
+                                    </div>
+                                </div>
                             ) : (
                                 <div className="space-y-3">
                                     <div className="relative w-16 h-16 mx-auto flex items-center justify-center">
@@ -1513,6 +1627,23 @@ export default function SponsorPortal({
                                 >
                                     Close &amp; Try Again
                                 </button>
+                            ) : verificationStatus === 'widget_ready' ? (
+                                <div className="space-y-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => launchLencoWidget(activePayment)}
+                                        className="w-full py-3 bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-bold rounded-2xl text-xs shadow-sm transition"
+                                    >
+                                        Open Lenco Checkout
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setActivePayment(null)}
+                                        className="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 font-medium rounded-2xl text-xs transition"
+                                    >
+                                        Cancel
+                                    </button>
+                                </div>
                             ) : (
                                 <button
                                     type="button"
