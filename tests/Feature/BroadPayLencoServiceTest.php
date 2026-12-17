@@ -33,7 +33,7 @@ class BroadPayLencoServiceTest extends TestCase
         $this->assertSame('widget_ready', $result['status']);
         $this->assertSame('pub-test-key', $result['public_key']);
         $this->assertSame($donation->payment_reference, $result['reference']);
-        $this->assertContains('mobile-money', $result['channels']);
+        $this->assertSame(['mobile-money'], $result['channels']);
         $this->assertSame('pending', $donation->fresh()->payment_status);
     }
 

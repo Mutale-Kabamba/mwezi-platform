@@ -200,7 +200,7 @@ class BroadPayLencoService
             'last_name' => $nameParts[1] ?? 'Supporter',
             'amount' => (float) $donation->amount_zmw,
             'currency' => $this->currency,
-            'channels' => ['mobile-money', 'card'],
+            'channels' => $donation->payment_method === 'broadpay_momo' ? ['mobile-money'] : ['card'],
             'label' => 'Mwezi — Sponsor a Girl',
             'girls_supported' => $donation->girls_supported_count,
             'instruction' => $instruction,
