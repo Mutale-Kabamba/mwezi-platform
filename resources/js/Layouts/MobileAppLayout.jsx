@@ -78,6 +78,13 @@ export default function MobileAppLayout({
     const [liveConnectUnread, setLiveConnectUnread] = useState(familyConnectUnreadCount);
     const [liveToast, setLiveToast] = useState(null);
     const [devicePushState, setDevicePushState] = useState('checking');
+    const [pushBannerDismissed, setPushBannerDismissed] = useState(() => {
+        try {
+            return window.sessionStorage.getItem('mwezi_push_banner_dismissed') === '1';
+        } catch {
+            return false;
+        }
+    });
     const [pushGranted, setPushGranted] = useState(() => {
         if (typeof window === 'undefined' || !('Notification' in window)) return true;
         return Notification.permission === 'granted';
@@ -168,6 +175,7 @@ export default function MobileAppLayout({
             }
         };
 
+        pollHeartbeat();
         const interval = setInterval(pollHeartbeat, 7500);
         return () => {
             cancelled = true;
@@ -1043,27 +1051,47 @@ export default function MobileAppLayout({
                         </header>
                         )}
 
-                        {/* iOS / PWA 1-TAP CLOSED-APP PUSH ACTIVATION STRIP (Shown when OS permission is granted but WebKit needs 1 user tap to bind PushManager) */}
-                        {user && devicePushState === 'needs_gesture' && !currentUrl.startsWith('/family-connect') && (
-                            <div className="px-4 md:px-6 pt-2 z-40 shrink-0">
-                                <div className="w-full max-w-3xl mx-auto bg-m3-primary-container text-m3-on-primary-container rounded-m3-lg pl-4 pr-1.5 py-1.5 flex items-center justify-between gap-2">
-                                    <span className="text-m3-body-s font-medium leading-snug">
-                                        <Bell className="inline w-3.5 h-3.5 mr-1.5 -mt-0.5" aria-hidden="true" />
-                                        Tap once to activate closed-app alerts on this device
-                                    </span>
-                                    <button
-                                        type="button"
-                                        onClick={enableAlerts}
-                                        className="min-h-9 px-4 rounded-full bg-m3-primary text-m3-on-primary text-m3-label-m shrink-0 active:scale-95 transition"
-                                    >
-                                        Activate
-                                    </button>
+                        {/* 1-TAP PUSH NOTIFICATION ACTIVATION STRIP (Shown when notifications are not yet enabled or need an iOS user gesture) */}
+                        {user &&
+                            !pushBannerDismissed &&
+                            (devicePushState === 'default' || devicePushState === 'needs_gesture') &&
+                            !currentUrl.startsWith('/family-connect') && (
+                                <div className="px-4 md:px-6 pt-2 z-40 shrink-0">
+                                    <div className="w-full max-w-3xl mx-auto bg-m3-primary-container text-m3-on-primary-container rounded-m3-lg pl-3.5 pr-1.5 py-1.5 flex items-center justify-between gap-2">
+                                        <span className="text-m3-body-s font-medium leading-snug">
+                                            <Bell className="inline w-3.5 h-3.5 mr-1.5 -mt-0.5" aria-hidden="true" />
+                                            {devicePushState === 'needs_gesture'
+                                                ? 'Tap once to activate closed-app alerts on this device'
+                                                : 'Enable push notifications for cycle reminders, community & chats'}
+                                        </span>
+                                        <div className="flex items-center gap-1 shrink-0">
+                                            <button
+                                                type="button"
+                                                onClick={enableAlerts}
+                                                className="min-h-8 px-3.5 rounded-full bg-m3-primary text-m3-on-primary text-xs font-bold active:scale-95 transition"
+                                            >
+                                                Enable
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setPushBannerDismissed(true);
+                                                    try {
+                                                        window.sessionStorage.setItem('mwezi_push_banner_dismissed', '1');
+                                                    } catch {}
+                                                }}
+                                                aria-label="Dismiss notification prompt"
+                                                className="w-8 h-8 rounded-full flex items-center justify-center text-m3-on-primary-container/70 hover:bg-m3-on-primary-container/10 transition"
+                                            >
+                                                <X className="w-4 h-4" />
+                                            </button>
+                                        </div>
+                                    </div>
                                 </div>
-                            </div>
-                        )}
+                            )}
 
                         {/* LIVE REALTIME IN-APP NOTIFICATION TOAST (M3 snackbar: inverse surface) */}
-                        {liveToast && !currentUrl.startsWith('/family-connect') && (
+                        {liveToast && (!currentUrl.startsWith('/family-connect') || !['chat_message', 'media_message'].includes(liveToast.type)) && (
                             <div className="px-4 md:px-6 pt-2 z-50 shrink-0 animate-fadeIn" role="status" aria-live="polite">
                                 <div className="w-full max-w-3xl mx-auto bg-m3-inverse-surface text-m3-inverse-on-surface rounded-m3-lg px-3.5 py-2.5 shadow-lg flex items-center justify-between gap-2.5">
                                     <Link

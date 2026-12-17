@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'mwezi-static-v9';
-const PAGE_CACHE = 'mwezi-pages-v9';
+const STATIC_CACHE = 'mwezi-static-v10';
+const PAGE_CACHE = 'mwezi-pages-v10';
 const ACTIVE_CACHES = [STATIC_CACHE, PAGE_CACHE];
 const MAX_STATIC_ENTRIES = 45;
 const MAX_PAGE_ENTRIES = 25;
@@ -55,6 +55,10 @@ function buildNotificationOptions(payload) {
     };
   }
 
+  const isChatType = ['chat_message', 'media_message', 'support_request', 'request_response', 'check_in'].includes(
+    payload.type || 'chat_message'
+  );
+
   // Android / Desktop high-attention heads-up popup options
   return {
     body: payload.body || 'New family message or update — tap to open.',
@@ -66,7 +70,7 @@ function buildNotificationOptions(payload) {
     requireInteraction: true,
     vibrate: [300, 120, 300],
     timestamp: payload.created_at ? payload.created_at * 1000 : Date.now(),
-    actions: [{ action: 'open', title: 'Open Chat' }],
+    actions: [{ action: 'open', title: isChatType ? 'Open Chat' : 'Open' }],
     data: {
       url: targetUrl,
       connectionGroup,
@@ -146,10 +150,12 @@ self.addEventListener('message', (event) => {
       (async () => {
         await applySwAppBadge(count);
         if ('getNotifications' in self.registration) {
+          const chatTypes = ['chat_message', 'media_message', 'support_request', 'request_response', 'check_in'];
           const notifications = await self.registration.getNotifications();
           for (const n of notifications) {
             const nGroup = n.data && n.data.connectionGroup;
-            if (count === 0 || (group && nGroup === group)) {
+            const nType = (n.data && n.data.type) || 'chat_message';
+            if ((count === 0 && chatTypes.includes(nType)) || (group && nGroup === group)) {
               n.close();
             }
           }

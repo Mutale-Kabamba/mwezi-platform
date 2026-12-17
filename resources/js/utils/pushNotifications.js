@@ -247,10 +247,12 @@ export async function syncAppBadgeAndNotifications(unreadCount = 0, connectionGr
             const reg = await navigator.serviceWorker.getRegistration('/');
             if (reg) {
                 if ('getNotifications' in reg) {
+                    const chatTypes = ['chat_message', 'media_message', 'support_request', 'request_response', 'check_in'];
                     const activeNotifs = await reg.getNotifications();
                     for (const n of activeNotifs) {
                         const nGroup = n.data?.connectionGroup || '';
-                        if (count === 0 || (connectionGroup && nGroup === connectionGroup)) {
+                        const nType = n.data?.type || 'chat_message';
+                        if ((count === 0 && chatTypes.includes(nType)) || (connectionGroup && nGroup === connectionGroup)) {
                             n.close();
                         }
                     }

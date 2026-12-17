@@ -187,6 +187,11 @@ class WebPushService
                         $bodyBytes = $encrypted;
                         $headers[] = 'Content-Type: application/octet-stream';
                         $headers[] = 'Content-Encoding: aes128gcm';
+                    } else {
+                        Log::warning('WebPush payload encryption returned null; sending 0-byte wake push', [
+                            'user_id' => $userId,
+                            'host' => $parsed['host'],
+                        ]);
                     }
                 }
 
@@ -199,8 +204,8 @@ class WebPushService
                 } elseif ($status >= 200 && $status < 300) {
                     $sub->update(['last_notified_at' => now()]);
                     $delivered++;
-                } elseif ($status >= 400) {
-                    Log::warning('WebPush endpoint rejected push', [
+                } elseif ($status === 0 || $status >= 400) {
+                    Log::warning('WebPush endpoint rejected or failed push', [
                         'status' => $status,
                         'host' => $parsed['host'],
                         'body' => substr((string) $responseBody, 0, 250),

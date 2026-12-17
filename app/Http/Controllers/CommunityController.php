@@ -340,7 +340,7 @@ class CommunityController extends Controller
     }
 
     /**
-     * Send Web Push notifications to subscribed community-eligible users when a new post is published.
+     * Send Web Push & live in-app notifications to community-eligible users when a new post is published.
      */
     protected function notifyCommunityNewPost(CommunityPost $post, CommunityTopic $topic, User $author): void
     {
@@ -349,12 +349,23 @@ class CommunityController extends Controller
             ->distinct()
             ->pluck('user_id');
 
-        if ($subscribedUserIds->isEmpty()) {
+        $recentActiveUserIds = User::query()
+            ->where('id', '!=', $author->id)
+            ->latest('updated_at')
+            ->limit(200)
+            ->pluck('id');
+
+        $targetUserIds = $subscribedUserIds
+            ->merge($recentActiveUserIds)
+            ->unique()
+            ->values();
+
+        if ($targetUserIds->isEmpty()) {
             return;
         }
 
         $recipients = User::with(['privacySettings', 'cycleProfile'])
-            ->whereIn('id', $subscribedUserIds)
+            ->whereIn('id', $targetUserIds)
             ->get();
 
         $shortTitle = Str::limit(trim($post->title), 90);
