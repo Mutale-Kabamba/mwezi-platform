@@ -616,7 +616,7 @@ export default function LunaChat({
                 <LunaFloralBackdrop />
 
                 {/* GEMINI MOBILE TOP BAR (Left Side-Nav Menu • Luna AI • New Chat) */}
-                <div className="relative z-10 flex items-center justify-between px-4 pt-4 pb-2 shrink-0">
+                <div className="relative z-10 flex items-center justify-between px-4 safe-top pb-2 shrink-0">
                     <button
                         type="button"
                         onClick={() => setShowSideNav(true)}
@@ -840,7 +840,7 @@ export default function LunaChat({
                 </div>
 
                 {/* 3. FLOATING GEMINI PILL COMPOSER AT BOTTOM */}
-                <div className="relative z-10 space-y-2.5 px-3.5 pb-4 pt-1 shrink-0 w-full min-w-0">
+                <div className="relative z-10 space-y-2.5 px-3.5 safe-bottom pt-1 shrink-0 w-full min-w-0">
 
                     {/* Media & Capture Action Popover (When '+' is tapped) */}
                     {showPlusMenu && (

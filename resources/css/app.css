@@ -147,7 +147,7 @@
 }
 
 .safe-top {
-    padding-top: max(0.75rem, env(safe-area-inset-top, 0px));
+    padding-top: calc(0.75rem + env(safe-area-inset-top, 0px));
 }
 
 .safe-top-tight {
@@ -155,7 +155,7 @@
 }
 
 .safe-bottom {
-    padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
 }
 
 .safe-bottom-nav {
@@ -403,11 +403,22 @@ html.dark .mwezi-ambient-mesh {
 }
 
 /* The app shell itself is themed by --m3-* surface tokens (it needs its pane contrast on tablet/desktop) */
-html.dark header,
+html.dark header:not(.mwezi-chat-header),
 html.dark .luna-solid-canvas {
     background: #14101D !important;
     border: none !important;
     box-shadow: none !important;
+}
+
+/* WhatsApp Family Connect subtle Mwezi wallpaper (Light & Dark) */
+.mwezi-chat-wallpaper {
+    background-color: #F5F0FA;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='%237C3AED' fill-opacity='0.05'%3E%3Cpath d='M22 14a7 7 0 1 0 8 10 5.5 5.5 0 1 1-8-10z'/%3E%3Ccircle cx='48' cy='46' r='2'/%3E%3Ccircle cx='12' cy='50' r='1.5'/%3E%3Cpath d='M48 16l1.5 3 3 1.5-3 1.5-1.5 3-1.5-3-3-1.5 3-1.5z'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+html.dark .mwezi-chat-wallpaper {
+    background-color: #161121;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='%23D0BCFF' fill-opacity='0.06'%3E%3Cpath d='M22 14a7 7 0 1 0 8 10 5.5 5.5 0 1 1-8-10z'/%3E%3Ccircle cx='48' cy='46' r='2'/%3E%3Ccircle cx='12' cy='50' r='1.5'/%3E%3Cpath d='M48 16l1.5 3 3 1.5-3 1.5-1.5 3-1.5-3-3-1.5 3-1.5z'/%3E%3C/g%3E%3C/svg%3E");
 }
 
 /* Rounded cards, modals & floating nav -> Material 3 tonal surface container (Dark Mode) */
@@ -419,10 +430,12 @@ html.dark .mwezi-glass {
     box-shadow: none;
 }
 
-/* Full-bleed non-rounded white wrappers in Dark Mode -> seamless solid background, zero border */
-html.dark .bg-white:not([class*="rounded-"]),
-html.dark [class*="bg-white/"]:not([class*="rounded-"]),
-html.dark .rounded-none {
+/* Full-bleed non-rounded white wrappers in Dark Mode -> seamless dark surface, zero bright white flash */
+html.dark .bg-white:not([class*="rounded-"]):not(.mwezi-app-shell),
+html.dark [class*="bg-white/"]:not([class*="rounded-"]):not(.mwezi-app-shell),
+html.dark .rounded-none.bg-white,
+html.dark .rounded-none[class*="bg-white/"] {
+    background-color: rgb(var(--m3-surface)) !important;
     border: none !important;
     box-shadow: none !important;
 }
@@ -432,42 +445,73 @@ html.dark[data-perf-tier="lite"] [class*="backdrop-blur"] {
     background-color: #1E182B !important;
 }
 
-/* Subtle secondary surfaces (slate-50, purple-50, rose-50, etc.) */
+/* Subtle secondary & pastel surfaces in Dark Mode */
 html.dark .bg-slate-50,
 html.dark [class*="bg-slate-50/"],
 html.dark .bg-slate-100,
-html.dark [class*="bg-slate-100/"] {
+html.dark [class*="bg-slate-100/"],
+html.dark .bg-slate-200,
+html.dark .bg-gray-50,
+html.dark [class*="bg-gray-50/"],
+html.dark .bg-gray-100,
+html.dark [class*="bg-gray-100/"],
+html.dark .bg-gray-200 {
     background-color: #272038 !important;
-    border-color: rgba(255, 255, 255, 0.08) !important;
+    border-color: rgba(255, 255, 255, 0.10) !important;
 }
 
 html.dark .bg-purple-50,
 html.dark [class*="bg-purple-50/"],
 html.dark .bg-purple-100,
-html.dark [class*="bg-purple-100/"] {
-    background-color: rgba(124, 58, 237, 0.22) !important;
+html.dark [class*="bg-purple-100/"],
+html.dark .bg-violet-50,
+html.dark .bg-violet-100,
+html.dark .bg-indigo-50,
+html.dark .bg-indigo-100,
+html.dark [class*="bg-[#EDE9FE]"],
+html.dark [class*="bg-[#E9DDFB]"],
+html.dark [class*="bg-[#F5F0FA]"],
+html.dark [class*="bg-[#F5EDFF]"] {
+    background-color: rgba(124, 58, 237, 0.24) !important;
     border-color: rgba(167, 139, 250, 0.28) !important;
 }
 
 html.dark .bg-rose-50,
 html.dark [class*="bg-rose-50/"],
 html.dark .bg-rose-100,
-html.dark [class*="bg-rose-100/"] {
-    background-color: rgba(225, 29, 72, 0.20) !important;
+html.dark [class*="bg-rose-100/"],
+html.dark .bg-pink-50,
+html.dark .bg-pink-100,
+html.dark .bg-red-50,
+html.dark .bg-red-100,
+html.dark [class*="bg-[#FCE7F3]"] {
+    background-color: rgba(225, 29, 72, 0.22) !important;
     border-color: rgba(251, 113, 133, 0.28) !important;
 }
 
 html.dark .bg-emerald-50,
 html.dark [class*="bg-emerald-50/"],
-html.dark .bg-emerald-100 {
-    background-color: rgba(16, 185, 129, 0.18) !important;
+html.dark .bg-emerald-100,
+html.dark .bg-teal-50,
+html.dark [class*="bg-teal-50/"],
+html.dark .bg-teal-100 {
+    background-color: rgba(16, 185, 129, 0.20) !important;
     border-color: rgba(52, 211, 153, 0.28) !important;
+}
+
+html.dark .bg-blue-50,
+html.dark [class*="bg-blue-50/"],
+html.dark .bg-blue-100,
+html.dark .bg-sky-50,
+html.dark .bg-sky-100 {
+    background-color: rgba(56, 189, 248, 0.18) !important;
+    border-color: rgba(56, 189, 248, 0.28) !important;
 }
 
 html.dark .bg-amber-50,
 html.dark [class*="bg-amber-50/"],
 html.dark .bg-amber-100 {
-    background-color: rgba(245, 158, 11, 0.18) !important;
+    background-color: rgba(245, 158, 11, 0.20) !important;
     border-color: rgba(251, 191, 36, 0.28) !important;
 }
 
@@ -477,21 +521,30 @@ html.dark [class*="border-white/"],
 html.dark .border-slate-100,
 html.dark .border-slate-200,
 html.dark [class*="border-slate-200/"],
+html.dark .border-gray-100,
+html.dark .border-gray-200,
 html.dark .border-purple-100,
-html.dark .border-rose-100 {
-    border-color: rgba(255, 255, 255, 0.10) !important;
+html.dark .border-purple-200,
+html.dark .border-rose-100,
+html.dark .border-rose-200 {
+    border-color: rgba(255, 255, 255, 0.12) !important;
 }
 
 /* Primary & secondary text colors */
 html.dark [class*="text-[#2D2638]"],
+html.dark [class*="text-[#241C2E]"],
+html.dark [class*="text-[#241935]"],
 html.dark [class*="text-[#1E1926]"],
+html.dark [class*="text-[#1E293B]"],
 html.dark [class*="text-[#3C334B]"],
 html.dark [class*="text-[#4A4158]"],
+html.dark .text-black,
 html.dark .text-slate-900,
 html.dark .text-slate-800,
 html.dark .text-slate-700,
 html.dark .text-gray-900,
-html.dark .text-gray-800 {
+html.dark .text-gray-800,
+html.dark .text-gray-700 {
     color: #F3EFFA !important;
 }
 
@@ -504,24 +557,51 @@ html.dark .text-slate-600,
 html.dark .text-slate-500,
 html.dark .text-slate-400,
 html.dark .text-gray-600,
-html.dark .text-gray-500 {
-    color: #B8AEC8 !important;
+html.dark .text-gray-500,
+html.dark .text-gray-400 {
+    color: #C4B9D6 !important;
 }
 
-html.dark [class*="text-[#7C3AED]"] {
-    color: #C4B5FD !important;
+html.dark [class*="text-[#7C3AED]"],
+html.dark [class*="text-[#6D28D9]"],
+html.dark .text-purple-900,
+html.dark .text-purple-800,
+html.dark .text-purple-700,
+html.dark .text-purple-600,
+html.dark .text-violet-800,
+html.dark .text-violet-700,
+html.dark .text-indigo-800,
+html.dark .text-indigo-700 {
+    color: #D0BCFF !important;
 }
 
+html.dark .text-emerald-900,
 html.dark .text-emerald-800,
-html.dark .text-emerald-700 {
+html.dark .text-emerald-700,
+html.dark .text-teal-800,
+html.dark .text-teal-700 {
     color: #6EE7B7 !important;
 }
 
+html.dark .text-blue-800,
+html.dark .text-blue-700,
+html.dark .text-sky-800,
+html.dark .text-sky-700 {
+    color: #7DD3FC !important;
+}
+
+html.dark .text-rose-900,
 html.dark .text-rose-800,
-html.dark .text-rose-700 {
+html.dark .text-rose-700,
+html.dark .text-rose-600,
+html.dark .text-pink-800,
+html.dark .text-pink-700,
+html.dark .text-red-800,
+html.dark .text-red-700 {
     color: #FDA4AF !important;
 }
 
+html.dark .text-amber-900,
 html.dark .text-amber-800,
 html.dark .text-amber-700 {
     color: #FCD34D !important;

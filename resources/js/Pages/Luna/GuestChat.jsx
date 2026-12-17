@@ -315,7 +315,7 @@ export default function GuestChat({
                 <LunaFloralBackdrop />
 
                 {/* PORTAL-STYLE GEMINI MOBILE TOP BAR */}
-                <div className="relative z-10 flex items-center justify-between px-4 pt-4 pb-2 shrink-0 gap-2">
+                <div className="relative z-10 flex items-center justify-between px-4 safe-top pb-2 shrink-0 gap-2">
                     {/* Left: Language Selector Pill */}
                     <div className="h-10 px-2.5 rounded-full bg-white/95 hover:bg-white border border-white shadow-xs flex items-center gap-1 text-[#3C334B]">
                         <Globe className="w-4 h-4 text-[#7C3AED] shrink-0" />
@@ -555,7 +555,7 @@ export default function GuestChat({
                 </div>
 
                 {/* 2. FLOATING GEMINI PILL COMPOSER AT BOTTOM (MATCHING PORTAL) */}
-                <div className="relative z-10 space-y-2.5 px-3.5 pb-4 pt-1 shrink-0 w-full min-w-0">
+                <div className="relative z-10 space-y-2.5 px-3.5 safe-bottom pt-1 shrink-0 w-full min-w-0">
                     {errorMsg && (
                         <div className="px-3 py-1.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-2xl text-xs flex items-center space-x-1.5">
                             <AlertCircle className="w-3.5 h-3.5 shrink-0" />

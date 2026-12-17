@@ -92,12 +92,6 @@ const PARENT_CHECK_INS = [
     },
 ];
 
-// Subtle WhatsApp-inspired Mwezi crescent/dot wallpaper pattern
-const CHAT_WALLPAPER_STYLE = {
-    backgroundColor: '#F5F0FA',
-    backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='%237C3AED' fill-opacity='0.045'%3E%3Cpath d='M22 14a7 7 0 1 0 8 10 5.5 5.5 0 1 1-8-10z'/%3E%3Ccircle cx='48' cy='46' r='2'/%3E%3Ccircle cx='12' cy='50' r='1.5'/%3E%3Cpath d='M48 16l1.5 3 3 1.5-3 1.5-1.5 3-1.5-3-3-1.5 3-1.5z'/%3E%3C/g%3E%3C/svg%3E")`,
-};
-
 function getCsrfToken() {
     return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 }
@@ -832,28 +826,28 @@ export default function FamilyConnectIndex({
         >
             <Head title="Family Connect — Encrypted Chat" />
 
-            <div className="flex h-full w-full min-h-0 overflow-hidden bg-m3-surface md:rounded-m3-xl md:border md:border-m3-outline-variant/60">
+            <div className="flex h-full w-full min-h-0 overflow-hidden bg-m3-surface">
                 {/* LEFT PANE: WHATSAPP CHATS LIST (Always visible on desktop md+, toggled on mobile) */}
                 <aside
                     className={`${
                         isMobileChatOpen ? 'hidden md:flex' : 'flex'
-                    } flex-col w-full md:w-[310px] lg:w-[340px] shrink-0 h-full bg-m3-surface-container-lowest md:border-r border-m3-outline-variant/60`}
+                    } flex-col w-full md:w-[320px] lg:w-[350px] shrink-0 h-full bg-m3-surface-container-lowest md:border-r border-m3-outline-variant/60`}
                 >
                     {/* Chats List Header */}
-                    <div className="px-4 pt-3 pb-2.5 space-y-2.5 border-b border-m3-outline-variant/40">
+                    <div className="px-4 pt-3 pb-3 space-y-2.5 border-b border-m3-outline-variant/40">
                         <div className="flex items-center justify-between gap-2">
                             <div>
-                                <h1 className="text-lg font-extrabold text-m3-on-surface tracking-tight">
-                                    Chats
+                                <h1 className="text-lg font-extrabold text-m3-on-surface tracking-tight leading-tight">
+                                    Inbox
                                 </h1>
-                                <p className="text-[11px] text-m3-on-surface-variant flex items-center gap-1">
-                                    <Lock className="w-3 h-3 text-m3-primary" />
-                                    End-to-end encrypted family circle
+                                <p className="text-[11px] text-m3-on-surface-variant flex items-center gap-1 mt-0.5">
+                                    <Lock className="w-3 h-3 text-m3-primary shrink-0" />
+                                    Private encrypted family circle
                                 </p>
                             </div>
                             <Link
                                 href={isParentRole ? '/trusted-circle/companion' : '/trusted-circle'}
-                                className="px-3 py-1.5 rounded-full bg-m3-primary-container text-m3-on-primary-container text-xs font-bold inline-flex items-center gap-1 hover:opacity-90"
+                                className="px-3 py-1.5 rounded-full bg-m3-primary-container text-m3-on-primary-container text-xs font-bold inline-flex items-center gap-1.5 hover:opacity-90 shrink-0"
                             >
                                 <HeartHandshake className="w-3.5 h-3.5" />
                                 Circle
@@ -862,28 +856,34 @@ export default function FamilyConnectIndex({
 
                         {/* Search Bar */}
                         <div className="relative">
-                            <Search className="w-4 h-4 text-m3-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2" />
+                            <Search className="w-4 h-4 text-m3-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                             <input
                                 type="text"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                placeholder="Search chats..."
-                                className="w-full rounded-full bg-m3-surface-container-low border-0 pl-9 pr-3 py-2 text-xs text-m3-on-surface placeholder:text-m3-on-surface-variant focus:ring-2 focus:ring-m3-primary/40"
+                                placeholder="Search family chats..."
+                                className="w-full rounded-full bg-m3-surface-container-low border border-m3-outline-variant/40 pl-10 pr-4 py-2 text-xs text-m3-on-surface placeholder:text-m3-on-surface-variant focus:ring-2 focus:ring-m3-primary/40"
                             />
                         </div>
 
                         {/* WhatsApp Filter Chips */}
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar">
                             {[
-                                { id: 'all', label: 'All' },
-                                { id: 'unread', label: 'Unread' },
-                                { id: 'requests', label: 'Requests' },
+                                { id: 'all', label: `All (${threads.length})` },
+                                {
+                                    id: 'unread',
+                                    label: `Unread (${threads.filter((t) => t.unread_count > 0).length})`,
+                                },
+                                {
+                                    id: 'requests',
+                                    label: `Requests (${threads.filter((t) => t.pending_requests_count > 0).length})`,
+                                },
                             ].map((chip) => (
                                 <button
                                     key={chip.id}
                                     type="button"
                                     onClick={() => setListFilter(chip.id)}
-                                    className={`px-3 py-1 rounded-full text-[11px] font-bold transition ${
+                                    className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition shrink-0 ${
                                         listFilter === chip.id
                                             ? 'bg-m3-primary text-m3-on-primary'
                                             : 'bg-m3-surface-container text-m3-on-surface-variant hover:bg-m3-surface-container-high'
@@ -983,10 +983,7 @@ export default function FamilyConnectIndex({
                     } flex-1 flex-col h-full min-w-0 min-h-0 relative`}
                 >
                     {!activeThread ? (
-                        <div
-                            className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-2"
-                            style={CHAT_WALLPAPER_STYLE}
-                        >
+                        <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-2 mwezi-chat-wallpaper">
                             <div className="w-16 h-16 rounded-full bg-m3-primary-container text-m3-on-primary-container flex items-center justify-center">
                                 <MessageCircle className="w-8 h-8" />
                             </div>
@@ -999,14 +996,17 @@ export default function FamilyConnectIndex({
                         </div>
                     ) : (
                         <>
-                            {/* WHATSAPP TOP HEADER BAR */}
-                            <header className="shrink-0 bg-m3-primary text-m3-on-primary px-2.5 sm:px-4 py-2.5 flex items-center justify-between gap-2 z-20 shadow-xs">
+                            {/* WHATSAPP TOP HEADER BAR (Respects iPhone Dynamic Island / Status Bar safe-top) */}
+                            <header
+                                className="mwezi-chat-header shrink-0 bg-m3-primary-container text-m3-on-primary-container border-b border-m3-outline-variant/50 px-3 sm:px-4 pb-2.5 flex items-center justify-between gap-2 z-20"
+                                style={{ paddingTop: 'calc(0.625rem + env(safe-area-inset-top, 0px))' }}
+                            >
                                 <div className="flex items-center gap-2.5 min-w-0">
                                     <button
                                         type="button"
                                         onClick={() => setViewMode('list')}
                                         aria-label="Back to chats"
-                                        className="md:hidden w-9 h-9 rounded-full flex items-center justify-center hover:bg-white/15 active:scale-95 transition shrink-0"
+                                        className="md:hidden w-9 h-9 rounded-full flex items-center justify-center hover:bg-m3-on-primary-container/10 active:scale-95 transition shrink-0"
                                     >
                                         <ArrowLeft className="w-5 h-5" />
                                     </button>
@@ -1024,9 +1024,9 @@ export default function FamilyConnectIndex({
                                         </h2>
                                         <p className="text-[11px] leading-tight opacity-90 truncate">
                                             {partnerTyping ? (
-                                                <span className="font-semibold text-amber-200">typing...</span>
+                                                <span className="font-bold text-m3-primary">typing...</span>
                                             ) : partnerOnline ? (
-                                                <span className="font-semibold text-emerald-200">online</span>
+                                                <span className="font-bold text-emerald-700">online</span>
                                             ) : (
                                                 partnerLastSeen
                                             )}
@@ -1042,7 +1042,7 @@ export default function FamilyConnectIndex({
                                             setInChatSearch('');
                                         }}
                                         aria-label="Search in chat"
-                                        className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-white/15 transition"
+                                        className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-m3-on-primary-container/10 transition"
                                     >
                                         <Search className="w-4 h-4" />
                                     </button>
@@ -1052,7 +1052,7 @@ export default function FamilyConnectIndex({
                                             type="button"
                                             onClick={handleEnablePush}
                                             title="Enable push notifications"
-                                            className="px-2.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-[11px] font-bold inline-flex items-center gap-1 transition"
+                                            className="px-2.5 py-1.5 rounded-full bg-m3-primary text-m3-on-primary text-[11px] font-bold inline-flex items-center gap-1 transition"
                                         >
                                             <BellRing className="w-3.5 h-3.5" />
                                             <span className="hidden sm:inline">Alerts</span>
@@ -1089,14 +1089,13 @@ export default function FamilyConnectIndex({
                             {/* MESSAGES CANVAS WITH WHATSAPP WALLPAPER */}
                             <div
                                 ref={chatScrollRef}
-                                style={CHAT_WALLPAPER_STYLE}
                                 onScroll={(e) => {
                                     const el = e.currentTarget;
                                     const distFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
                                     setShowScrollBottom(distFromBottom > 240);
                                 }}
                                 onClick={() => setActionMessage(null)}
-                                className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-5 py-3 space-y-1.5 relative"
+                                className="mwezi-chat-wallpaper flex-1 min-h-0 overflow-y-auto px-3 sm:px-5 py-3 space-y-1.5 relative"
                             >
                                 {/* Encrypted notice pill */}
                                 <div className="flex justify-center pb-2">
@@ -1141,12 +1140,12 @@ export default function FamilyConnectIndex({
                                                     }}
                                                     className={`relative max-w-[85%] sm:max-w-[74%] px-3 py-2 shadow-2xs cursor-pointer select-text ${
                                                         msg.is_mine
-                                                            ? `bg-[#E9DDFB] text-[#241935] ${
+                                                            ? `bg-m3-primary-container text-m3-on-primary-container ${
                                                                   isGroupedWithPrev
                                                                       ? 'rounded-2xl'
                                                                       : 'rounded-2xl rounded-tr-xs'
                                                               }`
-                                                            : `bg-white text-[#241935] border border-m3-outline-variant/30 ${
+                                                            : `bg-m3-surface-container-lowest text-m3-on-surface border border-m3-outline-variant/40 ${
                                                                   isGroupedWithPrev
                                                                       ? 'rounded-2xl'
                                                                       : 'rounded-2xl rounded-tl-xs'
@@ -1498,8 +1497,11 @@ export default function FamilyConnectIndex({
                                 </button>
                             )}
 
-                            {/* BOTTOM COMPOSER AREA */}
-                            <div className="shrink-0 bg-[#F5F0FA] px-2.5 sm:px-3.5 pb-3 pt-1.5 space-y-2 border-t border-m3-outline-variant/40 z-20">
+                            {/* BOTTOM COMPOSER AREA (WhatsApp-style pixel-aligned dock with iPhone safe-bottom) */}
+                            <div
+                                className="shrink-0 bg-m3-surface-container-low px-2.5 sm:px-4 pt-2 space-y-2 border-t border-m3-outline-variant/50 z-20"
+                                style={{ paddingBottom: 'calc(0.625rem + env(safe-area-inset-bottom, 0px))' }}
+                            >
                                 {errorBanner && (
                                     <div className="px-3 py-1.5 rounded-xl bg-m3-error-container text-m3-on-error-container text-xs font-semibold flex items-center justify-between gap-2">
                                         <span>{errorBanner}</span>
@@ -1722,7 +1724,7 @@ export default function FamilyConnectIndex({
                                     </div>
                                 ) : (
                                     <div className="flex items-center gap-2">
-                                        <div className="flex-1 flex items-center gap-1 bg-white rounded-full px-2 py-1.5 border border-m3-outline-variant/60 shadow-2xs min-h-[48px]">
+                                        <div className="flex-1 min-w-0 flex items-center gap-1 bg-m3-surface-container-lowest rounded-full px-1.5 py-1 border border-m3-outline-variant/70 shadow-2xs h-[46px]">
                                             <button
                                                 type="button"
                                                 onClick={() => {
@@ -1751,7 +1753,7 @@ export default function FamilyConnectIndex({
                                                     }
                                                 }}
                                                 placeholder={editingMessage ? 'Edit message...' : 'Message'}
-                                                className="flex-1 min-w-0 bg-transparent border-0 text-sm text-m3-on-surface placeholder:text-m3-on-surface-variant focus:ring-0 px-1 py-1"
+                                                className="flex-1 min-w-0 h-full bg-transparent border-0 text-[15px] leading-none text-m3-on-surface placeholder:text-m3-on-surface-variant focus:ring-0 px-1.5 py-0"
                                             />
 
                                             {!draftText.trim() && !mediaFile && !editingMessage && (
@@ -1766,14 +1768,14 @@ export default function FamilyConnectIndex({
                                             )}
                                         </div>
 
-                                        {/* WhatsApp Mic ↔ Send Primary Action Button */}
+                                        {/* WhatsApp Mic ↔ Send Primary Action Button (Exact 46px height match) */}
                                         {draftText.trim() || mediaFile || editingMessage ? (
                                             <button
                                                 type="button"
                                                 disabled={busySend}
                                                 onClick={() => sendMessage()}
                                                 aria-label="Send message"
-                                                className="w-12 h-12 rounded-full bg-m3-primary hover:opacity-95 text-m3-on-primary shadow-sm flex items-center justify-center shrink-0 active:scale-95 transition disabled:opacity-50"
+                                                className="w-[46px] h-[46px] rounded-full bg-m3-primary hover:opacity-95 text-m3-on-primary shadow-sm flex items-center justify-center shrink-0 active:scale-95 transition disabled:opacity-50"
                                             >
                                                 <Send className="w-5 h-5" strokeWidth={2.2} />
                                             </button>
@@ -1782,7 +1784,7 @@ export default function FamilyConnectIndex({
                                                 type="button"
                                                 onClick={startVoiceRecording}
                                                 aria-label="Record voice note"
-                                                className="w-12 h-12 rounded-full bg-m3-primary hover:opacity-95 text-m3-on-primary shadow-sm flex items-center justify-center shrink-0 active:scale-95 transition"
+                                                className="w-[46px] h-[46px] rounded-full bg-m3-primary hover:opacity-95 text-m3-on-primary shadow-sm flex items-center justify-center shrink-0 active:scale-95 transition"
                                             >
                                                 <Mic className="w-5 h-5" strokeWidth={2.2} />
                                             </button>

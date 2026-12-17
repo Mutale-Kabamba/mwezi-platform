@@ -966,9 +966,9 @@ export default function MobileAppLayout({
                                 hasSideNavigation ? 'md:my-3 md:mr-3' : 'md:m-3'
                             }`}
                         >
-                        {/* TOP APP BAR */}
+                        {/* TOP APP BAR (Solid M3 surface — avoids iOS Safari blurred top overlap) */}
                         {!hideHeader && (
-                        <header className="bg-m3-surface/85 backdrop-blur-xl px-4 md:px-6 pb-3 safe-top border-b border-m3-outline-variant/60 sticky top-0 z-40 shrink-0">
+                        <header className="bg-m3-surface px-4 md:px-6 pb-3 safe-top border-b border-m3-outline-variant/60 z-40 shrink-0">
                           <div className="w-full max-w-3xl mx-auto flex items-center justify-between gap-2">
                             {/* Left: Back Button OR Brand Icon + Title */}
                             <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -1128,14 +1128,14 @@ export default function MobileAppLayout({
                         <main className={`flex-1 min-h-0 w-full min-w-0 overflow-x-hidden ${
                             fullHeight
                                 ? hideHeader
-                                    ? `flex flex-col overflow-hidden safe-top-tight ${showNav ? 'pb-safe-nav' : 'safe-bottom'}`
-                                    : `flex flex-col overflow-hidden safe-x pt-2 ${showNav ? 'pb-safe-nav' : 'safe-bottom'}`
+                                    ? `flex flex-col overflow-hidden ${showNav ? 'pb-safe-nav' : ''}`
+                                    : `flex flex-col overflow-hidden ${showNav ? 'pb-safe-nav' : ''}`
                                 : `overflow-y-auto safe-x pt-3 md:pt-4 hide-scrollbar ${showNav ? 'pb-safe-nav' : 'safe-bottom'}`
                         }`}>
                             {/* Readable content column: phone-first pages stay comfortable instead of stretching */}
                             <div
                                 key={currentUrl}
-                                className={`w-full max-w-3xl mx-auto ${fullHeight ? 'flex-1 min-h-0 flex flex-col mwezi-page-enter' : 'mwezi-page-enter'}`}
+                                className={`w-full ${fullHeight ? 'flex-1 min-h-0 flex flex-col mwezi-page-enter' : 'max-w-3xl mx-auto mwezi-page-enter'}`}
                             >
                                 {children}
                             </div>
