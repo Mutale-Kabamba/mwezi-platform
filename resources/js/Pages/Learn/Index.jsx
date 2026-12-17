@@ -179,8 +179,8 @@ export default function LearnIndex({
                             Test your knowledge &amp; unlock badges
                         </p>
                     </div>
-                    <div className="w-9 h-9 rounded-full bg-white/15 border border-white/20 flex items-center justify-center shrink-0 group-hover:bg-white/25 transition">
-                        <ChevronRight className="w-4 h-4 text-white" />
+                    <div className="w-9 h-9 rounded-full bg-white/20 border border-white/35 flex items-center justify-center shrink-0 group-hover:bg-white/30 transition">
+                        <ChevronRight className="w-4 h-4 text-white" strokeWidth={2.5} />
                     </div>
                 </Link>
 
@@ -364,7 +364,7 @@ export default function LearnIndex({
                                                 </div>
                                             </div>
 
-                                            <span className="absolute bottom-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-black/65 backdrop-blur-xs text-white text-[10px] font-bold">
+                                            <span className="absolute bottom-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-slate-950/85 text-white text-[10.5px] font-bold shadow-xs">
                                                 {res.read_time_minutes || 4} min
                                             </span>
 

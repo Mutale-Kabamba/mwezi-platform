@@ -52,37 +52,37 @@
     }
 
     html.dark {
-        /* Mwezi brand scheme (dark) — midnight plum surfaces already used across the app */
-        --m3-primary: 208 188 255;                /* #D0BCFF */
-        --m3-on-primary: 56 30 114;
-        --m3-primary-container: 79 55 139;        /* #4F378B */
-        --m3-on-primary-container: 237 228 255;
-        --m3-secondary: 255 176 200;              /* #FFB0C8 */
-        --m3-on-secondary: 94 17 51;
-        --m3-secondary-container: 123 41 73;      /* #7B2949 */
-        --m3-on-secondary-container: 255 217 227;
-        --m3-tertiary: 125 214 201;               /* #7DD6C9 */
-        --m3-on-tertiary: 0 55 50;
-        --m3-tertiary-container: 0 80 73;
+        /* Mwezi brand scheme (dark) — high-contrast midnight plum surfaces + rich jewel accents */
+        --m3-primary: 139 92 246;                 /* #8B5CF6 — crisp contrast with white text */
+        --m3-on-primary: 255 255 255;
+        --m3-primary-container: 68 45 122;        /* #442D7A */
+        --m3-on-primary-container: 243 236 255;
+        --m3-secondary: 225 29 72;                /* #E11D48 */
+        --m3-on-secondary: 255 255 255;
+        --m3-secondary-container: 112 31 61;      /* #701F3D */
+        --m3-on-secondary-container: 255 224 234;
+        --m3-tertiary: 13 148 136;                /* #0D9488 */
+        --m3-on-tertiary: 255 255 255;
+        --m3-tertiary-container: 15 76 70;
         --m3-on-tertiary-container: 214 245 239;
-        --m3-error: 255 180 171;
-        --m3-on-error: 105 0 5;
-        --m3-error-container: 147 0 10;
-        --m3-on-error-container: 255 218 214;
+        --m3-error: 220 38 38;                    /* #DC2626 */
+        --m3-on-error: 255 255 255;
+        --m3-error-container: 127 29 29;
+        --m3-on-error-container: 254 226 226;
         --m3-surface: 20 16 29;                   /* #14101D */
-        --m3-surface-dim: 20 16 29;
+        --m3-surface-dim: 15 11 22;
         --m3-surface-bright: 59 52 72;
         --m3-surface-container-lowest: 15 11 22;
-        --m3-surface-container-low: 26 20 38;     /* #1A1426 */
-        --m3-surface-container: 30 24 43;         /* #1E182B */
-        --m3-surface-container-high: 39 32 56;    /* #272038 */
-        --m3-surface-container-highest: 49 42 66;
-        --m3-on-surface: 243 239 250;             /* #F3EFFA */
-        --m3-on-surface-variant: 184 174 200;     /* #B8AEC8 */
-        --m3-outline: 142 131 163;                /* #8E83A3 */
-        --m3-outline-variant: 59 51 80;
+        --m3-surface-container-low: 28 22 41;     /* #1C1629 */
+        --m3-surface-container: 35 28 51;         /* #231C33 */
+        --m3-surface-container-high: 45 37 64;    /* #2D2540 */
+        --m3-surface-container-highest: 56 47 78;
+        --m3-on-surface: 245 242 252;             /* #F5F2FC */
+        --m3-on-surface-variant: 196 185 214;     /* #C4B9D6 */
+        --m3-outline: 152 141 173;                /* #988DAD */
+        --m3-outline-variant: 66 57 88;
         --m3-inverse-surface: 243 239 250;
-        --m3-inverse-on-surface: 45 38 56;
+        --m3-inverse-on-surface: 36 28 46;
         --m3-inverse-primary: 109 40 217;
         --m3-scrim: 0 0 0;
     }
@@ -216,9 +216,14 @@
     border: 1px solid rgb(var(--m3-outline-variant) / 0.25);
 }
 
-/* Material 3 Expressive tonal cards across all pages (Light Mode) */
+/* Material 3 Expressive tonal cards across all pages (Light Mode)
+ * Only targets opaque/high-opacity white cards — leaves translucent overlays like bg-white/15 intact! */
 html:not(.dark) main .bg-white[class*="rounded-"],
-html:not(.dark) main [class*="bg-white/"][class*="rounded-"]:not(input):not(select):not(textarea) {
+html:not(.dark) main .bg-white\/75[class*="rounded-"]:not(input):not(select):not(textarea),
+html:not(.dark) main .bg-white\/80[class*="rounded-"]:not(input):not(select):not(textarea),
+html:not(.dark) main .bg-white\/85[class*="rounded-"]:not(input):not(select):not(textarea),
+html:not(.dark) main .bg-white\/90[class*="rounded-"]:not(input):not(select):not(textarea),
+html:not(.dark) main .bg-white\/95[class*="rounded-"]:not(input):not(select):not(textarea) {
     background-color: rgb(var(--m3-surface-container-low));
     border-color: rgb(var(--m3-outline-variant) / 0.65);
     box-shadow: none;
@@ -261,11 +266,15 @@ a[class*="bg-emerald-600"] {
  * (TECNO Pop 20, Itel City 200, Infinix Smart 20, Samsung Galaxy A07)
  * Eliminates expensive GPU backdrop-filter compositing for smooth 90-120fps scrolling.
  */
-html[data-perf-tier="lite"] .mwezi-glass,
+html[data-perf-tier="lite"] .mwezi-glass {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background-color: rgb(var(--m3-surface-container-low));
+}
+
 html[data-perf-tier="lite"] [class*="backdrop-blur"] {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
-    background-color: rgba(255, 255, 255, 0.96);
 }
 
 html[data-perf-tier="lite"] .mwezi-glass-dark {
@@ -427,9 +436,14 @@ html.dark .mwezi-chat-wallpaper {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='%23D0BCFF' fill-opacity='0.06'%3E%3Cpath d='M22 14a7 7 0 1 0 8 10 5.5 5.5 0 1 1-8-10z'/%3E%3Ccircle cx='48' cy='46' r='2'/%3E%3Ccircle cx='12' cy='50' r='1.5'/%3E%3Cpath d='M48 16l1.5 3 3 1.5-3 1.5-1.5 3-1.5-3-3-1.5 3-1.5z'/%3E%3C/g%3E%3C/svg%3E");
 }
 
-/* Rounded cards, modals & floating nav -> Material 3 tonal surface container (Dark Mode) */
+/* Rounded cards, modals & floating nav -> Material 3 tonal surface container (Dark Mode)
+ * Only targets opaque/high-opacity white cards — preserves translucent bg-white/15 badges on colored banners */
 html.dark .bg-white[class*="rounded-"]:not(.rounded-none):not(.mwezi-app-shell),
-html.dark [class*="bg-white/"][class*="rounded-"]:not(.rounded-none):not(.mwezi-app-shell),
+html.dark .bg-white\/75[class*="rounded-"]:not(.rounded-none):not(.mwezi-app-shell),
+html.dark .bg-white\/80[class*="rounded-"]:not(.rounded-none):not(.mwezi-app-shell),
+html.dark .bg-white\/85[class*="rounded-"]:not(.rounded-none):not(.mwezi-app-shell),
+html.dark .bg-white\/90[class*="rounded-"]:not(.rounded-none):not(.mwezi-app-shell),
+html.dark .bg-white\/95[class*="rounded-"]:not(.rounded-none):not(.mwezi-app-shell),
 html.dark .mwezi-glass {
     background: rgb(var(--m3-surface-container-low)) !important;
     border: 1px solid rgb(var(--m3-outline-variant) / 0.7) !important;
@@ -438,7 +452,10 @@ html.dark .mwezi-glass {
 
 /* Full-bleed non-rounded white wrappers in Dark Mode -> seamless dark surface, zero bright white flash */
 html.dark .bg-white:not([class*="rounded-"]):not(.mwezi-app-shell),
-html.dark [class*="bg-white/"]:not([class*="rounded-"]):not(.mwezi-app-shell),
+html.dark .bg-white\/80:not([class*="rounded-"]):not(.mwezi-app-shell),
+html.dark .bg-white\/85:not([class*="rounded-"]):not(.mwezi-app-shell),
+html.dark .bg-white\/90:not([class*="rounded-"]):not(.mwezi-app-shell),
+html.dark .bg-white\/95:not([class*="rounded-"]):not(.mwezi-app-shell),
 html.dark .rounded-none.bg-white,
 html.dark .rounded-none[class*="bg-white/"] {
     background-color: rgb(var(--m3-surface)) !important;
@@ -446,8 +463,7 @@ html.dark .rounded-none[class*="bg-white/"] {
     box-shadow: none !important;
 }
 
-html.dark[data-perf-tier="lite"] .mwezi-glass,
-html.dark[data-perf-tier="lite"] [class*="backdrop-blur"] {
+html.dark[data-perf-tier="lite"] .mwezi-glass {
     background-color: #1E182B !important;
 }
 
@@ -541,6 +557,7 @@ html.dark [class*="text-[#2D2638]"],
 html.dark [class*="text-[#241C2E]"],
 html.dark [class*="text-[#241935]"],
 html.dark [class*="text-[#1E1926]"],
+html.dark [class*="text-[#1E1433]"],
 html.dark [class*="text-[#1E293B]"],
 html.dark [class*="text-[#3C334B]"],
 html.dark [class*="text-[#4A4158]"],
@@ -551,7 +568,7 @@ html.dark .text-slate-700,
 html.dark .text-gray-900,
 html.dark .text-gray-800,
 html.dark .text-gray-700 {
-    color: #F3EFFA !important;
+    color: #F5F2FC !important;
 }
 
 html.dark [class*="text-[#5E546B]"],
@@ -559,6 +576,7 @@ html.dark [class*="text-[#6E637C]"],
 html.dark [class*="text-[#7A6F8A]"],
 html.dark [class*="text-[#7C718B]"],
 html.dark [class*="text-[#8A7F99]"],
+html.dark [class*="text-[#9B90AB]"],
 html.dark .text-slate-600,
 html.dark .text-slate-500,
 html.dark .text-slate-400,
