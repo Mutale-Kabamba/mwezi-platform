@@ -397,6 +397,12 @@ html.dark [class*="bg-gradient-to-br"][class*="from-[#FDF5F3]"] {
     background: rgb(var(--m3-surface)) !important;
 }
 
+/* Never apply frosted blur on top headers (prevents iOS Safari/PWA blurred top overlap) */
+header {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
 /* Smooth seamless top header & outer app shell in Dark Mode (zero outer borderline) */
 html.dark .mwezi-ambient-mesh {
     opacity: 0 !important;

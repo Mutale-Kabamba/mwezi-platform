@@ -63,16 +63,9 @@ export default function PortalDashboardLayout({
     }
 
     return (
-        <div className="relative min-h-screen bg-[#F8EAE6] flex flex-col md:flex-row text-[#2D2638] font-sans selection:bg-purple-200/60 selection:text-[#2D2638]">
-            {/* Ambient Soft Pastel Mesh Background */}
-            <div className="pointer-events-none fixed inset-0 overflow-hidden">
-                <div className="absolute -top-28 -left-24 h-[420px] w-[420px] rounded-full bg-[#FADCD3] opacity-85 blur-3xl" />
-                <div className="absolute top-1/4 -right-28 h-[460px] w-[460px] rounded-full bg-[#D8C2FA] opacity-70 blur-3xl" />
-                <div className="absolute -bottom-32 left-1/3 h-[440px] w-[440px] rounded-full bg-[#F3D2E5] opacity-80 blur-3xl" />
-            </div>
-
+        <div className="relative min-h-screen bg-m3-surface flex flex-col md:flex-row text-m3-on-surface font-sans selection:bg-purple-200/60 selection:text-[#2D2638]">
             {/* Mobile Header */}
-            <div className="relative z-20 md:hidden bg-white/65 backdrop-blur-xl border-b border-white/80 h-16 px-4 flex items-center justify-between">
+            <div className="relative z-20 md:hidden bg-m3-surface border-b border-m3-outline-variant/60 safe-top pb-3 px-4 flex items-center justify-between">
                 <div className="flex items-center space-x-2">
                     <span className="font-heading text-2xl font-bold text-[#2D2638]">Mwezi</span>
                     <span className="text-[#5E546B] text-xs px-2.5 py-0.5 rounded-full bg-white/75 border border-white">{portalRole}</span>
@@ -87,7 +80,7 @@ export default function PortalDashboardLayout({
 
             {/* Sidebar Desktop & Mobile drawer */}
             <aside className={`
-                fixed md:static inset-y-0 left-0 z-40 w-64 bg-white/55 backdrop-blur-2xl border-r border-white/80 flex flex-col justify-between transition-transform duration-200
+                fixed md:static inset-y-0 left-0 z-40 w-64 bg-m3-surface-container-low border-r border-m3-outline-variant/60 flex flex-col justify-between transition-transform duration-200
                 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
             `}>
                 <div className="p-6">
@@ -175,7 +168,7 @@ export default function PortalDashboardLayout({
             {/* Main Content Area */}
             <div className="relative z-10 flex-1 flex flex-col min-h-screen overflow-y-auto">
                 {/* Desktop Topbar */}
-                <header className="hidden md:flex h-16 bg-white/45 backdrop-blur-xl border-b border-white/80 px-8 items-center justify-between sticky top-0 z-30">
+                <header className="hidden md:flex h-16 bg-m3-surface border-b border-m3-outline-variant/60 px-8 items-center justify-between sticky top-0 z-30">
                     <div>
                         <h1 className="font-heading font-bold text-xl text-[#2D2638]">{portalTitle}</h1>
                         <p className="text-xs text-[#6E637C]">Mwezi Operations, Supply Chain & Verified Health Services</p>

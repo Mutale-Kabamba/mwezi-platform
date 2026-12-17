@@ -292,7 +292,7 @@ export default function Team() {
         <div className="min-h-[100dvh] bg-m3-surface text-m3-on-surface">
             <Head title="Mwezi Team - Mwezi" />
 
-            <header className="sticky top-0 z-30 bg-m3-surface/95 backdrop-blur-md border-b border-m3-outline-variant/70 px-4 py-3 safe-top">
+            <header className="sticky top-0 z-30 bg-m3-surface border-b border-m3-outline-variant/70 px-4 py-3 safe-top">
                 <div className="max-w-3xl mx-auto flex items-center justify-between gap-3">
                     <Link
                         href="/"
