@@ -114,59 +114,58 @@ export default function Explore() {
         <MobileAppLayout title="Explore Mwezi">
             <Head title="Explore Mwezi — Guest Mode" />
 
-            <div className="max-w-3xl mx-auto px-4 py-4 space-y-4">
-                {/* Guest Welcome Hero */}
-                <section className="bg-m3-primary-container text-m3-on-primary-container rounded-m3-xl p-5 space-y-3">
-                    <div className="flex items-start justify-between gap-3">
-                        <div className="space-y-1">
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-m3-surface/80 text-m3-primary text-[11px] font-bold tracking-wide uppercase">
-                                <CheckCircle2 className="w-3.5 h-3.5" />
-                                Guest Preview Mode
-                            </span>
-                            <h1 className="text-xl font-extrabold tracking-tight text-m3-on-primary-container">
-                                Explore Mwezi Freely &amp; Privately
-                            </h1>
-                            <p className="text-sm text-m3-on-primary-container/85 leading-relaxed">
-                                Read verified guides, locate free sanitary pad hubs and clinics across Zambia, preview your cycle phases, or ask Luna AI up to 5 questions — no account required.
-                            </p>
+            <div className="w-full px-1 sm:px-2 py-1.5 space-y-3">
+                {/* Compact Guest Welcome Strip */}
+                <section className="bg-m3-primary-container text-m3-on-primary-container rounded-m3-xl px-4 py-3.5 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-m3-surface/85 text-m3-primary text-[10.5px] font-bold tracking-wide uppercase">
+                            <CheckCircle2 className="w-3 h-3" />
+                            Guest Preview Mode
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                            <Link
+                                href="/login"
+                                className="inline-flex items-center px-3 py-1 rounded-full bg-m3-surface text-m3-on-surface text-[11px] font-bold border border-m3-outline-variant hover:bg-m3-surface-container-low transition-colors"
+                            >
+                                Sign In
+                            </Link>
+                            <Link
+                                href="/register"
+                                className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-m3-primary text-m3-on-primary text-[11px] font-bold hover:opacity-95 transition-opacity"
+                            >
+                                Sign Up Free
+                                <ArrowRight className="w-3 h-3" />
+                            </Link>
                         </div>
                     </div>
-
-                    <div className="flex flex-wrap items-center gap-2 pt-1">
-                        <Link
-                            href="/register"
-                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-m3-primary text-m3-on-primary text-xs font-bold shadow-sm hover:opacity-95 transition-opacity"
-                        >
-                            Create Free Private Account
-                            <ArrowRight className="w-3.5 h-3.5" />
-                        </Link>
-                        <Link
-                            href="/login"
-                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-m3-surface text-m3-on-surface text-xs font-bold border border-m3-outline-variant hover:bg-m3-surface-container-low transition-colors"
-                        >
-                            Sign In
-                        </Link>
+                    <div>
+                        <h1 className="text-base sm:text-lg font-extrabold tracking-tight text-m3-on-primary-container leading-snug">
+                            Explore Mwezi Freely &amp; Privately
+                        </h1>
+                        <p className="text-xs text-m3-on-primary-container/85 leading-relaxed mt-0.5">
+                            Read verified guides, find free pad hubs &amp; clinics, preview your cycle phases, or try 5 free chats with Luna AI.
+                        </p>
                     </div>
                 </section>
 
-                {/* Quick Access Feature Grid */}
-                <section className="grid grid-cols-2 gap-3">
+                {/* Compact Quick Access Feature Grid */}
+                <section className="grid grid-cols-2 gap-2">
                     {quickFeatures.map((item) => {
                         const Icon = item.icon;
                         return (
                             <Link
                                 key={item.href}
                                 href={item.href}
-                                className="bg-m3-surface-container-lowest border border-m3-outline-variant/60 rounded-m3-lg p-3.5 flex flex-col justify-between gap-2.5 hover:bg-m3-surface-container-low transition-colors"
+                                className="bg-m3-surface-container-lowest border border-m3-outline-variant/60 rounded-m3-lg p-2.5 flex items-center gap-2.5 hover:bg-m3-surface-container-low transition-colors"
                             >
-                                <div className={`w-10 h-10 rounded-m3-md flex items-center justify-center ${item.tone}`}>
-                                    <Icon className="w-5 h-5" />
+                                <div className={`w-9 h-9 rounded-m3-md flex items-center justify-center shrink-0 ${item.tone}`}>
+                                    <Icon className="w-4 h-4" />
                                 </div>
-                                <div>
-                                    <h2 className="text-sm font-bold text-m3-on-surface leading-snug">
+                                <div className="min-w-0">
+                                    <h2 className="text-xs font-bold text-m3-on-surface leading-tight">
                                         {item.title}
                                     </h2>
-                                    <p className="text-xs text-m3-on-surface-variant mt-0.5 leading-snug">
+                                    <p className="text-[11px] text-m3-on-surface-variant mt-0.5 leading-snug">
                                         {item.description}
                                     </p>
                                 </div>
@@ -175,70 +174,25 @@ export default function Explore() {
                     })}
                 </section>
 
-                {/* Interactive Local-Only Cycle Preview */}
-                <section className="bg-m3-surface-container-lowest border border-m3-outline-variant/60 rounded-m3-xl p-4 space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                            <div className="flex items-center gap-1.5 text-xs font-bold text-m3-primary uppercase tracking-wide">
-                                <Calendar className="w-3.5 h-3.5" />
+                {/* Full-Width Interactive Cycle Preview (No Outer Box Card) */}
+                <section className="pt-1 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                        <div className="flex items-center gap-1.5">
+                            <Calendar className="w-4 h-4 text-m3-primary shrink-0" />
+                            <h2 className="text-sm font-extrabold text-m3-on-surface">
                                 Interactive Cycle Preview
-                            </div>
-                            <h2 className="text-base font-extrabold text-m3-on-surface mt-0.5">
-                                Preview Your Cycle Phases &amp; Flow Guide
                             </h2>
                         </div>
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-m3-surface-container text-[11px] font-semibold text-m3-on-surface-variant">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-m3-surface-container text-[10.5px] font-semibold text-m3-on-surface-variant">
                             <Lock className="w-3 h-3" />
                             Saved only on this device
                         </span>
                     </div>
 
-                    {/* Compact Calculator Inputs */}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-m3-surface-container-low rounded-m3-lg p-3">
-                        <label className="block">
-                            <span className="block text-[11px] font-bold text-m3-on-surface-variant mb-1">
-                                Last Period Start
-                            </span>
-                            <input
-                                type="date"
-                                value={lastPeriodStart}
-                                max={new Date().toISOString().slice(0, 10)}
-                                onChange={(e) => setLastPeriodStart(e.target.value)}
-                                className="w-full rounded-m3-md border border-m3-outline-variant bg-m3-surface text-m3-on-surface text-xs font-semibold px-2.5 py-2 focus:border-m3-primary focus:ring-m3-primary"
-                            />
-                        </label>
-                        <label className="block">
-                            <span className="block text-[11px] font-bold text-m3-on-surface-variant mb-1">
-                                Cycle Length ({cycleLength} days)
-                            </span>
-                            <input
-                                type="range"
-                                min={21}
-                                max={40}
-                                value={cycleLength}
-                                onChange={(e) => setCycleLength(Number(e.target.value))}
-                                className="w-full accent-m3-primary mt-2"
-                            />
-                        </label>
-                        <label className="block">
-                            <span className="block text-[11px] font-bold text-m3-on-surface-variant mb-1">
-                                Period Days ({periodLength} days)
-                            </span>
-                            <input
-                                type="range"
-                                min={2}
-                                max={9}
-                                value={periodLength}
-                                onChange={(e) => setPeriodLength(Number(e.target.value))}
-                                className="w-full accent-m3-primary mt-2"
-                            />
-                        </label>
-                    </div>
-
-                    {/* Live Cycle Status Pill */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-m3-lg bg-m3-secondary-container/60 text-m3-on-secondary-container text-xs font-semibold">
+                    {/* Compact Live Cycle Status Pill */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-m3-lg bg-m3-secondary-container/70 text-m3-on-secondary-container text-xs font-semibold">
                         <span>
-                            Estimated Day <strong>{cycleStats.currentCycleDay}</strong> ·{' '}
+                            Day <strong>{cycleStats.currentCycleDay}</strong> ·{' '}
                             <strong>{cycleStats.phaseLabel}</strong>
                         </span>
                         <span>
@@ -246,22 +200,67 @@ export default function Explore() {
                         </span>
                     </div>
 
-                    <DetailedCycleWheel
-                        cycleLength={cycleLength}
-                        periodLength={periodLength}
-                        currentCycleDay={cycleStats.currentCycleDay}
-                        daysUntilNextPeriod={cycleStats.daysUntilNextPeriod}
-                        selectedPhaseId={selectedPhaseId}
-                        onSelectPhase={setSelectedPhaseId}
-                    />
+                    {/* Full-bleed Cycle Wheel */}
+                    <div className="w-full">
+                        <DetailedCycleWheel
+                            cycleLength={cycleLength}
+                            periodLength={periodLength}
+                            currentCycleDay={cycleStats.currentCycleDay}
+                            daysUntilNextPeriod={cycleStats.daysUntilNextPeriod}
+                            selectedPhaseId={selectedPhaseId}
+                            onSelectPhase={setSelectedPhaseId}
+                        />
+                    </div>
 
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-m3-outline-variant/50">
-                        <p className="text-xs text-m3-on-surface-variant">
-                            Want daily morning/afternoon/evening reminders, symptom logs, missed-cycle guidance, and Community access?
+                    {/* Compact Calculator Controls */}
+                    <div className="grid grid-cols-3 gap-2 bg-m3-surface-container-low rounded-m3-lg p-2.5">
+                        <label className="block col-span-3 sm:col-span-1">
+                            <span className="block text-[10.5px] font-bold text-m3-on-surface-variant mb-1">
+                                Last Period Start
+                            </span>
+                            <input
+                                type="date"
+                                value={lastPeriodStart}
+                                max={new Date().toISOString().slice(0, 10)}
+                                onChange={(e) => setLastPeriodStart(e.target.value)}
+                                className="w-full rounded-m3-md border border-m3-outline-variant bg-m3-surface text-m3-on-surface text-xs font-semibold px-2 py-1.5 focus:border-m3-primary focus:ring-m3-primary"
+                            />
+                        </label>
+                        <label className="block col-span-3 sm:col-span-1">
+                            <span className="block text-[10.5px] font-bold text-m3-on-surface-variant mb-1">
+                                Cycle ({cycleLength}d)
+                            </span>
+                            <input
+                                type="range"
+                                min={21}
+                                max={40}
+                                value={cycleLength}
+                                onChange={(e) => setCycleLength(Number(e.target.value))}
+                                className="w-full accent-m3-primary mt-1.5"
+                            />
+                        </label>
+                        <label className="block col-span-3 sm:col-span-1">
+                            <span className="block text-[10.5px] font-bold text-m3-on-surface-variant mb-1">
+                                Period ({periodLength}d)
+                            </span>
+                            <input
+                                type="range"
+                                min={2}
+                                max={9}
+                                value={periodLength}
+                                onChange={(e) => setPeriodLength(Number(e.target.value))}
+                                className="w-full accent-m3-primary mt-1.5"
+                            />
+                        </label>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 px-1 pt-0.5">
+                        <p className="text-[11px] text-m3-on-surface-variant">
+                            Save logs, missed-cycle guidance &amp; daily push reminders with a free account.
                         </p>
                         <Link
                             href="/register"
-                            className="shrink-0 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-m3-primary text-m3-on-primary text-xs font-bold hover:opacity-95 transition-opacity"
+                            className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-m3-primary text-m3-on-primary text-xs font-bold hover:opacity-95 transition-opacity"
                         >
                             Save My Cycle Free
                             <ArrowRight className="w-3.5 h-3.5" />
@@ -269,55 +268,52 @@ export default function Explore() {
                     </div>
                 </section>
 
-                {/* More Ways to Engage + Helplines */}
-                <section className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {/* Compact More Ways to Engage */}
+                <section className="grid grid-cols-2 gap-2">
                     <Link
                         href="/sponsor"
-                        className="bg-m3-surface-container-lowest border border-m3-outline-variant/60 rounded-m3-lg p-3.5 flex items-center gap-3 hover:bg-m3-surface-container-low transition-colors"
+                        className="bg-m3-surface-container-lowest border border-m3-outline-variant/60 rounded-m3-lg p-2.5 flex items-center gap-2.5 hover:bg-m3-surface-container-low transition-colors"
                     >
-                        <div className="w-10 h-10 rounded-m3-md bg-m3-tertiary-container text-m3-on-tertiary-container flex items-center justify-center shrink-0">
-                            <Heart className="w-5 h-5" />
+                        <div className="w-8 h-8 rounded-m3-md bg-m3-tertiary-container text-m3-on-tertiary-container flex items-center justify-center shrink-0">
+                            <Heart className="w-4 h-4" />
                         </div>
                         <div className="min-w-0">
-                            <h3 className="text-sm font-bold text-m3-on-surface">Sponsor a Girl</h3>
-                            <p className="text-xs text-m3-on-surface-variant">
-                                Donate reusable dignity kits directly to schools in Zambia.
+                            <h3 className="text-xs font-bold text-m3-on-surface">Sponsor a Girl</h3>
+                            <p className="text-[11px] text-m3-on-surface-variant">
+                                Donate dignity kits
                             </p>
                         </div>
                     </Link>
 
                     <Link
                         href="/team"
-                        className="bg-m3-surface-container-lowest border border-m3-outline-variant/60 rounded-m3-lg p-3.5 flex items-center gap-3 hover:bg-m3-surface-container-low transition-colors"
+                        className="bg-m3-surface-container-lowest border border-m3-outline-variant/60 rounded-m3-lg p-2.5 flex items-center gap-2.5 hover:bg-m3-surface-container-low transition-colors"
                     >
-                        <div className="w-10 h-10 rounded-m3-md bg-m3-surface-container-high text-m3-on-surface flex items-center justify-center shrink-0">
-                            <Users className="w-5 h-5" />
+                        <div className="w-8 h-8 rounded-m3-md bg-m3-surface-container-high text-m3-on-surface flex items-center justify-center shrink-0">
+                            <Users className="w-4 h-4" />
                         </div>
                         <div className="min-w-0">
-                            <h3 className="text-sm font-bold text-m3-on-surface">Meet the Mwezi Team</h3>
-                            <p className="text-xs text-m3-on-surface-variant">
-                                Learn about the creators and Play it Forward Zambia.
+                            <h3 className="text-xs font-bold text-m3-on-surface">Mwezi Team</h3>
+                            <p className="text-[11px] text-m3-on-surface-variant">
+                                Play it Forward Zambia
                             </p>
                         </div>
                     </Link>
                 </section>
 
-                {/* Confidential 24/7 Emergency Helplines */}
-                <section className="bg-m3-error-container/50 border border-m3-error/25 rounded-m3-lg p-3.5 flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-start gap-2.5">
-                        <PhoneCall className="w-4 h-4 text-m3-error shrink-0 mt-0.5" />
-                        <div className="text-xs text-m3-on-error-container">
-                            <strong>Need urgent confidential help?</strong> Call{' '}
-                            <a href="tel:116" className="underline font-bold">
-                                Toll-Free 116
-                            </a>{' '}
-                            (Childline / Lifeline Zambia) or{' '}
-                            <a href="tel:992" className="underline font-bold">
-                                Toll-Free 992
-                            </a>{' '}
-                            (GBV Support) — 24/7, free &amp; private.
-                        </div>
-                    </div>
+                {/* Compact 24/7 Helplines Strip */}
+                <section className="bg-m3-error-container/50 border border-m3-error/25 rounded-m3-lg px-3 py-2.5 flex items-center gap-2">
+                    <PhoneCall className="w-4 h-4 text-m3-error shrink-0" />
+                    <p className="text-[11px] text-m3-on-error-container leading-snug">
+                        <strong>24/7 Free Confidential Help:</strong>{' '}
+                        <a href="tel:116" className="underline font-bold">
+                            116 (Childline / Lifeline)
+                        </a>{' '}
+                        ·{' '}
+                        <a href="tel:992" className="underline font-bold">
+                            992 (GBV Support)
+                        </a>
+                    </p>
                 </section>
             </div>
         </MobileAppLayout>
