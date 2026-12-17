@@ -226,27 +226,73 @@ export default function SponsorPortal({
         }
     }, [nearestHub?.id, userCoords, provinceFilter, data.resource_category]);
 
+    const launchedReferenceRef = useRef(null);
+    const lencoScriptPromiseRef = useRef(null);
+
     const loadLencoScript = (scriptUrl) => {
-        return new Promise((resolve, reject) => {
-            if (typeof window !== 'undefined' && window.LencoPay && typeof window.LencoPay.getPaid === 'function') {
-                resolve(window.LencoPay);
-                return;
-            }
-            const url = scriptUrl || 'https://pay.lenco.co/js/v1/inline.js';
+        if (typeof window !== 'undefined' && window.LencoPay && typeof window.LencoPay.getPaid === 'function') {
+            return Promise.resolve(window.LencoPay);
+        }
+
+        const url = scriptUrl || 'https://pay.lenco.co/js/v1/inline.js';
+
+        if (lencoScriptPromiseRef.current) {
+            return lencoScriptPromiseRef.current;
+        }
+
+        lencoScriptPromiseRef.current = new Promise((resolve, reject) => {
+            const timeoutId = setTimeout(() => {
+                lencoScriptPromiseRef.current = null;
+                reject(new Error('Lenco Checkout took too long to load. Please check your internet connection and tap Open Lenco Checkout.'));
+            }, 12000);
+
+            const finishOk = () => {
+                clearTimeout(timeoutId);
+                if (window.LencoPay && typeof window.LencoPay.getPaid === 'function') {
+                    resolve(window.LencoPay);
+                } else {
+                    lencoScriptPromiseRef.current = null;
+                    reject(new Error('Lenco Checkout loaded but did not initialize. Please try again.'));
+                }
+            };
+
+            const finishErr = () => {
+                clearTimeout(timeoutId);
+                lencoScriptPromiseRef.current = null;
+                reject(new Error('Could not load Lenco Checkout script. Please check your internet connection.'));
+            };
+
             const existing = document.querySelector(`script[src="${url}"]`);
             if (existing) {
-                existing.addEventListener('load', () => resolve(window.LencoPay));
-                existing.addEventListener('error', () => reject(new Error('Could not load Lenco Checkout script.')));
+                if (existing.dataset.lencoLoaded === '1') {
+                    finishOk();
+                    return;
+                }
+                existing.addEventListener('load', finishOk, { once: true });
+                existing.addEventListener('error', finishErr, { once: true });
                 return;
             }
+
             const script = document.createElement('script');
             script.src = url;
             script.async = true;
-            script.onload = () => resolve(window.LencoPay);
-            script.onerror = () => reject(new Error('Could not load Lenco Checkout script.'));
+            script.onload = () => {
+                script.dataset.lencoLoaded = '1';
+                finishOk();
+            };
+            script.onerror = finishErr;
             document.head.appendChild(script);
         });
+
+        return lencoScriptPromiseRef.current;
     };
+
+    // Preload Lenco Checkout script as soon as the Sponsor page mounts
+    useEffect(() => {
+        if (lencoPublicKey) {
+            loadLencoScript('https://pay.lenco.co/js/v1/inline.js').catch(() => {});
+        }
+    }, [lencoPublicKey]);
 
     const launchLencoWidget = async (payment) => {
         if (!payment || payment.mode !== 'widget' || !payment.public_key) return;
@@ -261,6 +307,7 @@ export default function SponsorPortal({
                 return;
             }
 
+            // Close our AppModal backdrop momentarily so Lenco's full-screen popup has unobstructed focus
             lenco.getPaid({
                 key: payment.public_key,
                 reference: payment.reference,
@@ -312,13 +359,17 @@ export default function SponsorPortal({
         }
     };
 
-    // Sync flash props
+    // Sync flash props (deduplicated per reference so widget only auto-opens once)
     useEffect(() => {
         if (initialPaymentResult) {
             setActivePayment(initialPaymentResult);
             setVerificationStatus(initialPaymentResult.status);
             setVerificationMessage(initialPaymentResult.instruction);
-            if (initialPaymentResult.mode === 'widget') {
+            if (
+                initialPaymentResult.mode === 'widget' &&
+                launchedReferenceRef.current !== initialPaymentResult.reference
+            ) {
+                launchedReferenceRef.current = initialPaymentResult.reference;
                 launchLencoWidget(initialPaymentResult);
             }
         }
@@ -519,7 +570,11 @@ export default function SponsorPortal({
                     setActivePayment(page.props.paymentResult);
                     setVerificationStatus(page.props.paymentResult.status);
                     setVerificationMessage(page.props.paymentResult.instruction);
-                    if (page.props.paymentResult.mode === 'widget') {
+                    if (
+                        page.props.paymentResult.mode === 'widget' &&
+                        launchedReferenceRef.current !== page.props.paymentResult.reference
+                    ) {
+                        launchedReferenceRef.current = page.props.paymentResult.reference;
                         launchLencoWidget(page.props.paymentResult);
                     }
                 }
