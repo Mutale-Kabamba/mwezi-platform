@@ -184,6 +184,9 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/typing', [FamilyConnectController::class, 'typing'])->name('typing');
         Route::get('/media/{message}', [FamilyConnectController::class, 'streamMedia'])->name('media');
         Route::post('/messages', [FamilyConnectController::class, 'send'])->name('send');
+        Route::patch('/messages/{message}', [FamilyConnectController::class, 'updateMessage'])->name('messages.update');
+        Route::delete('/messages/{message}', [FamilyConnectController::class, 'destroyMessage'])->name('messages.destroy');
+        Route::post('/messages/{message}/react', [FamilyConnectController::class, 'react'])->name('messages.react');
         Route::patch('/messages/{message}/status', [FamilyConnectController::class, 'updateRequestStatus'])->name('status');
     });
 
