@@ -2,16 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\EducationalCategory;
+use App\Models\EducationalResource;
+use App\Models\EducationalResourceAttachment;
+use App\Models\MeImpactEvent;
+use App\Models\MythAndFact;
+use App\Models\UserLearningProgress;
+use App\Services\ParentEducationCatalog;
+use App\Services\SponsorEducationCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
-use App\Models\EducationalCategory;
-use App\Models\EducationalResource;
-use App\Models\EducationalResourceAttachment;
-use App\Models\EducationalResourceTranslation;
-use App\Models\MythAndFact;
-use App\Models\UserLearningProgress;
 
 class LearnController extends Controller
 {
@@ -21,15 +23,15 @@ class LearnController extends Controller
         $selectedCategory = $request->query('category');
         $selectedPersona = $request->query('persona');
         $search = $request->query('search');
-        $locale = $request->query('locale', $user->preferred_language ?? 'en');
+        $locale = $request->query('locale', $user?->preferred_language ?? 'en');
 
-        $isTier1 = $user->tierPolicy()['is_tier_1'] ?? false;
-        $parentPersona = $user->tierPolicy()['parent_persona'] ?? null;
+        $isTier1 = $user ? ($user->tierPolicy()['is_tier_1'] ?? false) : false;
+        $parentPersona = $user ? ($user->tierPolicy()['parent_persona'] ?? null) : null;
 
-        if ($user->role === 'trusted_contact') {
-            \App\Services\ParentEducationCatalog::ensureSeeded();
-        } elseif ($user->role === 'donor_sponsor') {
-            \App\Services\SponsorEducationCatalog::ensureSeeded();
+        if ($user?->role === 'trusted_contact') {
+            ParentEducationCatalog::ensureSeeded();
+        } elseif ($user?->role === 'donor_sponsor') {
+            SponsorEducationCatalog::ensureSeeded();
         }
 
         if (EducationalCategory::count() === 0) {
@@ -52,26 +54,26 @@ class LearnController extends Controller
                 $q->whereNotIn('slug', ['srhr', 'contraception', 'stis', 'family-planning', 'reproductive-rights']);
             })->where(function ($q) {
                 $q->where('title', 'not like', '%contracept%')
-                  ->where('title', 'not like', '%family planning%')
-                  ->where('title', 'not like', '%STI%');
+                    ->where('title', 'not like', '%family planning%')
+                    ->where('title', 'not like', '%STI%');
             })->where(function ($q) {
                 $q->whereNull('audience_persona')
-                  ->orWhereNotIn('audience_persona', ['mother_guardian', 'father_guardian']);
+                    ->orWhereNotIn('audience_persona', ['mother_guardian', 'father_guardian']);
             });
         }
 
         if ($selectedPersona) {
             $query->where('audience_persona', $selectedPersona);
-        } elseif ($user->role === 'donor_sponsor') {
+        } elseif ($user?->role === 'donor_sponsor') {
             $query->where(function ($q) {
                 $q->where('audience_persona', 'donor_sponsor')
-                  ->orWhereNull('audience_persona')
-                  ->orWhereNotIn('audience_persona', ['mother_guardian', 'father_guardian']);
+                    ->orWhereNull('audience_persona')
+                    ->orWhereNotIn('audience_persona', ['mother_guardian', 'father_guardian']);
             })->orderByRaw("CASE WHEN audience_persona = 'donor_sponsor' THEN 0 ELSE 1 END");
-        } elseif ($user->role === 'primary_user') {
+        } elseif (! $user || $user->role === 'primary_user') {
             $query->where(function ($q) {
                 $q->whereNull('audience_persona')
-                  ->orWhereNotIn('audience_persona', ['mother_guardian', 'father_guardian', 'donor_sponsor']);
+                    ->orWhereNotIn('audience_persona', ['mother_guardian', 'father_guardian', 'donor_sponsor']);
             });
         }
 
@@ -84,17 +86,19 @@ class LearnController extends Controller
         if ($search) {
             $query->where(function ($q) use ($search) {
                 $q->where('title', 'like', "%{$search}%")
-                  ->orWhere('summary', 'like', "%{$search}%")
-                  ->orWhere('body_content', 'like', "%{$search}%");
+                    ->orWhere('summary', 'like', "%{$search}%")
+                    ->orWhere('body_content', 'like', "%{$search}%");
             });
         }
 
         $resources = $query->orderBy('is_featured', 'desc')->latest()->get();
 
-        // User learning bookmarks and progress map
-        $userProgress = UserLearningProgress::where('user_id', $user->id)
-            ->get()
-            ->keyBy('resource_id');
+        // User learning bookmarks and progress map (empty for guest users)
+        $userProgress = $user
+            ? UserLearningProgress::where('user_id', $user->id)
+                ->get()
+                ->keyBy('resource_id')
+            : collect([]);
 
         $mythsCount = MythAndFact::count();
 
@@ -114,7 +118,7 @@ class LearnController extends Controller
     public function show(Request $request, string $slug): Response
     {
         $user = $request->user();
-        $locale = $request->query('locale', $user->preferred_language ?? 'en');
+        $locale = $request->query('locale', $user?->preferred_language ?? 'en');
 
         $resource = EducationalResource::where('slug', $slug)
             ->where('review_status', 'approved')
@@ -123,9 +127,11 @@ class LearnController extends Controller
             }])
             ->firstOrFail();
 
-        $progress = UserLearningProgress::where('user_id', $user->id)
-            ->where('resource_id', $resource->id)
-            ->first();
+        $progress = $user
+            ? UserLearningProgress::where('user_id', $user->id)
+                ->where('resource_id', $resource->id)
+                ->first()
+            : null;
 
         // Linked Course Modules (if part of a multi-module course unpacked via E-Studio)
         $courseModules = $resource->course_group_slug
@@ -189,7 +195,7 @@ class LearnController extends Controller
         );
 
         if ($validated['progress_percent'] >= 100) {
-            \App\Models\MeImpactEvent::create([
+            MeImpactEvent::create([
                 'event_type' => 'education_module_completed',
                 'province' => 'Lusaka',
                 'district' => 'Lusaka',
@@ -202,7 +208,7 @@ class LearnController extends Controller
             ]);
         }
 
-        if ($request->wantsJson() && !$request->header('X-Inertia')) {
+        if ($request->wantsJson() && ! $request->header('X-Inertia')) {
             return response()->json(['success' => true, 'progress' => $progress]);
         }
 
@@ -224,7 +230,7 @@ class LearnController extends Controller
             ['progress_percent' => 0]
         );
 
-        $progress->bookmarked = !$progress->bookmarked;
+        $progress->bookmarked = ! $progress->bookmarked;
         $progress->save();
 
         return back()->with('success', $progress->bookmarked ? 'Bookmarked.' : 'Bookmark removed.');
@@ -250,18 +256,20 @@ class LearnController extends Controller
         $user = $request->user();
         $resource = $attachment->resource;
 
-        if (!$resource) {
+        if (! $resource) {
             abort(404);
         }
 
-        $canAccessUnapproved = in_array($user->role, ['admin', 'health_reviewer'], true)
-            || $resource->author_id === $user->id;
+        $canAccessUnapproved = $user && (
+            in_array($user->role, ['admin', 'health_reviewer'], true)
+            || $resource->author_id === $user->id
+        );
 
-        if ($resource->review_status !== 'approved' && !$canAccessUnapproved) {
+        if ($resource->review_status !== 'approved' && ! $canAccessUnapproved) {
             abort(403);
         }
 
-        if (!Storage::disk('local')->exists($attachment->file_path)) {
+        if (! Storage::disk('local')->exists($attachment->file_path)) {
             abort(404, 'Material file not found.');
         }
 
@@ -273,16 +281,15 @@ class LearnController extends Controller
      */
     public function streamVideo(string $filename)
     {
-        if (!preg_match('/^[A-Za-z0-9._-]+$/', $filename)) {
+        if (! preg_match('/^[A-Za-z0-9._-]+$/', $filename)) {
             abort(404);
         }
 
-        $relativePath = 'lesson-videos/' . $filename;
-        if (!Storage::disk('local')->exists($relativePath)) {
+        $relativePath = 'lesson-videos/'.$filename;
+        if (! Storage::disk('local')->exists($relativePath)) {
             abort(404, 'Video file not found.');
         }
 
         return response()->file(Storage::disk('local')->path($relativePath));
     }
 }
-

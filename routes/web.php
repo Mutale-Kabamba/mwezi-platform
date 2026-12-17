@@ -39,6 +39,25 @@ Route::get('/privacy', fn () => Inertia::render('Legal/Document', ['type' => 'pr
 Route::get('/data-protection', fn () => Inertia::render('Legal/Document', ['type' => 'data-protection']))->name('legal.data-protection');
 Route::get('/team', fn () => Inertia::render('Team'))->name('team');
 
+// Public Guest Experience: Explore Hub, Learn Hub (Read-Only), Free Pad Hubs Map, Verified Partners & Luna AI Trial
+Route::get('/explore', fn () => Inertia::render('Guest/Explore'))->name('guest.explore');
+
+Route::prefix('learn')->name('learn.')->group(function () {
+    Route::get('/', [LearnController::class, 'index'])->name('index');
+    Route::get('/myths-facts', [LearnController::class, 'mythsFacts'])->name('myths');
+    Route::get('/article/{slug}', [LearnController::class, 'show'])->name('show');
+    Route::get('/video/{filename}', [LearnController::class, 'streamVideo'])->name('video.stream');
+    Route::get('/attachments/{attachment}/download', [LearnController::class, 'downloadAttachment'])->name('attachments.download');
+});
+
+Route::get('/support/map', [SupportController::class, 'mapView'])->name('support.map');
+Route::get('/support/partners', [SupportController::class, 'partnersView'])->name('support.partners');
+
+Route::get('/luna/guest', [LunaAiController::class, 'guestChat'])->name('luna.guest');
+Route::post('/luna/guest/message', [LunaAiController::class, 'guestSendMessage'])
+    ->middleware('throttle:20,1')
+    ->name('luna.guest.message');
+
 // Public Donation Portal Entry & BroadPay Lenco Gateway
 Route::get('/sponsor', [SupportController::class, 'sponsorView'])->name('public.sponsor');
 Route::post('/sponsor', [SupportController::class, 'storeDonation'])->name('public.sponsor.store');
@@ -72,13 +91,8 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('/missed/{missedCycleLog}', [CycleController::class, 'destroyMissedCycle'])->name('missed.destroy');
     });
 
-    // 3. Learn & Engage Hub
+    // 3. Learn & Engage Hub (Authenticated progress & bookmarks)
     Route::prefix('learn')->name('learn.')->group(function () {
-        Route::get('/', [LearnController::class, 'index'])->name('index');
-        Route::get('/myths-facts', [LearnController::class, 'mythsFacts'])->name('myths');
-        Route::get('/article/{slug}', [LearnController::class, 'show'])->name('show');
-        Route::get('/video/{filename}', [LearnController::class, 'streamVideo'])->name('video.stream');
-        Route::get('/attachments/{attachment}/download', [LearnController::class, 'downloadAttachment'])->name('attachments.download');
         Route::post('/progress', [LearnController::class, 'updateProgress'])->name('progress');
         Route::delete('/progress/{resource}', [LearnController::class, 'destroyProgress'])->name('progress.destroy');
         Route::post('/bookmark', [LearnController::class, 'toggleBookmark'])->name('bookmark');
@@ -121,8 +135,6 @@ Route::middleware(['auth'])->group(function () {
         Route::patch('/referrals/{referral}', [SupportController::class, 'updateReferral'])->name('referrals.update');
         Route::delete('/referrals/{referral}', [SupportController::class, 'destroyReferral'])->name('referrals.destroy');
 
-        Route::get('/map', [SupportController::class, 'mapView'])->name('map');
-        Route::get('/partners', [SupportController::class, 'partnersView'])->name('partners');
         Route::get('/sponsor', [SupportController::class, 'sponsorView'])->name('sponsor');
         Route::post('/sponsor', [SupportController::class, 'storeDonation'])->name('sponsor.store');
         Route::patch('/donations/{donation}', [SupportController::class, 'updateDonation'])->name('sponsor.update');

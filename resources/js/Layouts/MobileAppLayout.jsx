@@ -14,6 +14,7 @@ import {
     PhoneCall,
     Bell,
     Settings,
+    LogIn,
     LogOut,
     CheckCircle2,
     ChevronLeft,
@@ -308,6 +309,16 @@ export default function MobileAppLayout({
             : null;
 
     const getNavItems = () => {
+        if (!user) {
+            return [
+                { name: 'Explore', href: '/explore', icon: Home, match: '/explore', exact: true },
+                { name: t('nav_learn', 'Learn'), href: '/learn', icon: BookOpen, match: '/learn' },
+                { name: t('nav_luna', 'Luna AI'), href: '/luna/guest', icon: Sparkles, match: '/luna/guest' },
+                { name: 'Hubs', href: '/support/map', icon: MapPin, match: '/support/map' },
+                { name: 'Sign In', href: '/login', icon: LogIn, match: '/login' },
+            ];
+        }
+
         if (isPartner) {
             return [
                 { name: 'Home', href: '/portal/partner', icon: Home, match: '/portal/partner', exact: true },
@@ -366,7 +377,7 @@ export default function MobileAppLayout({
                     match: '/family-connect',
                     badge: liveConnectUnread,
                 },
-                { name: t('nav_community', 'Community'), shortName: t('nav_community_short', 'Connect'), href: '/community', icon: Users, match: '/community' },
+                { name: t('nav_community', 'Community'), href: '/community', icon: Users, match: '/community' },
                 { name: 'Manage', href: '/trusted-circle/companion', icon: HeartHandshake, match: '/trusted-circle' },
             ];
         }
@@ -377,12 +388,42 @@ export default function MobileAppLayout({
             { name: t('nav_learn', 'Learn'), href: '/learn', icon: BookOpen, match: '/learn' },
             { name: t('nav_luna', 'Luna AI'), href: '/luna', icon: Sparkles, match: '/luna' },
             ...(!isTier1
-                ? [{ name: t('nav_community', 'Community'), shortName: t('nav_community_short', 'Connect'), href: '/community', icon: Users, match: '/community' }]
+                ? [{ name: t('nav_community', 'Community'), href: '/community', icon: Users, match: '/community' }]
                 : [{ name: t('nav_support', 'Support'), href: '/support', icon: MapPin, match: '/support' }]),
         ];
     };
 
     const getDrawerSections = () => {
+        if (!user) {
+            return [
+                {
+                    title: 'Explore Mwezi (Guest)',
+                    items: [
+                        { name: 'Explore & Cycle Preview', href: '/explore', icon: Home, exact: true },
+                        { name: t('drawer_learn', 'Learn Hub & Guides'), href: '/learn', icon: BookOpen },
+                        { name: 'Myths vs. Facts', href: '/learn/myths-facts', icon: ShieldCheck },
+                        { name: 'Ask Luna AI (5 Free Chats)', href: '/luna/guest', icon: Sparkles },
+                    ],
+                },
+                {
+                    title: 'Free Pads & Support',
+                    items: [
+                        { name: 'Find Free Pad Hubs & Clinics', href: '/support/map', icon: MapPin },
+                        { name: 'Verified Partner Hubs', href: '/support/partners', icon: HeartHandshake },
+                        { name: t('drawer_sponsor', 'Sponsor a Girl'), href: '/sponsor', icon: Heart },
+                        { name: 'Mwezi Team', href: '/team', icon: Users },
+                    ],
+                },
+                {
+                    title: 'Account',
+                    items: [
+                        { name: 'Create Free Private Account', href: '/register', icon: CheckCircle2 },
+                        { name: 'Sign In', href: '/login', icon: LogIn },
+                    ],
+                },
+            ];
+        }
+
         if (isPartner) {
             const partnerPerms = auth?.tierPolicy?.portal_permissions || [];
             return [

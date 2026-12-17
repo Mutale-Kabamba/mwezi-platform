@@ -31,7 +31,9 @@ export default function LearnShow({
     currentLocale = 'en',
 }) {
     const { locale, t } = useTranslation();
-    const isTier1 = Boolean(usePage().props?.auth?.tierPolicy?.is_tier_1);
+    const pageProps = usePage().props;
+    const isAuthenticated = Boolean(pageProps?.auth?.user);
+    const isTier1 = Boolean(pageProps?.auth?.tierPolicy?.is_tier_1);
 
     useEffect(() => {
         if (locale && locale !== currentLocale) {
@@ -119,6 +121,10 @@ export default function LearnShow({
     };
 
     const markCompleted = () => {
+        if (!isAuthenticated) {
+            setIsCompleted(true);
+            return;
+        }
         router.post(route('learn.progress'), {
             resource_id: resource.id,
             progress_percent: 100,
@@ -165,6 +171,11 @@ export default function LearnShow({
         const pct = Math.round((correct / quizQuestions.length) * 100);
         setQuizScore(pct);
         setQuizSubmitted(true);
+
+        if (!isAuthenticated) {
+            setIsCompleted(true);
+            return;
+        }
 
         router.post(route('learn.progress'), {
             resource_id: resource.id,

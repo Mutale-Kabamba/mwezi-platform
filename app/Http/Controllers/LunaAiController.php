@@ -2,14 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Inertia\Response;
 use App\Models\LunaConversation;
 use App\Models\LunaMessage;
+use App\Models\MeImpactEvent;
 use App\Services\LunaAiService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class LunaAiController extends Controller
 {
@@ -43,8 +44,8 @@ class LunaAiController extends Controller
                     'last_message' => $conv->latestMessage ? [
                         'sender' => $conv->latestMessage->sender,
                         'text' => Str::limit($conv->latestMessage->message_text, 90),
-                        'has_attachments' => !empty($conv->latestMessage->attachments),
-                        'has_audio' => !empty($conv->latestMessage->audio_url),
+                        'has_attachments' => ! empty($conv->latestMessage->attachments),
+                        'has_audio' => ! empty($conv->latestMessage->audio_url),
                         'created_at' => $conv->latestMessage->created_at->diffForHumans(),
                     ] : null,
                 ];
@@ -138,7 +139,7 @@ class LunaAiController extends Controller
         foreach ($conversation->messages as $msg) {
             if ($msg->attachments) {
                 foreach ($msg->attachments as $att) {
-                    if (!empty($att['path'])) {
+                    if (! empty($att['path'])) {
                         Storage::disk('public')->delete($att['path']);
                     }
                 }
@@ -178,21 +179,21 @@ class LunaAiController extends Controller
         }
 
         // Require at least text, files, or audio
-        $hasText = !empty(trim($validated['message'] ?? ''));
+        $hasText = ! empty(trim($validated['message'] ?? ''));
         $hasFiles = $request->hasFile('files');
         $hasAudio = $request->hasFile('audio');
 
-        if (!$hasText && !$hasFiles && !$hasAudio) {
+        if (! $hasText && ! $hasFiles && ! $hasAudio) {
             return response()->json([
-                'success' => false, 
-                'message' => 'Please enter a message, upload a file, or record a voice note.'
+                'success' => false,
+                'message' => 'Please enter a message, upload a file, or record a voice note.',
             ], 422);
         }
 
         $locale = $validated['locale'] ?? ($user->preferred_language ?? 'en');
 
         // Sync preferred language if provided
-        if (!empty($validated['locale']) && $user->preferred_language !== $validated['locale']) {
+        if (! empty($validated['locale']) && $user->preferred_language !== $validated['locale']) {
             $user->preferred_language = $validated['locale'];
             $user->save();
         }
@@ -235,9 +236,9 @@ class LunaAiController extends Controller
         $storedText = $validated['message'] ?? '';
         if (empty($storedText)) {
             if ($hasAudio) {
-                $storedText = "Voice message (" . ($audioDuration ? "{$audioDuration}s" : "audio") . ")";
+                $storedText = 'Voice message ('.($audioDuration ? "{$audioDuration}s" : 'audio').')';
             } elseif ($hasFiles) {
-                $storedText = "Shared " . count($attachments) . " file(s): " . implode(', ', $fileNames);
+                $storedText = 'Shared '.count($attachments).' file(s): '.implode(', ', $fileNames);
             }
         }
 
@@ -261,7 +262,7 @@ class LunaAiController extends Controller
             'conversation_id' => $conversation->id,
             'sender' => 'user',
             'message_text' => $storedText,
-            'attachments' => !empty($attachments) ? $attachments : null,
+            'attachments' => ! empty($attachments) ? $attachments : null,
             'audio_url' => $audioUrl,
             'audio_duration' => $audioDuration ? (int) $audioDuration : null,
             'safety_flag' => 'none',
@@ -270,7 +271,7 @@ class LunaAiController extends Controller
         // Dynamically update conversation title if default
         if ($conversation->title === 'New Health Consultation' || $conversation->title === 'Health Conversation') {
             $cleanTitle = Str::limit(trim($validated['message'] ?? ($hasAudio ? 'Voice Consultation' : 'File Analysis')), 42);
-            if (!empty($cleanTitle)) {
+            if (! empty($cleanTitle)) {
                 $conversation->update(['title' => $cleanTitle]);
             }
         }
@@ -290,9 +291,9 @@ class LunaAiController extends Controller
         $policy = $user->tierPolicy();
         $mediaContext['luna_ai_level'] = $policy['luna_ai_level'];
 
-        $aiPrompt = !empty($validated['message']) ? $validated['message'] : ($hasAudio ? "I sent a voice note." : "I uploaded " . count($attachments) . " file(s).");
+        $aiPrompt = ! empty($validated['message']) ? $validated['message'] : ($hasAudio ? 'I sent a voice note.' : 'I uploaded '.count($attachments).' file(s).');
         if ($policy['is_tier_1'] && $policy['luna_ai_level'] !== 'full') {
-            $aiPrompt = "[SAFEGUARDING MODE: {$policy['luna_ai_level']} - Limit guidance strictly to puberty basics, menstrual pad hygiene, and biology; do not discuss complex SRHR or contraception.] " . $aiPrompt;
+            $aiPrompt = "[SAFEGUARDING MODE: {$policy['luna_ai_level']} - Limit guidance strictly to puberty basics, menstrual pad hygiene, and biology; do not discuss complex SRHR or contraception.] ".$aiPrompt;
         }
 
         $aiResult = $this->lunaService->respond($aiPrompt, $user->id, $historyMessages, $locale, $mediaContext);
@@ -308,7 +309,7 @@ class LunaAiController extends Controller
 
         // Record M&E Telemetry for clinical safety escalation
         if (($aiResult['safety_flag'] ?? '') === 'clinical_escalation') {
-            \App\Models\MeImpactEvent::create([
+            MeImpactEvent::create([
                 'event_type' => 'clinical_safety_escalation',
                 'province' => 'Lusaka',
                 'district' => 'Lusaka',
@@ -344,7 +345,7 @@ class LunaAiController extends Controller
             foreach ($conv->messages as $msg) {
                 if ($msg->attachments) {
                     foreach ($msg->attachments as $att) {
-                        if (!empty($att['path'])) {
+                        if (! empty($att['path'])) {
                             Storage::disk('public')->delete($att['path']);
                         }
                     }
@@ -378,6 +379,88 @@ class LunaAiController extends Controller
         return response()->json([
             'success' => true,
             'helpful_rating' => $message->helpful_rating,
+        ]);
+    }
+
+    /**
+     * Public ephemeral Luna AI guest trial page (5 messages per session, no DB storage).
+     */
+    public function guestChat(Request $request): Response
+    {
+        $maxMessages = 5;
+        $used = (int) $request->session()->get('luna_guest_messages_used', 0);
+
+        $suggestedPrompts = [
+            'What is menstruation and how long does a normal period last?',
+            'Why is my period blood brown at the start or end?',
+            'How do I wash and dry reusable pads safely?',
+            'What causes period cramps and how can I soothe them?',
+            'Where can I find free pads or a clinic in Zambia?',
+        ];
+
+        return Inertia::render('Luna/GuestChat', [
+            'suggestedPrompts' => $suggestedPrompts,
+            'maxMessages' => $maxMessages,
+            'messagesUsed' => $used,
+            'remainingMessages' => max(0, $maxMessages - $used),
+        ]);
+    }
+
+    /**
+     * Ephemeral Luna AI message endpoint for guest users (5 messages/session).
+     */
+    public function guestSendMessage(Request $request)
+    {
+        $maxMessages = 5;
+        $used = (int) $request->session()->get('luna_guest_messages_used', 0);
+
+        if ($used >= $maxMessages) {
+            return response()->json([
+                'success' => false,
+                'limit_reached' => true,
+                'remaining_messages' => 0,
+                'message' => 'You have used all 5 free guest messages with Luna AI. Create a free private Mwezi account to keep chatting anytime with saved history and cycle tracking!',
+            ], 429);
+        }
+
+        $validated = $request->validate([
+            'message' => 'required|string|max:1200',
+            'locale' => 'nullable|string|in:en,bem,nya,toi,loz',
+            'history' => 'nullable|array|max:8',
+            'history.*.sender' => 'required_with:history|string|in:user,luna',
+            'history.*.message_text' => 'required_with:history|string|max:1500',
+        ]);
+
+        $locale = $validated['locale'] ?? 'en';
+        $history = $validated['history'] ?? [];
+
+        $aiResult = $this->lunaService->respond(
+            trim($validated['message']),
+            null,
+            $history,
+            $locale,
+            []
+        );
+
+        $newUsed = $used + 1;
+        $request->session()->put('luna_guest_messages_used', $newUsed);
+
+        return response()->json([
+            'success' => true,
+            'luna_message' => [
+                'id' => 'guest_luna_'.uniqid(),
+                'sender' => 'luna',
+                'message_text' => $aiResult['message'],
+                'safety_flag' => $aiResult['safety_flag'] ?? 'none',
+                'referenced_resources' => $aiResult['referenced_resources'] ?? [],
+                'created_at' => now()->toIso8601String(),
+            ],
+            'escalation' => $aiResult['escalation'] ?? null,
+            'referenced_resources' => $aiResult['referenced_resources'] ?? [],
+            'safety_flag' => $aiResult['safety_flag'] ?? 'none',
+            'messages_used' => $newUsed,
+            'remaining_messages' => max(0, $maxMessages - $newUsed),
+            'limit_reached' => $newUsed >= $maxMessages,
         ]);
     }
 }

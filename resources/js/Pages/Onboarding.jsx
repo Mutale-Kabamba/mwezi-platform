@@ -353,14 +353,20 @@ export default function Onboarding() {
                         </div>
                     </div>
 
-                    {/* Elevated Primary CTA Button */}
-                    <div className="w-full max-w-sm mt-8 px-1">
+                    {/* Elevated Primary CTA + Guest Mode Entry */}
+                    <div className="w-full max-w-sm mt-7 px-1 space-y-2.5">
                         <Link
                             href="/register"
                             className="w-full rounded-full bg-white/85 hover:bg-white border border-white shadow-[0_10px_28px_-8px_rgba(92,71,112,0.18)] px-6 py-3.5 flex items-center justify-between text-[#2D2638] font-semibold text-sm transition active:scale-[0.99]"
                         >
                             <span>{t('onboarding_get_started', 'Get Started Free')}</span>
                             <ArrowRight className="w-4 h-4 text-[#7C3AED]" />
+                        </Link>
+                        <Link
+                            href="/explore"
+                            className="w-full rounded-full bg-m3-primary-container/80 hover:bg-m3-primary-container border border-m3-outline-variant/60 px-6 py-2.5 flex items-center justify-center gap-2 text-m3-on-primary-container font-semibold text-xs transition active:scale-[0.99]"
+                        >
+                            <span>{t('onboarding_continue_guest', 'Continue as Guest (Learn, Hubs & Luna Trial)')}</span>
                         </Link>
                     </div>
                 </div>
