@@ -63,6 +63,7 @@ class BroadPayLencoServiceTest extends TestCase
 
         $this->assertSame('failed', $result['status']);
         $this->assertArrayNotHasKey('mode', $result);
+        $this->assertStringNotContainsString('whitelisted', $result['instruction']);
         $this->assertSame('failed', $donation->fresh()->payment_status);
     }
 

@@ -84,9 +84,12 @@ class BroadPayLencoService
         if (! $response->successful() || empty($resData['status'])) {
             Log::warning('Lenco collection returned error', ['http_status' => $response->status(), 'body' => $resData]);
 
-            $reason = $resData['message'] ?? 'The Mobile Money prompt could not be sent.';
+            // Only validation errors (e.g. a bad number) are the donor's to fix; anything else is our setup.
+            if (in_array($response->status(), [400, 422], true) && ! empty($resData['message'])) {
+                return $this->failedResult($donation, "{$resData['message']} Please check your number and try again.");
+            }
 
-            return $this->failedResult($donation, "{$reason} Please check your number and try again.");
+            return $this->failedResult($donation, 'We could not send the Mobile Money prompt right now. Please try again in a few minutes.');
         }
 
         $data = $resData['data'] ?? [];
@@ -265,7 +268,8 @@ class BroadPayLencoService
         return Http::withToken((string) $this->secretKey)
             ->acceptJson()
             ->withUserAgent('MweziPlatform/2.0 (Zambia)')
-            ->timeout($timeoutSeconds);
+            ->timeout($timeoutSeconds)
+            ->withOptions(['force_ip_resolve' => 'v4']);
     }
 
     /**
