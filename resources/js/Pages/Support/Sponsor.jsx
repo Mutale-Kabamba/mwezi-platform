@@ -154,6 +154,7 @@ export default function SponsorPortal({
     const [verificationMessage, setVerificationMessage] = useState(initialPaymentResult?.instruction || '');
     const [verificationDetails, setVerificationDetails] = useState(null);
     const [pollSeconds, setPollSeconds] = useState(0);
+    const [widgetOpen, setWidgetOpen] = useState(false);
     const [activeDropoffPledge, setActiveDropoffPledge] = useState(initialDropoffPledge || null);
 
     const pollingIntervalRef = useRef(null);
@@ -296,9 +297,15 @@ export default function SponsorPortal({
     }, [lencoPublicKey]);
 
     const launchLencoWidget = async (payment) => {
-        if (!payment || payment.mode !== 'widget' || !payment.public_key) return;
+        if (!payment || payment.mode !== 'widget') return;
+        if (!payment.public_key) {
+            setVerificationStatus('failed');
+            setVerificationMessage('Lenco Public Key (LENCO_PUBLIC_KEY) is not configured on the server.');
+            return;
+        }
+
         setVerificationStatus('widget_ready');
-        setVerificationMessage('Opening secure Lenco Checkout popup...');
+        setVerificationMessage('Loading Lenco Checkout...');
 
         try {
             const lenco = await loadLencoScript(payment.script_url);
@@ -308,7 +315,19 @@ export default function SponsorPortal({
                 return;
             }
 
-            // Close our AppModal backdrop momentarily so Lenco's full-screen popup has unobstructed focus
+            // Hide Mwezi's modal while Lenco's full-screen iframe popup is active on iOS/Android
+            setWidgetOpen(true);
+
+            // Safety fallback: if Lenco's iframe is blocked by browser/adblocker and never opens, restore our modal
+            const openGuard = setTimeout(() => {
+                const lencoFrame = document.getElementById('lenco-pay-iframe');
+                if (!lencoFrame || lencoFrame.style.visibility === 'hidden') {
+                    setWidgetOpen(false);
+                    setVerificationStatus('widget_ready');
+                    setVerificationMessage('Lenco popup is taking a moment — tap Open Lenco Checkout below to retry.');
+                }
+            }, 6000);
+
             lenco.getPaid({
                 key: payment.public_key,
                 reference: payment.reference,
@@ -323,6 +342,8 @@ export default function SponsorPortal({
                     phone: payment.phone || '',
                 },
                 onSuccess: async (response) => {
+                    clearTimeout(openGuard);
+                    setWidgetOpen(false);
                     const lencoRef = response?.lencoReference || response?.reference || payment.reference;
                     setVerificationStatus('pending');
                     setVerificationMessage('Confirming your payment with Mwezi...');
@@ -343,10 +364,14 @@ export default function SponsorPortal({
                     }
                 },
                 onConfirmationPending: () => {
+                    clearTimeout(openGuard);
+                    setWidgetOpen(false);
                     setVerificationStatus('pending');
                     setVerificationMessage('Your Mobile Money payment is pending PIN confirmation. We will confirm it automatically.');
                 },
                 onClose: () => {
+                    clearTimeout(openGuard);
+                    setWidgetOpen(false);
                     setVerificationStatus((curr) => {
                         if (curr === 'completed' || curr === 'pending') return curr;
                         setVerificationMessage('Checkout window closed before completion. Tap below to reopen Lenco Checkout.');
@@ -355,6 +380,7 @@ export default function SponsorPortal({
                 },
             });
         } catch (err) {
+            setWidgetOpen(false);
             setVerificationStatus('failed');
             setVerificationMessage(err?.message || 'Unable to open Lenco Checkout right now. Please check your connection.');
         }
@@ -364,14 +390,13 @@ export default function SponsorPortal({
     useEffect(() => {
         if (initialPaymentResult) {
             setActivePayment(initialPaymentResult);
-            setVerificationStatus(initialPaymentResult.status);
-            setVerificationMessage(initialPaymentResult.instruction);
-            if (
-                initialPaymentResult.mode === 'widget' &&
-                launchedReferenceRef.current !== initialPaymentResult.reference
-            ) {
-                launchedReferenceRef.current = initialPaymentResult.reference;
-                launchLencoWidget(initialPaymentResult);
+            if (launchedReferenceRef.current !== initialPaymentResult.reference) {
+                setVerificationStatus(initialPaymentResult.status);
+                setVerificationMessage(initialPaymentResult.instruction);
+                if (initialPaymentResult.mode === 'widget') {
+                    launchedReferenceRef.current = initialPaymentResult.reference;
+                    launchLencoWidget(initialPaymentResult);
+                }
             }
         }
     }, [initialPaymentResult]);
@@ -1561,8 +1586,11 @@ export default function SponsorPortal({
 
             {/* LIVE LENCO PAYMENT MODAL */}
             <AppModal
-                open={Boolean(activePayment)}
-                onClose={() => setActivePayment(null)}
+                open={Boolean(activePayment) && !widgetOpen}
+                onClose={() => {
+                    setWidgetOpen(false);
+                    setActivePayment(null);
+                }}
                 title="Lenco Payment Gateway"
             >
                 {activePayment && (
