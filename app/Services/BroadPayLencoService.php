@@ -44,33 +44,7 @@ class BroadPayLencoService
         // For Mobile Money (Airtel/MTN/Zamtel), call Lenco's direct /collections/mobile-money API so
         // the native USSD PIN prompt appears straight on the donor's phone (no iOS iframe blocking).
         if (! $isMobileMoney && $this->publicKey && empty($options['force_server_api'])) {
-            $nameParts = preg_split('/\s+/', trim((string) ($donation->donor_name ?: 'Kind Supporter')), 2);
-            $firstName = $nameParts[0] ?: 'Kind';
-            $lastName = $nameParts[1] ?? 'Supporter';
-            $isSandbox = str_contains(strtolower($this->baseUrl), 'sandbox');
-
-            return [
-                'status' => 'widget_ready',
-                'mode' => 'widget',
-                'gateway' => 'Lenco by BroadPay',
-                'public_key' => $this->publicKey,
-                'script_url' => $isSandbox
-                    ? 'https://pay.sandbox.lenco.co/js/v1/inline.js'
-                    : 'https://pay.lenco.co/js/v1/inline.js',
-                'gateway_transaction_id' => null,
-                'reference' => $donation->payment_reference,
-                'operator' => strtoupper($operator),
-                'phone' => $formattedPhone,
-                'email' => $donation->donor_email ?: 'supporter@mwezi.org',
-                'first_name' => $firstName,
-                'last_name' => $lastName,
-                'amount' => (float) $donation->amount_zmw,
-                'currency' => $this->currency,
-                'channels' => ['card', 'mobile-money'],
-                'label' => 'Mwezi — Sponsor a Girl',
-                'girls_supported' => $donation->girls_supported_count,
-                'instruction' => 'Complete your Card payment securely in the Lenco Checkout popup.',
-            ];
+            return $this->buildWidgetCheckout($donation, $formattedPhone, $operator, 'Complete your Card payment securely in the Lenco Checkout popup.');
         }
 
         // Execute live server-to-server Mobile Money collection request to Lenco API v2 (instant phone PIN prompt)
@@ -131,6 +105,12 @@ class BroadPayLencoService
                     $errorMessage = $resData['message'] ?? 'Could not initiate mobile money prompt with Lenco.';
                     Log::warning('Lenco collection returned error', ['body' => $resData]);
 
+                    // Direct API rejected (e.g. server IP not whitelisted): fall back to the browser
+                    // checkout popup, which runs on the donor's device and needs no IP whitelisting.
+                    if ($this->publicKey) {
+                        return $this->buildWidgetCheckout($donation, $formattedPhone, $operator, 'Complete your Mobile Money payment securely in the Lenco Checkout popup.');
+                    }
+
                     return [
                         'status' => 'failed',
                         'gateway' => 'Lenco by BroadPay',
@@ -160,6 +140,10 @@ class BroadPayLencoService
             } catch (\Exception $e) {
                 Log::error('Lenco payment connection error: '.$e->getMessage());
 
+                if ($isMobileMoney && $this->publicKey) {
+                    return $this->buildWidgetCheckout($donation, $formattedPhone, $operator, 'Complete your Mobile Money payment securely in the Lenco Checkout popup.');
+                }
+
                 return [
                     'status' => 'failed',
                     'gateway' => 'Lenco by BroadPay',
@@ -186,6 +170,40 @@ class BroadPayLencoService
             'amount' => $donation->amount_zmw,
             'currency' => $this->currency,
             'instruction' => "Simulated payment approved on {$operator} ({$formattedPhone}).",
+        ];
+    }
+
+    /**
+     * Build the payload for Lenco's browser checkout popup (inline.js), which runs on the donor's device.
+     *
+     * @return array<string, mixed>
+     */
+    protected function buildWidgetCheckout(Donation $donation, string $formattedPhone, string $operator, string $instruction): array
+    {
+        $nameParts = preg_split('/\s+/', trim((string) ($donation->donor_name ?: 'Kind Supporter')), 2);
+        $isSandbox = str_contains(strtolower($this->baseUrl), 'sandbox');
+
+        return [
+            'status' => 'widget_ready',
+            'mode' => 'widget',
+            'gateway' => 'Lenco by BroadPay',
+            'public_key' => $this->publicKey,
+            'script_url' => $isSandbox
+                ? 'https://pay.sandbox.lenco.co/js/v1/inline.js'
+                : 'https://pay.lenco.co/js/v1/inline.js',
+            'gateway_transaction_id' => null,
+            'reference' => $donation->payment_reference,
+            'operator' => strtoupper($operator),
+            'phone' => $formattedPhone,
+            'email' => $donation->donor_email ?: 'supporter@mwezi.org',
+            'first_name' => $nameParts[0] ?: 'Kind',
+            'last_name' => $nameParts[1] ?? 'Supporter',
+            'amount' => (float) $donation->amount_zmw,
+            'currency' => $this->currency,
+            'channels' => ['mobile-money', 'card'],
+            'label' => 'Mwezi — Sponsor a Girl',
+            'girls_supported' => $donation->girls_supported_count,
+            'instruction' => $instruction,
         ];
     }
 
