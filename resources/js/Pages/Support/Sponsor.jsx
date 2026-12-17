@@ -341,26 +341,23 @@ export default function SponsorPortal({
                     lastName: payment.last_name || 'Supporter',
                     phone: payment.phone || '',
                 },
-                onSuccess: async (response) => {
+                onSuccess: async () => {
                     clearTimeout(openGuard);
                     setWidgetOpen(false);
-                    const lencoRef = response?.lencoReference || response?.reference || payment.reference;
                     setVerificationStatus('pending');
-                    setVerificationMessage('Confirming your payment with Mwezi...');
+                    setVerificationMessage('Confirming your payment with Lenco...');
                     try {
-                        const verifyRes = await fetch(
-                            `/sponsor/verify/${encodeURIComponent(payment.reference)}?lenco_reference=${encodeURIComponent(lencoRef)}`,
-                            { headers: { Accept: 'application/json' } }
-                        );
+                        const verifyRes = await fetch(`/sponsor/verify/${encodeURIComponent(payment.reference)}`, {
+                            headers: { Accept: 'application/json' },
+                        });
                         const data = await verifyRes.json();
-                        setVerificationStatus('completed');
                         setVerificationDetails(data);
-                        setActivePayment((prev) => (prev ? { ...prev, gateway_transaction_id: lencoRef } : prev));
-                        setVerificationMessage(data?.message || 'Payment approved and confirmed via Lenco Checkout! Thank you.');
+                        if (data?.status === 'completed' || data?.status === 'failed') {
+                            setVerificationStatus(data.status);
+                            setVerificationMessage(data.message);
+                        }
                     } catch {
-                        setVerificationStatus('completed');
-                        setActivePayment((prev) => (prev ? { ...prev, gateway_transaction_id: lencoRef } : prev));
-                        setVerificationMessage('Payment approved by Lenco Checkout! Thank you for sponsoring a girl.');
+                        // Keep 'pending': the status poller will keep checking with the server.
                     }
                 },
                 onConfirmationPending: () => {
@@ -1638,7 +1635,7 @@ export default function SponsorPortal({
                                     <div>
                                         <h3 className="font-bold text-sm text-slate-900">Lenco Secure Checkout</h3>
                                         <p className="text-xs text-slate-600 mt-1 max-w-xs mx-auto leading-relaxed">
-                                            {verificationMessage || 'Complete your Mobile Money or Card payment securely in the Lenco Checkout popup.'}
+                                            {verificationMessage || 'Enter your card details in the secure Lenco checkout.'}
                                         </p>
                                     </div>
                                     <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-3 text-left space-y-1.5 text-xs">
@@ -1661,10 +1658,18 @@ export default function SponsorPortal({
                                         </div>
                                     </div>
                                     <div>
-                                        <h3 className="font-bold text-sm text-slate-900">Check Your Phone</h3>
+                                        <h3 className="font-bold text-sm text-slate-900">
+                                            {activePayment.mode === 'widget' ? 'Confirming Your Payment' : 'Check Your Phone'}
+                                        </h3>
                                         <p className="text-xs text-slate-600 mt-1 max-w-xs mx-auto leading-relaxed">
-                                            A Mobile Money prompt has been dispatched to{' '}
-                                            <span className="font-bold text-slate-900">{activePayment.phone}</span>.
+                                            {activePayment.mode === 'widget' ? (
+                                                'We are confirming your card payment with Lenco.'
+                                            ) : (
+                                                <>
+                                                    Enter your Mobile Money PIN on the prompt sent to{' '}
+                                                    <span className="font-bold text-slate-900">{activePayment.phone}</span>.
+                                                </>
+                                            )}
                                         </p>
                                     </div>
                                     <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-3 text-left space-y-1.5 text-xs">
@@ -1672,12 +1677,14 @@ export default function SponsorPortal({
                                             <span className="text-slate-500">Amount:</span>
                                             <span className="font-bold text-slate-900">ZMW {Number(activePayment.amount).toLocaleString()}</span>
                                         </div>
-                                        <div className="flex justify-between items-center">
-                                            <span className="text-slate-500">Operator:</span>
-                                            <span className="font-bold text-slate-800 uppercase px-2 py-0.5 rounded bg-white border border-slate-200 text-[10px]">
-                                                {activePayment.operator || 'Mobile Money'}
-                                            </span>
-                                        </div>
+                                        {activePayment.mode !== 'widget' && (
+                                            <div className="flex justify-between items-center">
+                                                <span className="text-slate-500">Operator:</span>
+                                                <span className="font-bold text-slate-800 uppercase px-2 py-0.5 rounded bg-white border border-slate-200 text-[10px]">
+                                                    {activePayment.operator || 'Mobile Money'}
+                                                </span>
+                                            </div>
+                                        )}
                                         <div className="flex justify-between text-[10px] text-slate-400">
                                             <span>Reference:</span>
                                             <span className="font-mono">{activePayment.reference}</span>
@@ -1685,7 +1692,9 @@ export default function SponsorPortal({
                                     </div>
                                     <div className="flex items-center justify-center space-x-1.5 text-[11px] text-rose-600 font-semibold pt-1">
                                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                        <span>Waiting for PIN entry ({pollSeconds}s)...</span>
+                                        <span>
+                                            {activePayment.mode === 'widget' ? 'Confirming' : 'Waiting for PIN entry'} ({pollSeconds}s)...
+                                        </span>
                                     </div>
                                 </div>
                             )}

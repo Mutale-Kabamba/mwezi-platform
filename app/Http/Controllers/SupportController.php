@@ -13,6 +13,7 @@ use App\Models\SponsorshipCampaign;
 use App\Models\SupportTicket;
 use App\Services\BroadPayLencoService;
 use App\Services\PlatformGuardrailService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -452,16 +453,15 @@ class SupportController extends Controller
         ]);
 
         // Process through Lenco by BroadPay payment gateway
-        $paymentResult = $broadPayService->initiatePayment($donation, [
-            'phone' => $validated['donor_phone'] ?? null,
-        ]);
+        $paymentResult = $broadPayService->initiatePayment($donation);
 
-        $msg = "Thank you deeply! Your sponsorship of ZMW {$validated['amount_zmw']} helps keep {$girlsSupported} schoolgirls learning with dignity. {$paymentResult['instruction']}";
+        $flash = ['payment_result' => $paymentResult];
 
-        return redirect()->route($redirectRoute)->with([
-            'success' => $msg,
-            'payment_result' => $paymentResult,
-        ]);
+        if ($paymentResult['status'] !== 'failed') {
+            $flash['success'] = "Thank you deeply! Your sponsorship of ZMW {$validated['amount_zmw']} helps keep {$girlsSupported} schoolgirls learning with dignity. {$paymentResult['instruction']}";
+        }
+
+        return redirect()->route($redirectRoute)->with($flash);
     }
 
     /**
@@ -478,15 +478,9 @@ class SupportController extends Controller
     /**
      * Real-time Payment Status Checker (Polling for mobile USSD approval)
      */
-    public function verifyDonationStatus(Request $request, string $reference, BroadPayLencoService $broadPayService)
+    public function verifyDonationStatus(string $reference, BroadPayLencoService $broadPayService): JsonResponse
     {
-        $widgetRef = $request->query('lenco_reference');
-        $status = $broadPayService->verifyPaymentStatus(
-            $reference,
-            is_string($widgetRef) && trim($widgetRef) !== '' ? trim($widgetRef) : null
-        );
-
-        return response()->json($status);
+        return response()->json($broadPayService->verifyPaymentStatus($reference));
     }
 
     public function storeTicket(Request $request)

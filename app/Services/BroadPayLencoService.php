@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\CommunityServiceHub;
 use App\Models\Donation;
 use App\Models\SponsorshipCampaign;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -30,155 +31,94 @@ class BroadPayLencoService
     }
 
     /**
-     * Initiate an online payment via Lenco API v2
-     * Direct integration with Airtel Money, MTN MoMo, and Zamtel Kwacha
+     * Start a Lenco payment for a donation.
+     *
+     * Mobile Money: the server asks Lenco to send a PIN prompt straight to the donor's phone and the
+     * Mwezi UI waits for confirmation. Card: Lenco's secure card popup is opened in the browser.
+     * A donation is only ever marked completed once Lenco confirms it.
+     *
+     * @return array<string, mixed>
      */
-    public function initiatePayment(Donation $donation, array $options = []): array
+    public function initiatePayment(Donation $donation): array
     {
-        $isMobileMoney = $donation->payment_method === 'broadpay_momo';
-        $rawPhone = $donation->donor_phone ?? $options['phone'] ?? null;
-        $formattedPhone = $this->formatZambianPhone($rawPhone);
+        $formattedPhone = $this->formatZambianPhone($donation->donor_phone);
         $operator = $this->detectZambianOperator($formattedPhone);
 
-        // For Card payments when LENCO_PUBLIC_KEY is configured, use Lenco's Browser Checkout Widget.
-        // For Mobile Money (Airtel/MTN/Zamtel), call Lenco's direct /collections/mobile-money API so
-        // the native USSD PIN prompt appears straight on the donor's phone (no iOS iframe blocking).
-        if (! $isMobileMoney && $this->publicKey && empty($options['force_server_api'])) {
-            return $this->buildWidgetCheckout($donation, $formattedPhone, $operator, 'Complete your Card payment securely in the Lenco Checkout popup.');
+        if ($donation->payment_method === 'broadpay_momo') {
+            return $this->requestMobileMoneyPrompt($donation, $formattedPhone, $operator);
         }
 
-        // Execute live server-to-server Mobile Money collection request to Lenco API v2 (instant phone PIN prompt)
-        if ($this->secretKey) {
-            try {
-                if ($isMobileMoney) {
-                    $endpoint = "{$this->baseUrl}/collections/mobile-money";
-                    $payload = [
-                        'amount' => (float) $donation->amount_zmw,
-                        'reference' => $donation->payment_reference,
-                        'phone' => $formattedPhone,
-                        'operator' => $operator, // 'airtel', 'mtn', 'zamtel'
-                    ];
-
-                    $response = Http::withoutVerifying()
-                        ->withHeaders([
-                            'Authorization' => 'Bearer '.$this->secretKey,
-                            'Content-Type' => 'application/json',
-                            'Accept' => 'application/json',
-                            'User-Agent' => 'MweziPlatform/2.0 (Zambia)',
-                        ])
-                        ->timeout(30)
-                        ->post($endpoint, $payload);
-
-                    $resData = $response->json();
-
-                    if ($response->successful() && (! empty($resData['status']) || ! empty($resData['success']))) {
-                        $data = $resData['data'] ?? [];
-                        $lencoRef = $data['lencoReference'] ?? $data['id'] ?? $donation->payment_reference;
-                        $collectionStatus = $data['status'] ?? 'pending';
-
-                        $donation->update([
-                            'gateway_transaction_id' => $lencoRef,
-                            'payment_status' => $collectionStatus === 'successful' ? 'completed' : 'pending',
-                        ]);
-
-                        if ($collectionStatus === 'successful') {
-                            $this->fulfillDonation($donation);
-                        }
-
-                        $accountHolder = $data['mobileMoneyDetails']['accountName'] ?? null;
-                        $holderText = $accountHolder ? " (Account: {$accountHolder})" : '';
-
-                        return [
-                            'status' => $collectionStatus === 'successful' ? 'completed' : 'pending',
-                            'gateway' => 'Lenco by BroadPay',
-                            'gateway_transaction_id' => $lencoRef,
-                            'reference' => $donation->payment_reference,
-                            'operator' => strtoupper($operator),
-                            'phone' => $formattedPhone,
-                            'amount' => $donation->amount_zmw,
-                            'currency' => $this->currency,
-                            'account_name' => $accountHolder,
-                            'instruction' => "A mobile money prompt has been dispatched to {$formattedPhone} [{$operator}]{$holderText}. Please enter your Mobile Money PIN on your phone to complete authorization.",
-                        ];
-                    }
-
-                    $errorMessage = $resData['message'] ?? 'Could not initiate mobile money prompt with Lenco.';
-                    Log::warning('Lenco collection returned error', ['body' => $resData]);
-
-                    // Direct API rejected (e.g. server IP not whitelisted): fall back to the browser
-                    // checkout popup, which runs on the donor's device and needs no IP whitelisting.
-                    if ($this->publicKey) {
-                        return $this->buildWidgetCheckout($donation, $formattedPhone, $operator, 'Complete your Mobile Money payment securely in the Lenco Checkout popup.');
-                    }
-
-                    return [
-                        'status' => 'failed',
-                        'gateway' => 'Lenco by BroadPay',
-                        'gateway_transaction_id' => null,
-                        'reference' => $donation->payment_reference,
-                        'instruction' => "Lenco Gateway Notice: {$errorMessage}. Please verify your phone number and try again.",
-                    ];
-                } else {
-                    // Card / Checkout flow
-                    $mockTransactionId = 'LENCO-CARD-'.strtoupper(bin2hex(random_bytes(6)));
-                    $donation->update([
-                        'gateway_transaction_id' => $mockTransactionId,
-                        'payment_status' => 'completed',
-                    ]);
-                    $this->fulfillDonation($donation);
-
-                    return [
-                        'status' => 'completed',
-                        'gateway' => 'Lenco Card Checkout',
-                        'gateway_transaction_id' => $mockTransactionId,
-                        'reference' => $donation->payment_reference,
-                        'amount' => $donation->amount_zmw,
-                        'currency' => $this->currency,
-                        'instruction' => 'Card payment authorization successful via Lenco Payment Rails.',
-                    ];
-                }
-            } catch (\Exception $e) {
-                Log::error('Lenco payment connection error: '.$e->getMessage());
-
-                if ($isMobileMoney && $this->publicKey) {
-                    return $this->buildWidgetCheckout($donation, $formattedPhone, $operator, 'Complete your Mobile Money payment securely in the Lenco Checkout popup.');
-                }
-
-                return [
-                    'status' => 'failed',
-                    'gateway' => 'Lenco by BroadPay',
-                    'gateway_transaction_id' => null,
-                    'reference' => $donation->payment_reference,
-                    'instruction' => 'Payment service temporarily unavailable. Error: '.$e->getMessage(),
-                ];
-            }
+        if (! $this->publicKey) {
+            return $this->failedResult($donation, 'Card payments are not available right now. Please use Mobile Money.');
         }
 
-        // Fallback simulation when no API key configured
-        $mockTransactionId = 'LENCO-SIM-'.strtoupper(bin2hex(random_bytes(6)));
-        $donation->update([
-            'gateway_transaction_id' => $mockTransactionId,
-            'payment_status' => 'completed',
-        ]);
-        $this->fulfillDonation($donation);
+        return $this->buildCardCheckout($donation, $formattedPhone);
+    }
+
+    /**
+     * Ask Lenco to push a Mobile Money PIN prompt to the donor's phone.
+     *
+     * @return array<string, mixed>
+     */
+    protected function requestMobileMoneyPrompt(Donation $donation, string $formattedPhone, string $operator): array
+    {
+        if (! $this->secretKey) {
+            return $this->failedResult($donation, 'Mobile Money payments are not available right now. Please try again later.');
+        }
+
+        try {
+            $response = $this->lencoRequest(30)->post("{$this->baseUrl}/collections/mobile-money", [
+                'amount' => (float) $donation->amount_zmw,
+                'reference' => $donation->payment_reference,
+                'phone' => $formattedPhone,
+                'operator' => $operator,
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Lenco mobile money request failed: '.$e->getMessage());
+
+            return $this->failedResult($donation, 'We could not reach the payment service. Please try again in a moment.');
+        }
+
+        $resData = $response->json() ?? [];
+
+        if (! $response->successful() || empty($resData['status'])) {
+            Log::warning('Lenco collection returned error', ['http_status' => $response->status(), 'body' => $resData]);
+
+            $reason = $resData['message'] ?? 'The Mobile Money prompt could not be sent.';
+
+            return $this->failedResult($donation, "{$reason} Please check your number and try again.");
+        }
+
+        $data = $resData['data'] ?? [];
+        $lencoRef = $data['lencoReference'] ?? $data['id'] ?? null;
+        $isPaid = strtolower($data['status'] ?? '') === 'successful';
+
+        $donation->update(['gateway_transaction_id' => $lencoRef]);
+
+        if ($isPaid) {
+            $this->markCompleted($donation, $lencoRef);
+        }
 
         return [
-            'status' => 'completed',
-            'gateway' => 'Lenco Sandbox',
-            'gateway_transaction_id' => $mockTransactionId,
+            'status' => $isPaid ? 'completed' : 'pending',
+            'mode' => 'mobile_money',
+            'gateway' => 'Lenco by BroadPay',
+            'gateway_transaction_id' => $lencoRef,
             'reference' => $donation->payment_reference,
-            'amount' => $donation->amount_zmw,
+            'operator' => strtoupper($operator),
+            'phone' => $formattedPhone,
+            'amount' => (float) $donation->amount_zmw,
             'currency' => $this->currency,
-            'instruction' => "Simulated payment approved on {$operator} ({$formattedPhone}).",
+            'instruction' => "A Mobile Money prompt has been sent to {$formattedPhone}. Enter your PIN on your phone to approve.",
         ];
     }
 
     /**
-     * Build the payload for Lenco's browser checkout popup (inline.js), which runs on the donor's device.
+     * Build the payload for Lenco's browser card checkout popup (inline.js).
      *
      * @return array<string, mixed>
      */
-    protected function buildWidgetCheckout(Donation $donation, string $formattedPhone, string $operator, string $instruction): array
+    protected function buildCardCheckout(Donation $donation, string $formattedPhone): array
     {
         $nameParts = preg_split('/\s+/', trim((string) ($donation->donor_name ?: 'Kind Supporter')), 2);
         $isSandbox = str_contains(strtolower($this->baseUrl), 'sandbox');
@@ -193,25 +133,25 @@ class BroadPayLencoService
                 : 'https://pay.lenco.co/js/v1/inline.js',
             'gateway_transaction_id' => null,
             'reference' => $donation->payment_reference,
-            'operator' => strtoupper($operator),
             'phone' => $formattedPhone,
             'email' => $donation->donor_email ?: 'supporter@mwezi.org',
             'first_name' => $nameParts[0] ?: 'Kind',
             'last_name' => $nameParts[1] ?? 'Supporter',
             'amount' => (float) $donation->amount_zmw,
             'currency' => $this->currency,
-            'channels' => $donation->payment_method === 'broadpay_momo' ? ['mobile-money'] : ['card'],
+            'channels' => ['card'],
             'label' => 'Mwezi — Sponsor a Girl',
             'girls_supported' => $donation->girls_supported_count,
-            'instruction' => $instruction,
+            'instruction' => 'Enter your card details in the secure Lenco checkout.',
         ];
     }
 
     /**
-     * Verify payment status directly against Lenco API v2
-     * Endpoint: GET /collections/status/{reference}
+     * Check a donation's payment status with Lenco. Only Lenco's answer can mark it completed.
+     *
+     * @return array<string, mixed>
      */
-    public function verifyPaymentStatus(string $reference, ?string $widgetLencoRef = null): array
+    public function verifyPaymentStatus(string $reference): array
     {
         $donation = Donation::where('payment_reference', $reference)->first();
 
@@ -222,125 +162,110 @@ class BroadPayLencoService
             ];
         }
 
-        if ($donation->payment_status === 'completed') {
-            return [
-                'status' => 'completed',
-                'gateway' => 'Lenco by BroadPay',
-                'gateway_transaction_id' => $donation->gateway_transaction_id,
-                'reference' => $donation->payment_reference,
-                'amount' => $donation->amount_zmw,
-                'girls_supported' => $donation->girls_supported_count,
-                'message' => 'Payment already completed and confirmed.',
-            ];
+        if (in_array($donation->payment_status, ['completed', 'failed'], true)) {
+            return $this->statusResult($donation);
         }
 
         if (! $this->secretKey) {
-            if ($widgetLencoRef) {
-                $donation->update([
-                    'payment_status' => 'completed',
-                    'gateway_transaction_id' => $widgetLencoRef,
-                ]);
-                $this->fulfillDonation($donation);
-
-                return [
-                    'status' => 'completed',
-                    'gateway' => 'Lenco by BroadPay',
-                    'gateway_transaction_id' => $widgetLencoRef,
-                    'reference' => $donation->payment_reference,
-                    'amount' => $donation->amount_zmw,
-                    'girls_supported' => $donation->girls_supported_count,
-                    'message' => 'Payment confirmed via Lenco Checkout!',
-                ];
-            }
-
-            return [
-                'status' => $donation->payment_status,
-                'reference' => $donation->payment_reference,
-                'message' => 'Checking status in offline mode.',
-            ];
+            return $this->statusResult($donation, 'Waiting for payment confirmation.');
         }
 
         try {
-            $endpoint = "{$this->baseUrl}/collections/status/{$reference}";
-            $response = Http::withoutVerifying()
-                ->withHeaders([
-                    'Authorization' => 'Bearer '.$this->secretKey,
-                    'Accept' => 'application/json',
-                    'User-Agent' => 'MweziPlatform/2.0 (Zambia)',
-                ])
-                ->timeout(15)
-                ->get($endpoint);
-
-            $resData = $response->json();
-
-            if ($response->successful() && ! empty($resData['status']) && ! empty($resData['data'])) {
-                $data = $resData['data'];
-                $lencoStatus = strtolower($data['status'] ?? '');
-                $lencoRef = $data['lencoReference'] ?? $data['id'] ?? $donation->gateway_transaction_id;
-
-                if (in_array($lencoStatus, ['successful', 'completed', 'paid'])) {
-                    $donation->update([
-                        'payment_status' => 'completed',
-                        'gateway_transaction_id' => $lencoRef,
-                    ]);
-                    $this->fulfillDonation($donation);
-
-                    return [
-                        'status' => 'completed',
-                        'gateway' => 'Lenco by BroadPay',
-                        'gateway_transaction_id' => $lencoRef,
-                        'reference' => $donation->payment_reference,
-                        'amount' => $donation->amount_zmw,
-                        'girls_supported' => $donation->girls_supported_count,
-                        'message' => 'Payment approved and verified successfully!',
-                    ];
-                } elseif (in_array($lencoStatus, ['failed', 'declined', 'cancelled'])) {
-                    $reason = $data['reasonForFailure'] ?? 'Payment was declined or cancelled.';
-                    $donation->update(['payment_status' => 'failed']);
-
-                    return [
-                        'status' => 'failed',
-                        'reference' => $donation->payment_reference,
-                        'message' => $reason,
-                    ];
-                }
-
-                return [
-                    'status' => 'pending',
-                    'reference' => $donation->payment_reference,
-                    'message' => 'Payment prompt sent. Waiting for mobile money authorization PIN...',
-                ];
-            }
+            $response = $this->lencoRequest(15)->get("{$this->baseUrl}/collections/status/{$reference}");
+            $resData = $response->json() ?? [];
         } catch (\Exception $e) {
             Log::error('Lenco status verify error: '.$e->getMessage());
+
+            return $this->statusResult($donation, 'Waiting for payment confirmation.');
         }
 
-        // If browser Lenco Widget onSuccess callback already returned a Lenco transaction reference
-        // while server-to-server status API is blocked (e.g. rotating cloud IP not whitelisted),
-        // confirm the donation using the widget's returned reference.
-        if ($widgetLencoRef && $donation->payment_status !== 'completed') {
-            $donation->update([
-                'payment_status' => 'completed',
-                'gateway_transaction_id' => $widgetLencoRef,
-            ]);
-            $this->fulfillDonation($donation);
+        if (! $response->successful() || empty($resData['status']) || empty($resData['data'])) {
+            Log::warning('Lenco status check returned error', ['http_status' => $response->status(), 'body' => $resData]);
 
-            return [
-                'status' => 'completed',
-                'gateway' => 'Lenco by BroadPay',
-                'gateway_transaction_id' => $widgetLencoRef,
-                'reference' => $donation->payment_reference,
-                'amount' => $donation->amount_zmw,
-                'girls_supported' => $donation->girls_supported_count,
-                'message' => 'Payment approved and confirmed via Lenco Checkout!',
-            ];
+            return $this->statusResult($donation, 'Waiting for payment confirmation.');
         }
 
+        $data = $resData['data'];
+        $lencoStatus = strtolower($data['status'] ?? '');
+        $lencoRef = $data['lencoReference'] ?? $data['id'] ?? $donation->gateway_transaction_id;
+
+        if (in_array($lencoStatus, ['successful', 'completed', 'paid'], true)) {
+            $this->markCompleted($donation, $lencoRef);
+
+            return $this->statusResult($donation->fresh(), 'Payment approved. Thank you!');
+        }
+
+        if (in_array($lencoStatus, ['failed', 'declined', 'cancelled'], true)) {
+            $donation->update(['payment_status' => 'failed']);
+
+            return $this->statusResult($donation, $data['reasonForFailure'] ?? 'The payment was declined or cancelled.');
+        }
+
+        return $this->statusResult($donation, 'Waiting for you to approve the payment...');
+    }
+
+    /**
+     * Mark a donation as paid and apply its impact exactly once.
+     */
+    protected function markCompleted(Donation $donation, ?string $lencoRef): void
+    {
+        if ($donation->payment_status === 'completed') {
+            return;
+        }
+
+        $donation->update([
+            'payment_status' => 'completed',
+            'gateway_transaction_id' => $lencoRef ?: $donation->gateway_transaction_id,
+        ]);
+
+        $this->fulfillDonation($donation);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function statusResult(Donation $donation, ?string $message = null): array
+    {
         return [
             'status' => $donation->payment_status,
+            'gateway' => 'Lenco by BroadPay',
+            'gateway_transaction_id' => $donation->gateway_transaction_id,
             'reference' => $donation->payment_reference,
-            'message' => 'Awaiting user authorization.',
+            'amount' => (float) $donation->amount_zmw,
+            'girls_supported' => $donation->girls_supported_count,
+            'message' => $message ?? match ($donation->payment_status) {
+                'completed' => 'Payment approved. Thank you!',
+                'failed' => 'The payment was not completed.',
+                default => 'Waiting for payment confirmation.',
+            },
         ];
+    }
+
+    /**
+     * Mark the donation failed and return a result the Mwezi payment modal can display.
+     *
+     * @return array<string, mixed>
+     */
+    protected function failedResult(Donation $donation, string $message): array
+    {
+        $donation->update(['payment_status' => 'failed']);
+
+        return [
+            'status' => 'failed',
+            'gateway' => 'Lenco by BroadPay',
+            'gateway_transaction_id' => null,
+            'reference' => $donation->payment_reference,
+            'amount' => (float) $donation->amount_zmw,
+            'instruction' => $message,
+        ];
+    }
+
+    protected function lencoRequest(int $timeoutSeconds): PendingRequest
+    {
+        return Http::withToken((string) $this->secretKey)
+            ->acceptJson()
+            ->withUserAgent('MweziPlatform/2.0 (Zambia)')
+            ->timeout($timeoutSeconds);
     }
 
     /**
